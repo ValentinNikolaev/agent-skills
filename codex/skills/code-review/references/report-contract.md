@@ -24,11 +24,8 @@ For example:
   "references_read": ["references/finder-and-verifier.md"],
   "convention_coverage": [],
   "candidates": [{
-    "id": "CR-001",
-    "finder": "finder-1",
-    "file": "cache.py",
-    "line": 9,
-    "summary": "Cold-cache requests dereference a missing result",
+    "id": "CR-001", "finder": "finder-1",
+    "file": "cache.py", "line": 9, "summary": "Cold-cache requests dereference a missing result",
     "failure_scenario": "cache miss -> None -> attribute access raises instead of returning a miss",
     "priority": "P1",
     "category": "correctness",
@@ -53,6 +50,14 @@ For a source that could not be read, use `{"path":"rules/server.md","unresolved"
 Alongside existing skill-relative strings, `references_read` accepts rule sources, e.g. `{"path":"rules/tests.md","source":"shared-guides:tests.md","revision":"<commit>","rule_ids":["TEST-2"]}`. Include pin, pointer chain and freshness warnings when applicable. Preserve unresolved source paths and reasons in the scope limits. Freeze each source's applicable IDs before discovery. Every report supplies `convention_coverage` (empty when no rules apply). A row has `path`, `id`, and `status` of `applied (findings)`, `applied (none)` or `not checked`. The first requires a `findings` array of retained CR IDs, the last a `reason`. Missing, extra or duplicate rows fail even at cap zero. Incomplete rules or material unchecked IDs belong in the merge assessment.
 
 For applicable wire changes, include a `contract_fields` row per new field with `field`, `consumer` (used/unused/unknown), `consumer_evidence`, and `external_fact` (confirmed/assumed/none). Cite a confirmed premise in `fact_evidence`. Link an unused field to its retained `finding`, or give the author a `question`. Unknown consumers and assumed external facts require an author question regardless of the display cap. A documented reservation can be recorded as the intended use with its evidence. Render returned `questions` and counts from `further_findings_by_category`; the merge assessment still uses all retained findings.
+
+## Static-only evidence
+
+Limit the verdict to what reading establishes. Include three labelled blocks, also in compact output and the complete findings file:
+
+- **Checked by reading** — cite the lines and the path or assertion you traced.
+- **Taken from author or CI evidence (not rerun)** — give the path or URL, exact SHA, source-reported status and structural check (e.g. does the mutant reach the claimed assertion?). Mark missing provenance or mismatched revisions. Report running CI as **in progress**. Attribute any reported pass or kill to its source.
+- **Not run and why** — name the skipped checks and the caller restriction or other limit. Never imply that the reviewer ran tests, lint or mutants.
 
 ## Delta-small
 

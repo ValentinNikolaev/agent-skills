@@ -16,13 +16,13 @@ Approve changes that preserve or improve overall code health without blocking on
 
 ## Keep execution read-only
 
-Never edit reviewed files, stage, commit, push, or comment on the pull request as part of this review. Permitted outputs are an explicitly requested report, host rendering, and the short project integration entry in host memory described below.
+Keep reviewed files and Git/PR state untouched. Permitted outputs are a requested report, host rendering and the project integration entry below. When the caller says “do not build, test or run anything”, use [static-only evidence](references/report-contract.md#static-only-evidence) at any depth. Read source, diffs and supplied evidence only. Skip builds, tests, mutants, linters, write-producing scripts and memory updates. Apply helper checks by reading. Narrower caller restrictions keep their stated scope.
 
-Only the top-level review coordinator may spawn direct finder, verifier, or sweep agents. A delegated reviewer must not spawn nested agents or delegate its assignment further, even when an Agent tool is available. Return candidates, evidence, and requests for independent verification to the coordinator; the coordinator arranges any sibling reviewer. Coordinator-only delegation steps below do not apply recursively to workers.
+Only the top-level coordinator assigns direct finder, verifier or sweep agents. Delegated reviewers return candidates and evidence to the coordinator for sibling verification. Never delegate recursively.
 
-Do not run commands that write to the checkout, even transiently, apart from an explicitly requested report. This includes dependency and lockfile updates, generated files, and in-checkout caches or test artifacts. In particular, do not run plain `go mod tidy`, `go get`, or commands using `-mod=mod` against the checkout's module files. For dependency checks, use `go mod tidy -diff` when supported, or `-modfile=<scratch>/review.mod` with the alternate module and checksum files in a scratch directory outside the checkout. Follow the [Go verification guidance](references/review-go.md#verification) for isolation details. If a check cannot run without writing to the checkout, report it as unrun with the reason.
+Apart from a requested report, checks must leave the checkout untouched, including dependencies, lockfiles, caches, generated files and test artifacts. Never run plain `go mod tidy`, `go get` or `-mod=mod` against checkout module files. Use `go mod tidy -diff` when supported, or isolate both module and checksum files with `-modfile=<scratch>/review.mod` outside the checkout. See [Go verification](references/review-go.md#verification). Report checks requiring checkout writes as unrun.
 
-Compare checkout state before and after checks. If an unexpected write appears, stop that check, disclose it, and re-read evidence from the original reviewed revision or captured input. Never cite reviewer-created transient lines as PR changes, or reset/overwrite files that may contain the caller's or another session's work.
+Compare checkout state before and after checks. On unexpected writes, stop the check, disclose it and verify against the original revision or captured input. Preserve concurrent changes and exclude reviewer-created lines from PR evidence.
 
 ## Route exclusively
 
@@ -35,7 +35,7 @@ Compare checkout state before and after checks. If an unexpected write appears, 
 - Use `fastapi-development` for requested FastAPI implementation, `claude-api` for requested Claude API integration, and `uv-project-workflow` for requested uv environment/dependency work. A diff using those technologies remains a read-only review here; do not invoke an implementation workflow to inspect it.
 - On a later explicit request to fix a finding, leave this read-only workflow and treat the accepted finding as implementation input.
 
-UI/UX defects visible in the diff remain in scope even when the implementation follows a plan or specification. Trace the operator's input and state to the dead end or misleading action. A specification that prescribes that failure establishes a `spec-driven defect`, not a refutation. Keep it under `Spec-driven defects` within Findings with the spec section/excerpt and the failing code location; this does not turn the review into a standalone spec review.
+Trace operator input and state to any dead end or misleading action in the diff. When the spec prescribes a UI/UX failure, report it under `Spec-driven defects` within Findings. Cite the spec section/excerpt and failing code location.
 
 ## Choose depth and output
 
@@ -46,31 +46,26 @@ Accept `quick | standard | deep | delta-small` (also `--depth <value>`), default
 - `deep`: use standard coverage, then perform the post-verification gap sweep and apply the vote-retention rule, both in [finder angles and reviewer roles](references/finder-and-verifier.md).
 - `delta-small`: on request, follow only the [small-delta procedure](references/delta-small.md) through handoff for review-fix rounds of ≤60 changed production logic lines.
 
-Accept `--max-findings N` for a nonnegative integer cap on displayed findings, and `--format compact` for automated handoff; neither option reduces the review scope, and the merge verdict stays derived from all retained findings and material verification limits. Default to no finding cap and the full report. Reject invalid values rather than silently substituting defaults.
+Default to a full, uncapped report. Accept `--max-findings N` (nonnegative integer) and `--format compact` for display only. Reject invalid values. All retained findings and material verification limits inform the merge verdict.
 
-Accept the invocation convention `findings_file=PATH`, for example `_coord/<task>/review-<repo>-<PR>-<round>.md`: save the complete uncapped report there and return only the path, counts by P0–P3, and one line per retained finding (ID, priority, category, location, scenario), including P2/P3 UI, UX, and accessibility findings. The [findings-file rules](references/report-contract.md#findings-file) govern the artifact and handoff; with no output path, keep the existing report behavior. See [handoff and model examples](references/review-cost-examples.md) when using these options or choosing a model tier; this skill never selects or switches models.
+For `findings_file=PATH`, save the [complete uncapped report](references/report-contract.md#findings-file). Return only its path, P0–P3 counts and one line per retained ID with priority, category, location and scenario, including P2/P3 UI, UX and accessibility findings. See [handoff and model examples](references/review-cost-examples.md) for caller-selected tiers. The skill never switches models.
 
 ## Establish scope and intent
 
 Capture the run record as the [run contract](../review-retrospective/references/run-contract.md#capture-records) describes, keeping it in the requested report or existing scope/handoff.
 
-For review-fix delta mode, first apply the [delta trigger and scope](references/conditional-checks.md#review-fix-deltas): compare the last reviewed head directly to the new head once for all fixes in the round. This replaces the full-PR comparison below and whole-file expansion in the baseline; review only that delta and the functions it touches at the selected depth. Do not restart the original PR review.
+For a fix round, apply the [delta checks](references/conditional-checks.md#review-fix-deltas) once from last reviewed head to new head. Review just the delta and touched functions at the chosen depth. Record sibling outcomes by class and site with the closure evidence, including in compact reports.
 
 1. Read the project's host-memory entry `code-review-integration` first. Follow [project review assets](references/project-review-assets.md) to verify or discover the project's review material, resolve pointers at the reviewed revision, and record provenance and applicable IDs. Read repository instructions and path-scoped rules.
-2. Resolve the repository root and record `git status --short`.
-3. Derive intent from the request, issue, specification, PR description, and tests. Before using saved acceptance criteria, match their source to this work item and check for superseding decisions. A recent timestamp alone cannot establish relevance. Record unresolved intent.
-4. Determine the comparison base in this order:
-   - the base explicitly supplied by the user;
-   - the pull request base reported by the provider;
-   - the remote default branch;
-   - an existing local `main`, `master`, or `develop` branch.
-5. If no base can be verified, ask for one. Do not guess.
-6. Collect one current-state diff from the merge base to the working tree so committed, staged, and unstaged tracked changes are represented together. Treat every line of an untracked file as added.
-7. If the user supplied paths, filter the unified scope to those paths after resolving them inside the repository.
+2. Record the root, `git status --short` and starting head SHA. Re-resolve the reviewed branch or PR head immediately before reporting. If it moved, review `<reviewed>..<new>` as a delta in this pass, check the head again and report both SHAs. For a rewritten or re-signed chain, compare the corresponding old and replacement commits with `git rev-parse <sha>^{tree}` for each. State whether the trees match. Carry findings across identical trees, recheck changed paths otherwise. If an object or live head is unavailable, report that limit.
+3. Derive intent from the request, issue, spec, PR description and tests. Verify saved criteria belong to this work item and still apply after later decisions. Record unresolved intent.
+4. Choose the first verified base in order: caller-supplied base, provider-reported PR base, remote default branch, existing local `main`, `master` or `develop`. Ask if none can be verified.
+5. Collect one current-state diff from the merge base to the working tree so committed, staged, and unstaged tracked changes are represented together. Treat every line of an untracked file as added.
+6. If the user supplied paths, filter the unified scope to those paths after resolving them inside the repository.
 
-Resolve `<skill-dir>` to the directory containing this `SKILL.md`; run bundled scripts as `python "<skill-dir>/scripts/<name>.py"`. Prefer `collect_review_scope.py --compact` for local Git scope discovery. Pass a provider-reported pull request base with `--base`. The script emits the selected base, merge base, change sources, changed files, hunk ranges, and untracked files as JSON.
+Resolve `<skill-dir>` to this file’s directory. For local Git scope, prefer `python "<skill-dir>/scripts/collect_review_scope.py" --compact` with `--base` for a provider-reported base. Its JSON identifies the base, merge base, sources, changed files, hunks and untracked files.
 
-For a pull request that is not available locally, use a read-only provider or CLI diff and fetch the base/head metadata needed to interpret it. State whether local working-tree changes were excluded.
+For a remote-only PR, read the provider or CLI diff and its base/head metadata. State whether working-tree changes were excluded.
 
 If the scope is empty, report that and stop. If it is unusually large or contains generated bulk, state the baseline coverage strategy and exclusions; do not imply exhaustive coverage.
 
@@ -86,15 +81,15 @@ Perform the useful bounded review before asking about optional, token-intensive 
 6. Trace one normal scenario and the highest-risk edge scenario through non-trivial logic. Skip traces for mechanical changes and say why.
 7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. These are part of the baseline review within the selected scope.
 
-At every depth, including quick, complete the [per-rule checklist, test/comment pass and contract pass](references/project-review-assets.md#apply-the-checklist). Quick limits general discovery to hunks but includes the specific consumer and rule evidence these passes need. A delta adding a feature, field, config key or file gets these passes on the additions.
+At every depth, complete the [per-rule, test/comment and contract passes](references/project-review-assets.md#apply-the-checklist). Quick includes their consumer and rule evidence. Apply them to features, fields, config keys and files added in a delta.
 
-For standard and deep, the coordinator must read [finder angles and reviewer roles](references/finder-and-verifier.md) in full before assigning or performing baseline passes. Use it for discovery, assignment, verification handoffs, and the deep gap sweep. If that read is missing or truncated, fail the run as `INCOMPLETE` until the read is completed; do not substitute a coverage-limit note, silently downgrade depth, or issue a merge verdict. This gate also applies to empty finding lists and compact output. Standard and deep apply every finder angle in it.
+At standard and deep depth, the coordinator must read [finder angles and reviewer roles](references/finder-and-verifier.md) in full before assigning or performing baseline passes. Apply every finder angle and the specified verification and sweep procedures. A missing or truncated read makes the run `INCOMPLETE` until corrected, even for compact output or zero findings. Never downgrade depth or issue a merge verdict to bypass it.
 
-Keep a ledger of reference files actually read, using their paths. Claim an angle or checklist only after reading its owning reference; an unread applicable reference is a coverage limit. Selecting a reference or receiving another reviewer's summary does not mean you read it; truncated output establishes only the portions actually shown.
+Record paths actually read. Credit a check only after reading its owning reference. A summary cannot substitute for that read. Truncated output establishes only the visible portion. Disclose unread applicable guidance.
 
 Start every report, compact output included, with one scope line: `Scope: base=<base>; sources=<included change sources>; filters=<path filters>; exclusions=<...>; assumptions=<...>; depth=<depth>; verifier=<independent|inline>; references_read: <paths>; finder_passes: <completed>/<required>; partitions: <file/function partitions or ledger link>; limits: <unread checks, reduced coverage, verification limits>; cut: <count>`.
 
-Read [references/conditional-checks.md](references/conditional-checks.md) only for languages and change patterns present in the scope, including invariants under event order, persisted shortcuts and retention, concurrent row writers, resumable scans, [per-item service calls and client failure paths](references/conditional-checks.md#external-services-and-fallbacks), configuration/bootstrap changes, and tests that replace framework behavior. Load its [CI workflows checks](references/conditional-checks.md#ci-workflows) only when `.github/workflows/` or other CI configuration changes. Do not load or apply unrelated sections.
+Read only the relevant [conditional checks](references/conditional-checks.md) for event order, persisted shortcuts and retention, concurrent writers, resumable scans, [service calls and failures](references/conditional-checks.md#external-services-and-fallbacks), configuration/bootstrap changes and framework test doubles. Read [CI workflow checks](references/conditional-checks.md#ci-workflows) only for changes to `.github/workflows/` or other CI configuration.
 
 Load only the language references needed by changed behavior and its tests:
 
@@ -134,7 +129,7 @@ Evaluate only dimensions touched by the change. Mark the rest `not-applicable`.
 - dependencies, lockfiles, and supply-chain boundaries;
 - performance and resource bounds;
 - edge cases and corrupt or empty external data;
-- test coverage and test validity;
+- test coverage and test validity, including contract literals independent of production constants;
 - logs, metrics, traces, units, polarity, and sensitive content.
 
 For structural concerns, name the smallest useful move: remove an unnecessary abstraction, make a type boundary explicit, consolidate duplicate branches, separate orchestration from business logic, reuse the canonical helper, or move feature logic to its owning module. A refactor should remove concepts or branches, not merely relocate them.
@@ -157,20 +152,16 @@ Exclude formatter-owned style, generated-file noise, and unrelated debt. An unch
 
 ## Verify the verification story
 
-Separate repository evidence from commands actually executed.
-
-- Record relevant tests, builds, linters, type checks, manual checks, screenshots, or before/after evidence reported by the author or CI.
-- Never say a command passed unless its result was observed.
+- Attribute tests, builds, lint, types, manual checks, screenshots and before/after evidence to their source. Claim execution only for results you observed yourself.
 - When behavior-defining data lives outside the repository (prompts, knowledge-base/rule rows, feature flags, remote config), record the source and capture time of any snapshot used as evidence and compare it with edits mentioned in the issue/PR discussion. A snapshot older than a known edit is a verification limit, not evidence of current content. Name the fresh read needed to confirm it; unknown capture time or edit chronology also limits verification.
-- Treat passing tests as evidence, not proof that changed behavior is covered.
-- Before requesting another test, name the concrete regression it should catch and check whether an existing case already covers it. Prefer the smallest useful extension over a parallel suite. Review added tests for brittle copy assertions and unrelated framework or global behavior using [the conditional test checks](references/conditional-checks.md#tests-and-verification); test counts and new public methods alone do not establish a coverage gap.
+- Passing tests alone do not establish coverage. Before requesting another test, name the concrete regression it should catch and check whether an existing case already covers it. Prefer the smallest useful extension over a parallel suite. Review added tests for brittle copy assertions and unrelated framework or global behavior using [the conditional test checks](references/conditional-checks.md#tests-and-verification); test counts and new public methods alone do not establish a coverage gap.
 - For mocks or stubs on the changed path, identify the real selection, parsing, precedence, or persistence behavior they replace. Cite separate source or execution evidence for that behavior, or mark it unverified; mutation controls on orchestration do not validate a stubbed framework contract.
 - Treat a coverage percentage as measured only when a coverage tool produced it for the relevant code.
-- For a bug fix with a new regression test, identify the pre-fix behavior the test should reject. When the claim is important and a narrow negative control is proportionate, run the test against the pre-fix behavior in an isolated scratch copy, verify that the intended assertion fails, then verify the fixed behavior passes. Preserve the working checkout and other sessions' files. If the control was not run, state that the test was not observed failing for the defect; do not call it a proven regression test.
+- Identify the pre-fix behaviour a regression test should reject. When permitted and proportionate to an important claim, run it in scratch against the pre-fix and fixed code. Verify the intended assertion fails before and passes after. Otherwise disclose the unobserved failure.
 
-Run cheap, targeted, read-only checks or isolated scratch controls when they are normal for the repository and materially verify a candidate. Do not silently expand into the high-cost checks below.
+When execution is permitted, use cheap, targeted read-only checks or isolated scratch controls customary for the repository to verify a material candidate.
 
-Before the final verdict, revisit exclusions and assumptions that could hide a reachable failure in the changed path. A development-only label does not exclude supported configuration variants. Do not issue `APPROVE` while a material assumption remains unverified; record the missing evidence and a concrete check in the finding or verification limits, and let that limit constrain the verdict.
+Before the verdict, revisit exclusions and assumptions, including supported development configurations. A material unverified assumption precludes `APPROVE`. Name the missing evidence and a concrete check.
 
 ## Learn from external review evidence
 
@@ -228,7 +219,7 @@ For the full report, return in this order:
 4. confirmed and plausible findings ordered by priority, each with its verification verdict;
 5. actionable changed-path test coverage and a source-qualified disposition per applicable rule ID;
 6. verification evidence and commands not run;
-7. questions and verification limits;
+7. questions, verification limits and any Spec/contract observations;
 8. one or two grounded strengths when present;
 9. verdict;
 10. when external review evidence was considered, the skill-improvement assessment, distinguishing reusable changes from scoped project or organization memory;
@@ -267,7 +258,7 @@ Every `partial` or `uncovered` status must map to at least one missing-test item
 
 Deduplicate by failure mechanism, then rank by P0 through P3, category tier and numeric CR ID. At equal priority, correctness/security/reliability/UI/UX/accessibility precede performance/coverage, then cleanup/conventions. Reserve the highest-ranked finding of each represented category before filling spare slots in rank order. If the cap is smaller than the category count, select the highest-ranked representatives. Display selected findings in rank order. Report the number cut, even zero, and a counted “Further findings by category” line. Use [the report contract](references/report-contract.md) and `python "<skill-dir>/scripts/prepare_review_report.py" --compact` to validate evidence, rule coverage and the cap. Apply the same checks inline if Python is unavailable and disclose the limit.
 
-For `--format compact`, emit only: the scope line, Findings using the CR block, coverage mapping and gaps, and the merge verdict. Keep the explicit `Failure scenario` and `Verdict` labels in each finding; shorten their values, not the evidence fields. Put any essential external-evidence question or external-review learning assessment in the scope/limits line. Omit the dimension table, strengths, and high-cost offers or approval questions. Coverage still covers every significant path, but must not re-render cut findings to bypass the display cap. Compact changes presentation, not verification.
+For `--format compact`, emit only: the scope line, Findings using the CR block, coverage mapping and gaps, and the merge verdict. Keep the explicit `Failure scenario` and `Verdict` labels in each finding; shorten their values, not the evidence fields. Keep any Spec/contract observations and [static-only evidence blocks](references/report-contract.md#static-only-evidence) with coverage. Put essential external questions or learning assessments in scope/limits. Omit the dimension table, strengths, and high-cost offers or approval questions. Coverage still covers every significant path, but must not re-render cut findings to bypass the display cap. Compact changes presentation, not verification.
 
 If the caller asks for host rendering and a `ReportFindings` tool is exposed, render through its actual schema as [the report contract](references/report-contract.md#host-rendering) describes; if the tool is absent or lacks a field or outcome, report the limit and use the text report.
 

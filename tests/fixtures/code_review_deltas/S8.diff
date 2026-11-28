@@ -1,0 +1,13 @@
+--- a/stages.py
++++ b/stages.py
+@@ -6,2 +6,10 @@
+ def accepts(stage):
+     return stage in STAGES
++
++
++def badge(stage):
++    return {"ready": "Waiting", "done": "Finished"}.get(stage, "Unknown")
++
++
++def test_supported_stages():
++    assert {stage for stage in STAGES if accepts(stage)} == {READY, DONE}

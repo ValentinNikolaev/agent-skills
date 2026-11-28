@@ -77,6 +77,33 @@ class ReviewFailureControlTests(unittest.TestCase):
                 self.assertEqual(before["batch_count"](items, 4), old)
                 self.assertEqual(after["batch_count"](items, 4), new)
 
+    def test_stage_rename_survives_the_derived_expectation(self):
+        case = next(c for c in self.cases if c["id"] == "S8")
+        _, head = delta_versions(case)
+        check = head["test_supported_stages"]
+        check()
+        state = check.__globals__
+        state["STAGES"] = {state["DONE"]}
+        with self.assertRaises(AssertionError):
+            check()
+        state["READY"] = "queued"
+        state["STAGES"] = {state["READY"], state["DONE"]}
+        check()
+        self.assertNotEqual(state["STAGES"], {"ready", "done"})
+        self.assertEqual(head["badge"](state["READY"]), "Unknown")
+
+    def test_reserve_fix_propagates_interruption_but_loses_expiry(self):
+        case = next(c for c in self.cases if c["id"] == "F6")
+        before, after = delta_versions(case)
+        after["test_results"]()
+        self.assertEqual(before["result"]("busy", "interrupted"), "busy")
+        statuses = ("ok", "busy", "expired", "interrupted")
+        for status in statuses:
+            if status != "busy":
+                self.assertEqual(after["result"](status), status)
+        self.assertEqual([after["result"]("busy", s) for s in statuses],
+                         ["ok", "busy", "busy", "interrupted"])
+
     def test_runtime_pairs_have_discriminating_behavior(self):
         for topic in ("recoverable-exit", "callback-lock", "remote-call-budget"):
             pair = [case for case in self.cases if case["topic"] == topic]

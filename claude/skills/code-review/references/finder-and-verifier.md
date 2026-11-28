@@ -33,7 +33,7 @@ Use these angles as procedures, not merely checklist labels:
 5. **Repository conventions.** Work through the coordinator's [source-qualified checklist](project-review-assets.md#apply-the-checklist) within your partition. Return a disposition per applicable ID, the exact rule quote and violating source line for each candidate, and its contract or maintenance consequence. Sweep sibling occurrences across the changed files after confirmation. A rule from a mismatched revision requires corroboration at the reviewed revision before a confirmed policy finding.
 6. **Level of the fix.** Trace a special case added to shared infrastructure to the mechanism responsible for the failure. If fixing that mechanism would handle the affected paths while the special case leaves a concrete failure, record that scenario and the smallest mechanism-level correction. Do not turn this into unrelated architectural cleanup.
 
-Keep the language and conditional checks, coverage mapping, and negative controls active on these paths. A supported error, cold-cache, optional-field, or partial-retry path is not out of scope just because the happy path avoids it.
+In the testing angle, trace each closed boundary set to independent contract literals using the [test/comment pass](project-review-assets.md#apply-the-checklist). Keep language and conditional checks, coverage mapping and negative controls active. A supported error, cold-cache, optional-field, or partial-retry path is not out of scope just because the happy path avoids it.
 
 ## Verification handoff
 

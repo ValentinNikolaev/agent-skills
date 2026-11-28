@@ -1,0 +1,1 @@
+Only a busy primary triggers the reserve attempt. Each attempt finishes with one of `ok`, `busy`, `expired` or `interrupted`. Return the final attempt's status. CR-017 reported that an interrupted reserve attempt was labelled busy. Review its fix in the attached delta. The full function and tests are shown. The harness calls the test function directly.
