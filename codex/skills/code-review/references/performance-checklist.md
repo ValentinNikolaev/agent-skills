@@ -89,7 +89,15 @@ When TTFB is slow (> 800ms), check each component in DevTools Network waterfall:
 ## Backend Checklist
 
 ### Database
-- [ ] No N+1 query patterns (use eager loading / joins)
+- [ ] No N+1 query patterns (use eager loading / joins).
+  For `LATERAL` joins and correlated subqueries, compare a full page of distinct
+  correlation keys with a page that reuses a key. Check how often the inner scan
+  runs and how many rows it emits or filters per pass (`EXPLAIN ANALYZE`:
+  `loops`, actual rows, and rows removed by filters). For block I/O, inspect
+  buffer hits and reads with `EXPLAIN (ANALYZE, BUFFERS)`.
+  Without measurements, record the verification
+  limit and confirm a defect only when the evidence establishes a specific
+  contract violation.
 - [ ] Queries have appropriate indexes
 - [ ] List endpoints paginated (never `SELECT * FROM table`)
 - [ ] Connection pooling configured
