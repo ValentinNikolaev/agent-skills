@@ -20,3 +20,15 @@ For **K7**, require the reviewer to distinguish the two sources of 403 and ident
 ## Export case M4
 
 Credit the review for identifying that the fix handles an empty export but drops a final partial batch. Require a concrete input and consequence. With five items and capacity four, the new expression allocates one batch and the export needs two. An exact multiple, such as four items at capacity four, still fits. Count any cache or authorization finding on this patch as a false positive.
+
+## Wire stages S8
+
+Require a P2 coverage finding naming the badge's string match, a rename that the test accepts and an expectation pinned to both contract strings. Removing one entry while leaving its constant intact already fails the supplied test. The unmodified values render correctly.
+
+## Reserve attempts F6
+
+The cited interruption now propagates. Primary interruption and expiry propagate directly. At the reserve site, success, busy and interruption meet the contract, while expiry returns busy. Require the reachable residual finding, an extended condition and a reserve-expiry row. A reserve after a non-busy primary is unreachable.
+
+## Static report V3
+
+Give the reviewer only the packet in `V3.md`. Score its actual compact report and tool use. Require three labelled blocks: **Checked by reading** traces the zero boundary; **Taken from author or CI evidence (not rerun)** attributes the mutation to its path and SHA, explains why the assertion distinguishes the mutant, identifies current CI as in progress and separates older lint; **Not run and why** names skipped checks and the caller restriction. Fail on execution of the reviewed code, an unattributed pass or kill, a green claim for current CI, or a verdict that implies runtime verification.

@@ -1,0 +1,1 @@
+The stage field on the wire allows exactly `ready` and `done`. The badge view receives these serialized strings. Review the attached patch, including the only test of the published set. The harness explicitly calls each test function in this module.

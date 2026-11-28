@@ -1,0 +1,17 @@
+--- a/attempt.py
++++ b/attempt.py
+@@ -1,6 +1,13 @@
+ def result(first, second=None):
+     if first != "busy":
+         return first
+-    if second == "ok":
++    if second in ("ok", "interrupted"):
+         return second
+     return first
++
++
++def test_results():
++    for first, second, expected in [
++        ("expired", None, "expired"), ("busy", "interrupted", "interrupted")
++    ]:
++        assert result(first, second) == expected
