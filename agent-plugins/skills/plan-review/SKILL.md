@@ -62,6 +62,7 @@ Check applicable concerns:
 - destructive changes include migration, rollback, and recovery;
 - partial failures, retries, idempotency, concurrency, and edge cases are handled;
 - tests and verification cover changed behavior and likely failure modes;
+- for search across components, show how an authorised reader's query retrieves a known fixture record and what identifies it in the results. Cite the plan or ask for the missing detail;
 - safe parallel work is identified without obscuring dependencies;
 - existing infrastructure is reused when it is the established fit.
 
