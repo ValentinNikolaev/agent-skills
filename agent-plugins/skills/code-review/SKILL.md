@@ -51,7 +51,7 @@ Capture the run record as the [run contract](../review-retrospective/references/
 
 For a fix round, apply the [delta checks](references/conditional-checks.md#review-fix-deltas) once from last reviewed head to new head. Review just the delta and touched functions at the chosen depth. Record sibling outcomes by class and site with the closure evidence, including in compact reports.
 
-1. Read the project's host-memory entry `code-review-integration` first. Follow [project review assets](references/project-review-assets.md) to verify or discover the project's review material, resolve pointers at the reviewed revision, and record provenance and applicable IDs. Read repository instructions and path-scoped rules.
+1. Read the project's host-memory entry `code-review-integration` first. Follow [project review assets](references/project-review-assets.md) to verify or discover the project's review material, resolve pointers at the reviewed revision, and record provenance and applicable IDs. Read repository instructions and path-scoped rules. If rules the project names stay unresolved, [stop the round](references/project-review-assets.md#stop-when-rules-cannot-be-read) as `INCOMPLETE` and report it. Do not review without them.
 2. Record the root, `git status --short` and starting head SHA. Re-resolve the reviewed branch or PR head immediately before reporting. If it moved, review `<reviewed>..<new>` as a delta in this pass, check the head again and report both SHAs. For a rewritten or re-signed chain, compare the corresponding old and replacement commits with `git rev-parse <sha>^{tree}` for each. State whether the trees match. Carry findings across identical trees, recheck changed paths otherwise. If an object or live head is unavailable, report that limit.
 3. Derive intent from the request, issue, spec, PR description and tests. Verify saved criteria belong to this work item and still apply after later decisions. Record unresolved intent.
 4. Choose the first verified base in order: caller-supplied base, provider-reported PR base, remote default branch, existing local `main`, `master` or `develop`. Ask if none can be verified.
@@ -76,7 +76,7 @@ Perform the useful bounded review before asking about optional, token-intensive 
 6. Trace one normal scenario and the highest-risk edge scenario through non-trivial logic. Skip traces for mechanical changes and say why.
 7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. These are part of the baseline review within the selected scope.
 
-At every depth, complete the [per-rule, test/comment and contract passes](references/project-review-assets.md#apply-the-checklist). Quick includes their consumer and rule evidence. Apply them to features, fields, config keys and files added in a delta.
+At every depth, complete the [per-rule, test/comment and contract passes](references/project-review-assets.md#apply-the-checklist). Quick includes their consumer and rule evidence. Apply them to features, fields, config keys and files added in a delta. A comment budget covers every changed file type that carries comments, such as `.proto`, not only the main language. List the extensions checked.
 
 At standard and deep depth, the coordinator must read [finder angles and reviewer roles](references/finder-and-verifier.md) in full before assigning or performing baseline passes. Apply every finder angle and the specified verification and sweep procedures. A missing or truncated read makes the run `INCOMPLETE` until corrected, even for compact output or zero findings. Never downgrade depth or issue a merge verdict to bypass it.
 
@@ -84,7 +84,7 @@ Record paths actually read. Credit a check only after reading its owning referen
 
 Start every report, compact output included, with one scope line: `Scope: base=<base>; sources=<included change sources>; filters=<path filters>; exclusions=<...>; assumptions=<...>; depth=<depth>; verifier=<independent|inline>; references_read: <paths>; finder_passes: <completed>/<required>; partitions: <file/function partitions or ledger link>; limits: <unread checks, reduced coverage, verification limits>; cut: <count>`.
 
-Read only the relevant [conditional checks](references/conditional-checks.md) for event order, persisted shortcuts and retention, concurrent writers, resumable scans, [service calls and failures](references/conditional-checks.md#external-services-and-fallbacks), configuration/bootstrap changes and framework test doubles. Read [CI workflow checks](references/conditional-checks.md#ci-workflows) only for changes to `.github/workflows/` or other CI configuration.
+Read only the relevant [conditional checks](references/conditional-checks.md) for event order, persisted shortcuts and retention, concurrent writers, resumable scans, [service calls and failures](references/conditional-checks.md#external-services-and-fallbacks), configuration/bootstrap changes and framework test doubles. Also read them for a service, handler or adapter [added beside an existing one](references/conditional-checks.md#readability-and-architecture), and for a [dependency added or upgraded by this work item](references/conditional-checks.md#dependencies-and-lockfiles). Read [CI workflow checks](references/conditional-checks.md#ci-workflows) only for changes to `.github/workflows/` or other CI configuration.
 
 Load only the language references needed by changed behavior and its tests:
 
@@ -143,7 +143,7 @@ The verifier re-reads the current lines and diff, traces the path, checks caller
 
 Keep `CONFIRMED` and `PLAUSIBLE` in Findings with the verdict shown. Questions are only for hypotheses requiring evidence outside the repository, such as production data, database or prompt contents, or undocumented provider behavior. A source-grounded plausible mechanism stays in Findings even if a production sample would help confirm occurrence. Missing local inspection or unrun checks are verification limits, not a reason to park a candidate in Questions. Severity follows the demonstrated impact; uncertainty alone does not raise priority.
 
-Exclude formatter-owned style, generated-file noise, and unrelated debt. An unchanged line inside a touched function is in scope when this change re-exposes its defect or the stated fix should have addressed it; explain that causal connection. Conventions require the exact quoted rule, its file path, and the violating line; without the quote the finding is rejected as unsupported policy and kept in the audit record, which does not prove a runtime path safe. Quantify impact only when evidence supports the estimate. References retain their technical checks; candidate disposition follows this three-outcome contract.
+Exclude formatter-owned style, generated-file noise, and unrelated debt. An unchanged line inside a touched function is in scope when this change re-exposes its defect or the stated fix should have addressed it; explain that causal connection. Local code that duplicates a capability of a dependency this work item adds is a finding too, not inherited debt. Conventions require the exact quoted rule, its file path, and the violating line; without the quote the finding is rejected as unsupported policy and kept in the audit record, which does not prove a runtime path safe. Quantify impact only when evidence supports the estimate. References retain their technical checks; candidate disposition follows this three-outcome contract.
 
 ## Verify the verification story
 
@@ -202,7 +202,7 @@ Return one verdict:
 - `COMMENT`: useful non-blocking findings or bounded verification limits remain;
 - `REQUEST_CHANGES`: at least one open P0/P1 finding makes the change unsafe to merge.
 
-Only an open P0 or P1 finding blocks merge; a P2 or P3 finding yields `COMMENT`. `INCOMPLETE` (a failed required-reference read) is a run status, not a fourth verdict, and carries no merge verdict.
+Only an open P0 or P1 finding blocks merge; a P2 or P3 finding yields `COMMENT`. `INCOMPLETE` (a failed required-reference read or unresolved project rules) is a run status, not a fourth verdict, and carries no merge verdict.
 
 ## Report
 

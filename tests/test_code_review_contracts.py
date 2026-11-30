@@ -254,6 +254,37 @@ class ReviewContractTests(unittest.TestCase):
         with self.assertRaisesRegex(contract.ContractError, "retained findings"):
             contract.prepare_report(value)
 
+    def test_unresolved_project_rules_stop_the_round_without_a_caller_waiver(self):
+        value = document()
+        source = {"path": "rules/server.md", "unresolved": "gitlink object unavailable locally"}
+        value["references_read"].append(source)
+        for depth in ("quick", "standard", "deep"):
+            with self.subTest(depth=depth), self.assertRaisesRegex(
+                    contract.ContractError, "INCOMPLETE: project rules unresolved at rules/server.md"):
+                contract.prepare_report(value, depth=depth, max_findings=0)
+        for waiver in ("", " ", None, True):
+            value["rules_waiver"] = waiver
+            with self.subTest(waiver=waiver), self.assertRaisesRegex(contract.ContractError, "INCOMPLETE"):
+                contract.prepare_report(value)
+        value["rules_waiver"] = "Caller: review this round without the shared rules."
+        result = contract.prepare_report(value)
+        self.assertEqual(result["rule_source_limits"], [source])
+        self.assertEqual(result["rules_waiver"], value["rules_waiver"])
+        self.assertNotIn("rules_waiver", contract.prepare_report(document()))
+
+    def test_rule_rows_spanning_file_types_list_the_checked_extensions(self):
+        value = document()
+        value["references_read"].append(dict(path="rules/conventions.md", source="handbook",
+                                             revision="abc", rule_ids=["Comment budget"]))
+        row = dict(path="rules/conventions.md", id="Comment budget", status="applied (none)",
+                   extensions=[".go", ".proto"])
+        value["convention_coverage"].append(row)
+        self.assertEqual(contract.prepare_report(value)["convention_coverage"][0]["extensions"], [".go", ".proto"])
+        for extensions in ([], [""], ".go", [".go", None]):
+            row["extensions"] = extensions
+            with self.subTest(extensions=extensions), self.assertRaisesRegex(contract.ContractError, "extensions"):
+                contract.prepare_report(value)
+
     def test_wire_fields_keep_unconfirmed_premises_as_author_questions(self):
         field = {"field": "quota_origin", "consumer": "unused",
                  "consumer_evidence": "Reader returns only reply.size at client.py:21",

@@ -63,6 +63,9 @@ def check_coverage(document, references, retained):
             require(nonempty(source.get("path")) and nonempty(source["unresolved"]),
                     "identify the unresolved source and reason")
             require(not source.get("rule_ids"), "unresolved rule text cannot supply applicable IDs")
+            require(nonempty(document.get("rules_waiver")),
+                    f"review is INCOMPLETE: project rules unresolved at {source['path']}; "
+                    "stop the round and report it, or record the caller's rules_waiver")
             continue
         for field in ("path", "source", "revision"):
             require(nonempty(source.get(field)), f"rule source needs {field}")
@@ -91,6 +94,10 @@ def check_coverage(document, references, retained):
             linked.update(ids)
         if status == "not checked":
             require(nonempty(row.get("reason")), f"missing coverage reason: {key}")
+        if "extensions" in row:
+            checked = row["extensions"]
+            require(isinstance(checked, list) and checked and all(nonempty(e) for e in checked),
+                    f"list the checked file extensions: {key}")
     require(seen == expected, f"missing coverage for {sorted(expected - seen)}")
     missing = {c["id"] for c in retained if c["category"] == "conventions"} - linked
     require(not missing, f"convention findings missing from source coverage: {sorted(missing)}")
@@ -259,6 +266,7 @@ def prepare_report(
         "verification_mode": mode, "depth": depth,
         **({"delta": delta} if depth == "delta-small" else {}),
         "references_read": list(references),
+        **({"rules_waiver": document["rules_waiver"]} if nonempty(document.get("rules_waiver")) else {}),
         "rule_source_limits": [r for r in references if isinstance(r, dict) and (r.get("unresolved") or r.get("warning"))],
         "convention_coverage": coverage, "contract_fields": fields, "questions": questions,
         "further_findings_by_category": dict(Counter(item["category"] for item in omitted)),
