@@ -15,6 +15,7 @@ import generate_skill_wrappers as wrappers
 
 
 REPO = Path(__file__).resolve().parents[1]
+LAYOUT_PATH = Path("agent-plugins/marketplace-layout.json")
 INDEXES = {"claude": ".claude-plugin/marketplace.json", "codex": ".agents/plugins/marketplace.json"}
 MARKER = ".generated-marketplace"
 
@@ -29,18 +30,21 @@ def read_layout(repo: Path, skills: dict) -> dict:
             result[key] = value
         return result
 
-    data = json.loads((repo / "agent-plugins/marketplace-layout.json").read_text(
-        encoding="utf-8"), object_pairs_hook=unique_keys)
+    data = json.loads((repo / LAYOUT_PATH).read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    if not isinstance(data, dict):
+        raise ValueError("Expected an object mapping plugin names to their skills")
     owners = {}
     for plugin, spec in data.items():
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", plugin):
             raise ValueError(f"Invalid plugin name: {plugin}")
+        if not isinstance(spec, dict):
+            raise ValueError(f"{plugin}: expected a plugin definition")
         if not isinstance(spec.get("description"), str) or not spec["description"].strip():
             raise ValueError(f"{plugin}: missing description")
         if not isinstance(spec.get("skills"), list) or not spec["skills"]:
             raise ValueError(f"{plugin}: expected a nonempty skill list")
         for name in spec["skills"]:
-            if name not in skills or name in owners:
+            if not isinstance(name, str) or name not in skills or name in owners:
                 raise ValueError(f"{plugin}: unknown or repeated public skill {name!r}")
             owners[name] = plugin
     if missing := sorted(skills.keys() - owners.keys()):

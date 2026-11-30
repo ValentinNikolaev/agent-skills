@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 import generate_skill_wrappers as wrappers
+import thematic_marketplace
 
 ALLOWED_FRONTMATTER_KEYS = {"name", "description"}
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -420,6 +421,35 @@ def validate_activation_cases(repo_root: Path, skill_names: Iterable[str]) -> li
     return errors
 
 
+def routing_chars_by_plugin(
+    repo_root: Path, skills: Sequence[wrappers.SourceSkill]
+) -> dict[str, int]:
+    sizes = {skill.name: len(skill.name) + len(skill.description or "") for skill in skills}
+    try:
+        # A v37 checkout advertises one plugin at the marketplace root.
+        if not (repo_root / thematic_marketplace.LAYOUT_PATH).exists():
+            index = repo_root / thematic_marketplace.INDEXES["claude"]
+            if index.is_file() and not (repo_root / "plugins").exists():
+                match json.loads(index.read_text(encoding="utf-8")):
+                    case {"plugins": [{"name": "agent-plugins", "source": "./"}]}:
+                        return {"agent-plugins": sum(sizes.values())}
+            raise wrappers.GenerationError("Missing canonical marketplace-layout.json")
+        layout = thematic_marketplace.read_layout(repo_root, sizes)
+    except (OSError, ValueError) as exc:
+        raise wrappers.GenerationError(f"marketplace-layout.json: {exc}") from exc
+    return {
+        plugin: sum(sizes[name] for name in spec["skills"])
+        for plugin, spec in layout.items()
+    }
+
+
+def routing_budget_errors(totals: dict[str, int], budget: int) -> dict[str, str]:
+    return {
+        plugin: f"{chars:,} routing characters exceed the plugin limit of {budget:,}"
+        for plugin, chars in totals.items() if chars > budget
+    }
+
+
 def validate_repository(repo_root: Path) -> list[str]:
     source_root = repo_root / "agent-plugins" / "skills"
     errors: list[str] = []
@@ -427,18 +457,12 @@ def validate_repository(repo_root: Path) -> list[str]:
         skills = wrappers.discover_skills(source_root, [])
         for skill in skills:
             errors.extend(validate_skill(skill))
+        totals = routing_chars_by_plugin(repo_root, skills)
+        for plugin, message in routing_budget_errors(totals, ROUTING_METADATA_BUDGET).items():
+            errors.append(f"{plugin}: {message}")
     except wrappers.GenerationError as exc:
         errors.append(str(exc))
         return errors
-
-    routing_budget = sum(
-        len(skill.name) + len(skill.description or "") for skill in skills
-    )
-    if routing_budget > ROUTING_METADATA_BUDGET:
-        errors.append(
-            "canonical routing metadata exceeds the "
-            f"{ROUTING_METADATA_BUDGET:,}-character catalog budget ({routing_budget})"
-        )
 
     errors.extend(validate_memory_family(source_root))
     errors.extend(validate_activation_cases(repo_root, (skill.name for skill in skills)))

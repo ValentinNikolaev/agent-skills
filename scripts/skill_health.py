@@ -45,7 +45,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "body_word_ceiling": None,
     # Flag a body that grew by more than this many words since the baseline.
     "body_growth_words": 150,
-    # A description longer than this is flagged; the total budget is separate.
+    # A description longer than this is flagged independently of its plugin's limit.
     "description_max_chars": 250,
     # "As of <date>" facts older than this many days are flagged.
     "stale_fact_days": 180,
@@ -588,7 +588,7 @@ def compute_metrics(
             "readme_summary_hash": short_hash(summaries.get(skill.name)),
         }
 
-    routing_chars = sum(len(skill.name) + len(skill.description or "") for skill in skills)
+    plugin_chars = validator.routing_chars_by_plugin(repo_root, skills)
     bare_allow = set(settings["bare_script_allowlist_skills"])
     allowed_names: dict[str, set[str]] = {}
     for entry in settings["stale_name_allowlist"]:
@@ -596,7 +596,8 @@ def compute_metrics(
     metrics: dict[str, Any] = {
         "skill_count": len(skills),
         "skills": per_skill,
-        "routing_chars": routing_chars,
+        "routing_chars": sum(plugin_chars.values()),
+        "routing_chars_by_plugin": plugin_chars,
         "routing_budget": validator.ROUTING_METADATA_BUDGET,
         "shared_sentences": shared_sentence_groups(skills, settings),
         "orphan_references": {
@@ -660,6 +661,7 @@ def baseline_from_metrics(metrics: dict[str, Any]) -> dict[str, Any]:
             name: dict(values) for name, values in sorted(metrics["skills"].items())
         },
         "routing_chars": metrics["routing_chars"],
+        "routing_chars_by_plugin": metrics["routing_chars_by_plugin"],
         "shared_sentence_keys": sorted(metrics["shared_sentences"]),
         "near_duplicate_pairs": sorted(item["pair"] for item in metrics["near_duplicates"]),
     }
@@ -746,15 +748,11 @@ def evaluate(
                 )
             )
 
-    if metrics["routing_chars"] > metrics["routing_budget"]:
-        findings.append(
-            finding(
-                "routing-budget",
-                "error",
-                f"routing metadata is {metrics['routing_chars']} characters, over the "
-                f"{metrics['routing_budget']} budget",
-            )
-        )
+    budget_errors = validator.routing_budget_errors(
+        metrics["routing_chars_by_plugin"], metrics["routing_budget"]
+    )
+    for plugin, message in budget_errors.items():
+        findings.append(finding("routing-budget", "error", message, location=plugin))
 
     known_groups = set((baseline or {}).get("shared_sentence_keys", []))
     groups = metrics["shared_sentences"]
@@ -939,6 +937,7 @@ def run_check(
         "metrics": {
             "skill_count": metrics["skill_count"],
             "routing_chars": metrics["routing_chars"],
+            "routing_chars_by_plugin": metrics["routing_chars_by_plugin"],
             "routing_budget": metrics["routing_budget"],
             "largest_bodies": sorted(
                 ((values["body_words"], name) for name, values in metrics["skills"].items()),
@@ -967,8 +966,10 @@ def render_check(result: dict[str, Any], *, limit: int = 12) -> str:
         )
     lines = [
         header,
-        f"Skills: {metrics['skill_count']}; routing metadata "
-        f"{metrics['routing_chars']}/{metrics['routing_budget']} characters",
+        f"Marketplace routing total: {metrics['routing_chars']:,} characters "
+        f"across {metrics['skill_count']} skills",
+        f"Routing characters by plugin (limit {metrics['routing_budget']:,} each):",
+        *(f"  {plugin}: {total:,}" for plugin, total in metrics["routing_chars_by_plugin"].items()),
         "Largest bodies: "
         + ", ".join(f"{name} {words}" for words, name in metrics["largest_bodies"]),
         f"Next release version: {result['next_release_version'] or 'unknown'}",

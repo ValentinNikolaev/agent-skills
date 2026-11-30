@@ -295,8 +295,11 @@ Each `SKILL.md` body is limited to 500 lines and to `MAX_SKILL_BODY_WORDS` words
 (`scripts/validate_skills.py`). The word ceiling catches files made of very long
 lines, which the line cap misses. Set it just above the largest body so that it
 acts as a ratchet: lower it after a trim, and raise it only with a recorded reason.
-The same file caps the total routing metadata (skill names plus descriptions) at
-10,000 characters.
+Each plugin can use up to 10,000 characters for the canonical names and
+descriptions of its public skills. Ownership comes from
+`agent-plugins/marketplace-layout.json`. Generated copies and linked resources
+under `support/` add no entries. CI fails when any plugin exceeds 10,000.
+The health report lists every plugin's usage and the marketplace total.
 
 The shared memory validator reports three capacity limits, each advisory unless
 `--enforce-limits` is given and each using the same warning and critical ratios.
@@ -486,7 +489,7 @@ findings as text or JSON, and never edits a skill:
 | Metric | Finding |
 | --- | --- |
 | `body-size`, `body-growth` | A `SKILL.md` body over the ceiling (error), or grown past `body_growth_words` since the baseline (warn). The ceiling is `settings.body_word_ceiling`, or `MAX_SKILL_BODY_WORDS` when that is null. |
-| `routing-budget`, `description-length` | Routing metadata over the 10,000-character budget (error), or a description over `description_max_chars` (warn). |
+| `routing-budget`, `description-length` | A plugin exceeds 10,000 routing characters (error), or a description exceeds `description_max_chars` (warn). In JSON, `routing_budget` applies to each entry of `routing_chars_by_plugin`. The marketplace sum in `routing_chars` is informational. |
 | `shared-sentence` | A sentence of at least 60 normalized characters shared verbatim by two or more skills. New groups are warnings once a baseline exists; without one they are info. Files named in `duplicate_allowlist_files` (the memory contract) and licence files are skipped. |
 | `orphan-reference` | A file under `references/` that no `SKILL.md` or reference links to or names by path. |
 | `bare-script-path` | `python scripts/...` in skill markdown, which resolves against the user's project. Skills in `bare_script_allowlist_skills` are skipped. |
@@ -539,7 +542,7 @@ changing it does not bump the plugin version.
 | --- | --- |
 | `settings` | `interval_majors` and the thresholds above. Edit these to change the policy; keys left out use the defaults. |
 | `last_check` | `version`, `major`, `commit`, `dirty` (whether the working tree had uncommitted changes), `date`, `kind` (`full-audit` or `delta-review`), `reference`, and `notes`. `null` until the first `record`. |
-| `baseline` | Per-skill body words, description and summary hashes, the routing total, the shared-sentence group keys, and the near-duplicate pairs. `null` until the first `record`. |
+| `baseline` | Per-skill body words, description and summary hashes, the marketplace routing total, per-plugin counts for new records, the shared-sentence group keys, and the near-duplicate pairs. `null` until the first `record`. |
 | `open_items` | Findings left open at the last check. Each `record` replaces the list with its `--open-item` values. |
 | `history` | The previous `last_check` entries, newest last, kept to 20. |
 

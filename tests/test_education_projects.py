@@ -3,6 +3,7 @@
 import copy
 import json
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -176,6 +177,25 @@ class EducationContracts(unittest.TestCase):
 
 
 class EducationWorkflows(unittest.TestCase):
+    def test_documented_checkpoints_work_from_a_private_project(self):
+        package = ROOT / "plugins/education/skills/education-orchestrator"
+        with tempfile.TemporaryDirectory() as temp:
+            installed = shutil.copytree(package, Path(temp) / "installed skill")
+            project = Path(temp) / "private project"
+            project.mkdir()
+            shutil.copyfile(MOTION, project / "PROJECT.json")
+            guide = (installed / "references/checkpoints.md").read_text(encoding="utf-8")
+            setup = re.search(r"```sh\n(.*?)\n```", guide, re.DOTALL)
+            self.assertIsNotNone(setup)
+            for line in setup[1].splitlines():
+                with self.subTest(command=line):
+                    args = shlex.split(line.replace("<skill-dir>", installed.as_posix()))
+                    self.assertEqual(args[:2], ["python", (installed / "scripts/workflow.py").as_posix()])
+                    result = subprocess.run([sys.executable, *args[1:]], cwd=project,
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(wf.latest(project / "JOURNAL")["nodes"]["scope"]["status"], "passed")
+
     def test_all_presets_and_two_complete_projects_survive_process_boundary(self):
         for preset, nodes in PRESETS.items():
             with self.subTest(preset):

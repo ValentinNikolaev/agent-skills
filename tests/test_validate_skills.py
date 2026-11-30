@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -57,6 +60,59 @@ class BodySizeCeilingTests(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "agent-plugins" / "skills" / "stop-slop").exists())
         text = (REPO_ROOT / "scripts" / "validate_skills.py").read_text(encoding="utf-8")
         self.assertNotIn("stop-slop", text)
+
+
+class RoutingBudgetTests(unittest.TestCase):
+    def test_thematic_marketplace_requires_an_ownership_map(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            index = root / ".claude-plugin/marketplace.json"
+            index.parent.mkdir()
+            index.write_text(
+                json.dumps({"plugins": [{"name": "agent-plugins", "source": "./plugins/agent-plugins"}]}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(generator.GenerationError, "marketplace-layout.json"):
+                validator.routing_chars_by_plugin(root, [make_skill(root, 1)])
+
+    def test_ci_exit_code_at_and_above_one_plugins_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            shutil.copytree(REPO_ROOT / "agent-plugins", root / "agent-plugins")
+            fixtures = root / "tests/fixtures"
+            fixtures.mkdir(parents=True)
+            shutil.copy(REPO_ROOT / "tests/fixtures/activation_cases.json", fixtures)
+            shutil.copy(REPO_ROOT / "THIRD_PARTY_NOTICES.md", root)
+            layout_path = root / "agent-plugins/marketplace-layout.json"
+            layout = json.loads(layout_path.read_text(encoding="utf-8"))
+            names = layout["development"]["skills"]
+            per_skill, extra = divmod(10_000, len(names))
+            for index, name in enumerate(names):
+                path = root / "agent-plugins/skills" / name / "SKILL.md"
+                body = generator.read_source_skill(path.parent).body
+                size = per_skill + int(index < extra) - len(name)
+                path.write_text(
+                    f"---\nname: {name}\ndescription: {'é' * size}\n---\n{body}", encoding="utf-8"
+                )
+
+            def validate() -> subprocess.CompletedProcess[str]:
+                return subprocess.run(
+                    [sys.executable, str(REPO_ROOT / "scripts/validate_skills.py"),
+                     "--repo-root", str(root)],
+                    capture_output=True, text=True,
+                )
+
+            # Development alone is at 10,000; all the other plugins add to the total.
+            result = validate()
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+            path = root / "agent-plugins/skills" / names[0] / "SKILL.md"
+            text = path.read_text(encoding="utf-8").replace("description: ", "description: x", 1)
+            path.write_text(text, encoding="utf-8")
+            result = validate()
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("development: 10,001 routing characters", result.stderr)
+            self.assertIn("1 error(s)", result.stderr)
 
 
 if __name__ == "__main__":
