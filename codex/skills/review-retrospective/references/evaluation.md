@@ -15,6 +15,18 @@ and retrospective diagnoses away from the reviewing agent. Compare old/new skill
 versions with the same available inputs, model, settings, depth, and tools.
 An upstream stage gets only information available before implementation.
 
+When a judge chooses between two outputs, hide their origin, including labels
+in filenames and rendered content. Present each pair in both orders as separate
+blind decisions, allowing a tie. Decode the choices back to output identity.
+Count a win only when the same output wins both times. Report ties, inconsistent
+choices and pairs that exposed their origin separately from decisive pairs.
+
+Mix two controls into the same judging run, also in both orders. Present one
+output twice (expect ties) and an intact output against a copy with one known
+error on the stated criterion (expect the intact output to win). If either
+control fails, withhold the preference verdict for that judge's run and report
+the failed control. Keep independently checked findings usable.
+
 For a model change, hold the skill and task conditions fixed. Use comparable
 scope, risk, evidence access, checks, and tooling. Separate model latency from
 CI waits, tool delays, warm/cold context, and repeated reads. Repeat a noisy

@@ -1,5 +1,8 @@
 # Skill experiments
 
+The [judge and coverage trial](judge-and-coverage.md) compares how two skill
+versions interpreted the same preference ballots and sequence-check results.
+
 The [code-review fix-round experiment](classification-phases/README.md) compares a permission change before and after displaying a cached record. Its [regression grading key](../../tests/fixtures/code_review_deltas/grading.md) covers both outage paths and the clean control.
 
 The [humanizer pilot](sim-humanizer/README.md) used six synthetic passages. The base and both proposed edits each passed all 18 checks. Its replay instructions and scored texts accompany the report.
