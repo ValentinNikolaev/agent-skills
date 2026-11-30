@@ -3,11 +3,42 @@
   "owner": {
     "name": "Valentin Nikolaev"
   },
+  "description": "Valentin Nikolaev’s thematic skill plugins",
   "plugins": [
     {
       "name": "agent-plugins",
-      "source": "./",
-      "description": "Shared agent workflows with Claude Code wrappers."
+      "source": "./plugins/agent-plugins",
+      "description": "Review and verification"
+    },
+    {
+      "name": "architecture",
+      "source": "./plugins/architecture",
+      "description": "Architecture and planning"
+    },
+    {
+      "name": "development",
+      "source": "./plugins/development",
+      "description": "Engineering implementation"
+    },
+    {
+      "name": "docs-and-pages",
+      "source": "./plugins/docs-and-pages",
+      "description": "Documentation and GitHub Pages"
+    },
+    {
+      "name": "education",
+      "source": "./plugins/education",
+      "description": "Education"
+    },
+    {
+      "name": "writing-and-career",
+      "source": "./plugins/writing-and-career",
+      "description": "Writing and career"
+    },
+    {
+      "name": "project-tools",
+      "source": "./plugins/project-tools",
+      "description": "Project memory, decisions and skill maintenance"
     }
   ]
 }

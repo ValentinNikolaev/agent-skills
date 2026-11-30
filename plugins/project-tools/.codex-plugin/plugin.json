@@ -1,0 +1,6 @@
+{
+  "name": "project-tools",
+  "description": "Project memory, decisions and skill maintenance",
+  "skills": "./skills/",
+  "version": "38.0.0+codex.20261130213452"
+}

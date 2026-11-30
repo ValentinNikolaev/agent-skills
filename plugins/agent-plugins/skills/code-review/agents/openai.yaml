@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Review"
+  short_description: "Review changes with actionable test gaps"
+  default_prompt: "Use $code-review standard to find failure scenarios, independently verify candidates, and report confirmed and plausible findings with actionable test gaps."

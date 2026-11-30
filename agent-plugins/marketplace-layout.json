@@ -1,0 +1,95 @@
+{
+  "agent-plugins": {
+    "description": "Review and verification",
+    "skills": [
+      "code-review",
+      "fix-pr",
+      "monitor-ci",
+      "plan-review",
+      "prove-checks",
+      "review-retrospective",
+      "review-spec",
+      "verify-impl",
+      "vet-dependency"
+    ]
+  },
+  "architecture": {
+    "description": "Architecture and planning",
+    "skills": [
+      "api-and-interface-design",
+      "planning-and-task-breakdown",
+      "review-arch",
+      "write-adr",
+      "write-spec"
+    ]
+  },
+  "development": {
+    "description": "Engineering implementation",
+    "skills": [
+      "claude-api",
+      "clean-code-comments",
+      "code-simplification",
+      "console-ux-design",
+      "debugging-and-error-recovery",
+      "deprecation-and-migration",
+      "fastapi-development",
+      "go-benchmark",
+      "go-security-audit",
+      "php-modernization",
+      "test-driven-development",
+      "typescript-type-design",
+      "uv-project-workflow",
+      "zod"
+    ]
+  },
+  "docs-and-pages": {
+    "description": "Documentation and GitHub Pages",
+    "skills": [
+      "audit-docs",
+      "github-pages-audit",
+      "github-pages-content",
+      "github-pages-create",
+      "github-pages-design",
+      "github-pages-improve"
+    ]
+  },
+  "education": {
+    "description": "Education",
+    "skills": [
+      "education-adaptive-tutoring",
+      "education-assessment-design",
+      "education-curriculum-analysis",
+      "education-exam-preparation",
+      "education-instructional-design",
+      "education-learning-analytics",
+      "education-learning-diagnostics",
+      "education-learning-science",
+      "education-materials-review",
+      "education-orchestrator"
+    ]
+  },
+  "writing-and-career": {
+    "description": "Writing and career",
+    "skills": [
+      "ai-detector",
+      "discussion-reply",
+      "editorial-writing",
+      "humanizer",
+      "linkedin-featured-proof",
+      "linkedin-profile-optimizer",
+      "write-cover-letter"
+    ]
+  },
+  "project-tools": {
+    "description": "Project memory, decisions and skill maintenance",
+    "skills": [
+      "audit-memory",
+      "business-viability-assessment",
+      "council",
+      "create-memory",
+      "ingest-memory",
+      "update-memory",
+      "wrap-agent-skill"
+    ]
+  }
+}

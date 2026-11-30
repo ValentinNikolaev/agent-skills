@@ -104,7 +104,7 @@ def relevant_changes(
     return [
         (status, path)
         for status, path in changes
-        if path.startswith(relevant_prefixes) or path in relevant_files
+        if path.startswith(relevant_prefixes) or path in relevant_files or path == "agent-plugins/marketplace-layout.json"
     ]
 
 
@@ -168,6 +168,13 @@ def render_notes(platform: str, version: str, target: str) -> str:
         lines.append(f"Compared with `{previous_tag}`.")
     else:
         lines.append("No previous platform release tag was found, so this compares with the previous commit.")
+
+    if any(path == "agent-plugins/marketplace-layout.json" for _, path in changes):
+        lines.extend(["", "The marketplace now groups skills by plugin. "
+                      "Review keeps the `agent-plugins:code-review` command. "
+                      "Install the owners of the other skills used by your projects. "
+                      f"[Plugin names, upgrade and rollback](https://github.com/ValentinNikolaev/"
+                      f"agent-skills/blob/v{version}/docs/marketplace-migration.md)."])
 
     lines.extend(["", "## Skills", ""])
     removed = removed_skills(changes)

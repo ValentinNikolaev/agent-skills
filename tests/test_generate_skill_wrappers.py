@@ -43,6 +43,26 @@ class GeneratorRegressionTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_targeted_generation_checks_and_repairs_installable_package(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_skill(root, "code-review", "Use for reviewing changed code.")
+            for client in ("claude", "codex"):
+                self.write_manifest(root, client, "1.0.0")
+            for doc in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+                (root / doc).write_text("Fixture", encoding="utf-8")
+            layout = {"agent-plugins": {"description": "Review", "skills": ["code-review"]}}
+            (root / "agent-plugins/marketplace-layout.json").write_text(json.dumps(layout))
+            args = ["--repo-root", str(root), "--quiet", "code-review"]
+            self.assertEqual(generator.run(args), 0)
+            installed = root / "plugins/agent-plugins/skills/code-review/SKILL.md"
+            original = installed.read_bytes()
+            installed.write_bytes(original + b"drift")
+            self.assertEqual(generator.run(args + ["--platform", "codex", "--check"]), 1)
+            self.assertEqual(generator.run(args + ["--no-version-bump"]), 0)
+            self.assertEqual(installed.read_bytes(), original)
+            self.assertEqual(generator.run(args + ["--check"]), 0)
+
     def test_targeted_generation_preserves_full_readme_catalog_and_versions(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
