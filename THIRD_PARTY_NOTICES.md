@@ -4,6 +4,15 @@ Except where noted below, original content in this repository is distributed
 under the [MIT License](LICENSE). Third-party material remains subject to its
 respective terms; the repository license does not relicense that material.
 
+## Pairwise judging and state-space coverage
+
+`review-retrospective` adapts the swapped-order comparisons and judge controls
+from the [100x evaluation protocol](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/a5086df66c5512692f492d40d4de49efeea2f729/evals/PROTOCOL.md).
+`prove-checks` adapts the coverage distinctions in its
+[property-checking guide](https://github.com/DeadInternetStudios/100x-engineer-skill/blob/a5086df66c5512692f492d40d4de49efeea2f729/skills/100x/references/properties.md).
+Both packages retain the upstream MIT terms in `LICENSE.100x-engineer-skill`,
+copyright 2026 Dead Internet Studios.
+
 ## Editorial interviews, descriptions, and notifications
 
 `editorial-writing` adapts the incident question from `statya/references/intervyu.md`.
