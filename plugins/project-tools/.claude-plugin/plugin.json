@@ -1,0 +1,9 @@
+{
+  "name": "project-tools",
+  "description": "Project memory, decisions and skill maintenance",
+  "skills": "./skills/",
+  "author": {
+    "name": "Valentin Nikolaev"
+  },
+  "version": "38.0.0+claude.20261130213452"
+}

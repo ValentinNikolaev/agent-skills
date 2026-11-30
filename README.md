@@ -3,11 +3,13 @@
 
 Task-focused instructions for Codex and Claude Code: review changes, implement a contract, maintain project knowledge, or edit a draft. Each skill defines its inputs, scope, evidence, and completion checks.
 
-The collection contains 58 skills covering software development, documentation, project memory, writing, and product decisions. Install the plugin for your agent, then choose a skill from the catalogue below.
+The collection contains 58 skills covering software development, documentation, project memory, writing, and product decisions. Install the plugins that own the skills you use.
 
 [![Latest release](https://img.shields.io/github/v/release/ValentinNikolaev/agent-skills?sort=semver)](https://github.com/ValentinNikolaev/agent-skills/releases/latest) [![Build](https://github.com/ValentinNikolaev/agent-skills/actions/workflows/regenerate-skills.yml/badge.svg)](https://github.com/ValentinNikolaev/agent-skills/actions/workflows/regenerate-skills.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Quick start
+
+The commands below install review and verification. For other skills, choose their plugin in the [installation, migration and rollback guide](docs/marketplace-migration.md).
 
 ### Codex
 
@@ -30,7 +32,6 @@ If Claude Code is already running, use `/reload-plugins` after installation.
 
 ```text
 Use code-review to review my uncommitted changes and identify missing regression tests.
-Use humanizer to edit this draft. Keep the facts and my voice.
 ```
 
 ## Choose a skill
@@ -170,7 +171,7 @@ Each link opens the skill's full instructions, including when to use it and how 
 
 ## Updating
 
-Refresh your marketplace, then update the installed plugin. The marketplace commands below follow `master`.
+Refresh your marketplace, then update each installed plugin. The example updates review. The marketplace commands below follow `master`.
 
 ### Codex
 
@@ -192,7 +193,7 @@ Use `/reload-plugins` in an open Claude Code session. Restart Codex to load the 
 
 The same canonical instructions produce both platform packages. Skills live in [`agent-plugins/skills/`](agent-plugins/skills/), with shared resources in [`agent-plugins/shared/`](agent-plugins/shared/). The generator builds complete copies under [`codex/skills/`](codex/skills/) and [`claude/skills/`](claude/skills/).
 
-Codex reads [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json), and Claude Code reads [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json). Each package includes the instructions and resources its skills need.
+Both marketplace catalogs install the thematic roots under [plugins/](plugins/). Each root contains both client manifests and its own resources.
 
 ## Getting help
 

@@ -32,7 +32,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .workflow-tools
-          sparse-checkout: scripts/generate_skill_wrappers.py
+          sparse-checkout: |
+            scripts/generate_skill_wrappers.py
+            scripts/package_marketplace.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -141,12 +143,10 @@ jobs:
           PY
 
       - name: Package Claude and Codex distributions
-        if: steps.release.outputs.needed == 'true'
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          tar -czf "agent-plugins-claude-${VERSION}.tar.gz" README.md .claude-plugin claude
-          tar -czf "agent-plugins-codex-${VERSION}.tar.gz" README.md .codex-plugin codex
+          python .workflow-tools/scripts/package_marketplace.py --version "$VERSION"
 
       - name: Create combined release
         if: steps.release.outputs.needed == 'true'

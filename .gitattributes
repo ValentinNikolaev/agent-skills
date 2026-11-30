@@ -3,3 +3,6 @@
 /README.md text eol=lf
 /.claude-plugin/plugin.json text eol=lf
 /.codex-plugin/plugin.json text eol=lf
+/plugins/** text=auto eol=lf
+/.claude-plugin/marketplace.json text eol=lf
+/.agents/plugins/marketplace.json text eol=lf

@@ -1,0 +1,9 @@
+{
+  "name": "development",
+  "description": "Engineering implementation",
+  "skills": "./skills/",
+  "author": {
+    "name": "Valentin Nikolaev"
+  },
+  "version": "38.0.0+claude.20261130213452"
+}

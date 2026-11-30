@@ -484,11 +484,15 @@ def normalize_link_target(raw_target: str) -> str:
     return target.strip()
 
 
-def markdown_prose_lines(text: str) -> Iterator[str]:
-    """Yield Markdown prose while excluding fenced, indented, and inline code."""
+def markdown_prose_rows(text: str) -> Iterator[tuple[int, str]]:
+    """Yield source offsets and prose rows outside fenced or indented code."""
     fence_character: str | None = None
     fence_length = 0
-    for line in text.splitlines():
+    offset = 0
+    for raw in text.splitlines(keepends=True):
+        start = offset
+        offset += len(raw)
+        line = raw.rstrip("\r\n")
         stripped = line.lstrip()
         fence = re.match(r"(`{3,}|~{3,})", stripped)
         if fence:
@@ -502,6 +506,12 @@ def markdown_prose_lines(text: str) -> Iterator[str]:
             continue
         if fence_character is not None or line.startswith(("    ", "\t")):
             continue
+        yield start, line
+
+
+def markdown_prose_lines(text: str) -> Iterator[str]:
+    """Yield Markdown prose without fenced, indented, or inline code."""
+    for _, line in markdown_prose_rows(text):
         yield INLINE_CODE_RE.sub("", line)
 
 
@@ -982,7 +992,7 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "Each skill defines its inputs, scope, evidence, and completion checks.\n\n"
         f"The collection contains {len(skills)} skills covering software development, "
         "documentation, project memory, writing, and product decisions. "
-        "Install the plugin for your agent, then choose a skill from the catalogue below.\n\n"
+        "Install the plugins that own the skills you use.\n\n"
         f"[![Latest release](https://img.shields.io/github/v/release/{REPOSITORY_SLUG}?sort=semver)]"
         f"(https://github.com/{REPOSITORY_SLUG}/releases/latest) "
         f"[![Build](https://github.com/{REPOSITORY_SLUG}/actions/workflows/"
@@ -992,6 +1002,8 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)]"
         "(LICENSE)\n\n"
         "## Quick start\n\n"
+        "The commands below install review and verification. For other skills, choose their "
+        "plugin in the [installation, migration and rollback guide](docs/marketplace-migration.md).\n\n"
         "### Codex\n\n"
         "```bash\n"
         f"codex plugin marketplace add {REPOSITORY_SLUG} --ref master\n"
@@ -1007,7 +1019,7 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "### Try it\n\n"
         "```text\n"
         "Use code-review to review my uncommitted changes and identify missing regression tests.\n"
-        "Use humanizer to edit this draft. Keep the facts and my voice.\n"
+
         "```\n\n"
         + starting_section
         + ("[Education workflows and worked projects](docs/education/usage.md) include a physics workbook, "
@@ -1042,7 +1054,7 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         + skill_catalog
         + "\n\n"
         "## Updating\n\n"
-        "Refresh your marketplace, then update the installed plugin. "
+        "Refresh your marketplace, then update each installed plugin. The example updates review. "
         "The marketplace commands below follow `master`.\n\n"
         "### Codex\n\n"
         "```bash\n"
@@ -1062,9 +1074,8 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "shared resources in [`agent-plugins/shared/`](agent-plugins/shared/). "
         "The generator builds complete copies under "
         "[`codex/skills/`](codex/skills/) and [`claude/skills/`](claude/skills/).\n\n"
-        "Codex reads [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json), and "
-        "Claude Code reads [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json). "
-        "Each package includes the instructions and resources its skills need.\n\n"
+        "Both marketplace catalogs install the thematic roots under [plugins/](plugins/). "
+        "Each root contains both client manifests and its own resources.\n\n"
         "## Getting help\n\n"
         f"- [Report a bug or request a skill](https://github.com/{REPOSITORY_SLUG}/issues/new/choose).\n"
         "- Use the [security policy](SECURITY.md) to report a vulnerability privately.\n"
@@ -1235,12 +1246,31 @@ def project_tree_snapshot(
     return TreeSnapshot(files=dict(sorted(files.items())))
 
 
+def marketplace_change(repo_root: Path, *, write: bool = False) -> str | None:
+    if not (repo_root / "agent-plugins/marketplace-layout.json").is_file():
+        if (repo_root / "plugins/.generated-marketplace").exists():
+            raise GenerationError("Missing canonical marketplace-layout.json")
+        return None
+    import thematic_marketplace
+    try:
+        return thematic_marketplace.sync(repo_root, write=write)
+    except ValueError as exc:
+        raise GenerationError(str(exc)) from exc
+
+
+def release_bump(wrapper_bump: str | None, marketplace_bump: str | None) -> str | None:
+    if "major" in (wrapper_bump, marketplace_bump):
+        return "major"
+    return wrapper_bump or marketplace_bump
+
+
 def build_version_projections(
     repo_root: Path,
     platforms: Sequence[PlatformTarget],
     before: dict[str, TreeSnapshot],
     expected: dict[str, dict[str, TreeSnapshot]],
     stale: dict[str, list[str]],
+    marketplace_bump: str | None = None,
 ) -> list[VersionProjection]:
     """Project each platform's bump with the comparison the real run uses."""
     projections: list[VersionProjection] = []
@@ -1248,7 +1278,7 @@ def build_version_projections(
         after = project_tree_snapshot(
             before[platform.key], expected[platform.key], stale[platform.key]
         )
-        bump = compare_snapshots(before[platform.key], after)
+        bump = release_bump(compare_snapshots(before[platform.key], after), marketplace_bump)
         try:
             manifest_path, _manifest, current = read_plugin_manifest(
                 repo_root, platform
@@ -1313,7 +1343,8 @@ def project_release(
         )
         for item in platforms
     }
-    return build_version_projections(repo_root, platforms, before, expected, stale)
+    return build_version_projections(repo_root, platforms, before, expected, stale,
+                                     marketplace_change(repo_root) if source_dir == DEFAULT_SOURCE_DIR else None)
 
 
 def format_version_projection(
@@ -1434,7 +1465,12 @@ def run(argv: Sequence[str] | None = None) -> int:
                 quiet=args.quiet,
             )
 
+        managed_market = args.source_dir == DEFAULT_SOURCE_DIR
+        marketplace_bump = marketplace_change(repo_root) if managed_market else None
         if args.check:
+            if marketplace_bump:
+                print("OUTDATED thematic marketplace catalogs or packages", file=sys.stderr)
+                return 1
             readme_changed = update_readme(
                 repo_root,
                 all_skills,
@@ -1458,13 +1494,16 @@ def run(argv: Sequence[str] | None = None) -> int:
             for platform in platforms:
                 before = platform_snapshots_before[platform.key]
                 after = snapshot_tree(platform.root)
-                bump = compare_snapshots(before, after)
+                bump = release_bump(compare_snapshots(before, after), marketplace_bump)
                 if not bump:
                     continue
                 next_version = bump_plugin_manifest(
                     repo_root, platform, bump, build_timestamp
                 )
                 version_bumps.append(f"{platform.key} {bump} -> {next_version}")
+
+        if managed_market and not args.dry_run and (marketplace_bump or version_bumps):
+            marketplace_change(repo_root, write=True)
 
         readme_changed = update_readme(
             repo_root,
@@ -1494,6 +1533,7 @@ def run(argv: Sequence[str] | None = None) -> int:
                         )
                         for platform in platforms
                     },
+                    marketplace_bump,
                 ),
                 suppressed=args.no_version_bump,
             )

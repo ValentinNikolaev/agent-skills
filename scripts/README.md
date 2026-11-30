@@ -715,3 +715,9 @@ The utility deliberately:
 The generated Claude and Codex trees are distribution artifacts. Maintain skill
 instructions and skill-specific resources under `agent-plugins/skills/`, and
 maintain declared cross-skill overlays under `agent-plugins/shared/`.
+
+## Thematic marketplace distributions
+
+The canonical ownership map is `agent-plugins/marketplace-layout.json`. Normal generation also refreshes `plugins/` and both marketplace catalogs. Named-skill and single-platform runs still narrow the legacy wrappers they update. The two clients share the install roots and link to resources across skills, so these runs rebuild and verify the full thematic graph. Before a release, generate both platforms together to prepare matching version cores.
+
+Both release workflows use `package_marketplace.py`. Each archive contains the client index and the seven plugin roots. The packager reads back every member and compares its content with the checked-out release. The [migration guide](../docs/marketplace-migration.md) lists the new command owners and how to restore v37.

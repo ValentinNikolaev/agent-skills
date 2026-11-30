@@ -188,7 +188,7 @@ jobs:
       - name: Commit regenerated skills
         id: commit
         run: |
-          if git diff --quiet -- README.md claude/skills codex/skills .claude-plugin/plugin.json .codex-plugin/plugin.json; then
+          if [ -z "$(git status --porcelain -- README.md claude/skills codex/skills plugins .agents/plugins/marketplace.json .claude-plugin .codex-plugin/plugin.json)" ]; then
             echo "No generated skill changes to commit."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -197,7 +197,7 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md claude/skills codex/skills .claude-plugin/plugin.json .codex-plugin/plugin.json
+          git add README.md claude/skills codex/skills plugins .agents/plugins/marketplace.json .claude-plugin .codex-plugin/plugin.json
           git commit -m "chore: regenerate skill wrappers [skip ci]"
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -208,8 +208,7 @@ jobs:
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
-          tar -czf "agent-plugins-claude-${VERSION}.tar.gz" README.md .claude-plugin claude
-          tar -czf "agent-plugins-codex-${VERSION}.tar.gz" README.md .codex-plugin codex
+          python scripts/package_marketplace.py --version "$VERSION"
 
       - name: Create combined plugin release
         if: steps.release.outputs.needed == 'true'
