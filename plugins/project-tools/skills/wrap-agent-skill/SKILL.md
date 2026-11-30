@@ -107,7 +107,7 @@ Run target validation even for a narrow update:
 2. Verify required resources, folder/name agreement, and absence of extraneous docs where the validator does not cover them.
 3. Add activation cases for a new skill to `tests/fixtures/activation_cases.json`: one for each category in the validator's `REQUIRED_ACTIVATION_CATEGORIES` (direct, indirect, incomplete, negative, overlap). A positive case expects its own skill; a negative case does not.
 4. Add a one-line summary for a new skill to the matching group in `README_SKILL_GROUPS` in `scripts/generate_skill_wrappers.py`, so the generated README does not fall back to the full description.
-5. Confirm that the combined length of all skill names and descriptions still fits the validator's 10,000-character routing budget.
+5. Confirm that each plugin's public skill names and descriptions fit its 10,000-character budget. The healthcheck also reports the marketplace total.
 6. Inspect every bundled script before execution. Run a representative safe test for new or changed scripts and record the command and result.
 7. Run `python -m unittest discover -s tests -v`.
 8. Check generated content with `python scripts/generate_skill_wrappers.py --check <skill-name>` and inspect generated markers and resource inventories. If a repair requires regeneration, use `--no-version-bump` to preserve the already prepared release version.

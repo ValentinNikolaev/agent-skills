@@ -1,6 +1,6 @@
 ---
 name: business-viability-assessment
-description: Assess whether a software product, startup idea, MVP, repository, or PRD is commercially worth building, covering demand, competitors, costs, unit economics, risks, and a GO, VALIDATE_FIRST, PIVOT, or NO_GO verdict. Advisory in chat unless files are requested.
+description: Assess commercial viability of a software product, startup idea, MVP, repository, or PRD. Weigh demand, competitors, costs, unit economics, and risks. Give a GO, VALIDATE_FIRST, PIVOT, or NO_GO verdict in chat unless files are requested.
 ---
 
 # Business Viability Assessment

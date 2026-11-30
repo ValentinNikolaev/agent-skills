@@ -24,6 +24,15 @@ LONG_SENTENCE = (
 )
 
 
+def write_v37_catalog(root: Path) -> None:
+    directory = root / ".claude-plugin"
+    directory.mkdir(exist_ok=True)
+    (directory / "marketplace.json").write_text(
+        json.dumps({"plugins": [{"name": "agent-plugins", "source": "./"}]}),
+        encoding="utf-8",
+    )
+
+
 def write_skill(
     root: Path,
     name: str,
@@ -175,6 +184,7 @@ class MetricTests(unittest.TestCase):
         self._temporary = tempfile.TemporaryDirectory()
         self.root = Path(self._temporary.name)
         self.addCleanup(self._temporary.cleanup)
+        write_v37_catalog(self.root)
 
     def test_body_ceiling_and_growth(self) -> None:
         write_skill(self.root, "alpha", "# A\n\n" + "word " * 60)
@@ -202,6 +212,7 @@ class MetricTests(unittest.TestCase):
         found = health.evaluate(metrics, health.DEFAULT_SETTINGS, None, 30)
         self.assertEqual(len(by_metric(found, "description-length")), 1)
         self.assertEqual(by_metric(found, "routing-budget"), [])
+        self.assertEqual(metrics["routing_chars_by_plugin"], {"agent-plugins": 305})
         metrics["routing_budget"] = 100
         found = health.evaluate(metrics, health.DEFAULT_SETTINGS, None, 30)
         self.assertEqual(by_metric(found, "routing-budget")[0]["severity"], "error")
@@ -397,6 +408,7 @@ class CommandTests(unittest.TestCase):
         self._temporary = tempfile.TemporaryDirectory()
         self.root = Path(self._temporary.name)
         self.addCleanup(self._temporary.cleanup)
+        write_v37_catalog(self.root)
         write_skill(self.root, "alpha")
         write_skill(self.root, "beta")
         write_manifests(self.root, "30.0.0")
@@ -415,6 +427,45 @@ class CommandTests(unittest.TestCase):
         self.assertFalse(payload["baseline"])
         self.assertFalse(payload["delta"]["available"])
         self.assertEqual(tree_digest(self.root), before)
+
+    def test_check_reports_marketplace_total_and_enforces_only_plugin_limits(self) -> None:
+        write_skill(self.root, "code-review", description="r" * 44)
+        write_skill(self.root, "alpha", description="a" * 40)
+        write_skill(self.root, "beta", description="b" * 60)
+        layout = {
+            "agent-plugins": {"description": "Review", "skills": ["code-review", "alpha"]},
+            "architecture": {"description": "Architecture", "skills": ["beta"]},
+        }
+        (self.root / "agent-plugins/marketplace-layout.json").write_text(
+            json.dumps(layout), encoding="utf-8"
+        )
+        for notice in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            (self.root / notice).write_text("Fixture", encoding="utf-8")
+
+        with mock.patch.object(health.validator, "ROUTING_METADATA_BUDGET", 100):
+            code, out, err = run_cli(self.root, "check", "--strict")
+            self.assertEqual(code, 0, err or out)
+            self.assertIn("Marketplace routing total: 164 characters", out)
+            self.assertIn("agent-plugins: 100", out)
+            self.assertIn("architecture: 64", out)
+
+            write_skill(self.root, "alpha", description="a" * 41)
+            code, out, err = run_cli(self.root, "check", "--strict", "--format", "json")
+            self.assertEqual(code, 1, err)
+            report = json.loads(out)
+            self.assertEqual(report["metrics"]["routing_chars"], 165)
+            self.assertEqual(
+                report["metrics"]["routing_chars_by_plugin"], {"agent-plugins": 101, "architecture": 64}
+            )
+            over_budget = by_metric(report["findings"], "routing-budget")
+            self.assertEqual([(f["location"], f["severity"]) for f in over_budget],
+                             [("agent-plugins", "error")])
+
+            write_skill(self.root, "beta", description="b" * 97)
+            code, out, err = run_cli(self.root, "check", "--format", "json")
+            self.assertEqual(code, 0, err)
+            over_budget = by_metric(json.loads(out)["findings"], "routing-budget")
+            self.assertCountEqual([f["location"] for f in over_budget], ["agent-plugins", "architecture"])
 
     def test_record_writes_only_the_ledger_and_then_due_follows_the_interval(self) -> None:
         skills_before = tree_digest(self.root)
@@ -540,6 +591,7 @@ class GitTests(unittest.TestCase):
         self.root = Path(self._temporary.name)
         self.addCleanup(self._temporary.cleanup)
         write_skill(self.root, "alpha", "# A\n\nHand off to `beta`.\n")
+        write_v37_catalog(self.root)
         write_skill(self.root, "beta")
         write_skill(self.root, "gamma")
         write_manifests(self.root, "30.0.0")
