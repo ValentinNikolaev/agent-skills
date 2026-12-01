@@ -85,6 +85,8 @@ At every depth, complete the [per-rule, test/comment and contract passes](refere
 
 At standard and deep depth, the coordinator must read [finder angles and reviewer roles](references/finder-and-verifier.md) in full before assigning or performing baseline passes. Apply every finder angle and the specified verification and sweep procedures. A missing or truncated read makes the run `INCOMPLETE` until corrected, even for compact output or zero findings. Never downgrade depth or issue a merge verdict to bypass it.
 
+For effects moved across a mode dispatch, changed compound decisions, or a claim that a test misses a regression or breaks on a safe refactor, apply the [dispatch and test evidence checks](references/dispatch-and-test-evidence.md). Also use them when a changed mock assertion represents a contractual outbound call.
+
 Record paths actually read. Credit a check only after reading its owning reference. A summary cannot substitute for that read. Truncated output establishes only the visible portion. Disclose unread applicable guidance.
 
 Start every report, compact output included, with one scope line: `Scope: base=<base>; sources=<included change sources>; filters=<path filters>; exclusions=<...>; assumptions=<...>; depth=<depth>; verifier=<independent|inline>; references_read: <paths>; finder_passes: <completed>/<required>; partitions: <file/function partitions or ledger link>; limits: <unread checks, reduced coverage, verification limits>; cut: <count>`.

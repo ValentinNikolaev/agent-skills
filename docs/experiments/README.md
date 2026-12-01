@@ -1,5 +1,7 @@
 # Skill experiments
 
+The [v38.2.0 and v39.0.0 code-review comparison](code-review-v39/README.md) records four model responses to the same defect and control patches, with the scoring key and observed limitations.
+
 The [judge and coverage trial](judge-and-coverage.md) compares how two skill
 versions interpreted the same preference ballots and sequence-check results.
 

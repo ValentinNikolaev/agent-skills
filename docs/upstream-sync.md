@@ -1,5 +1,22 @@
 # External source sync
 
+## 2026-12-01 · v39.0.0 · scheduled
+
+The published baseline was [v38.2.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v38.2.0), commit `444df8aae53139cded674c54a8ceb60a80e27e40`. Both release archives downloaded with their published SHA-256 digests. The CLI reported all seven local plugins enabled at `38.2.0+codex.20261201170150`; their 407 package files matched the Codex archive after newline normalization.
+
+The review resolved the default-branch heads of all 35 entries in the preceding table and the four repositories below with `gh api`. All 35 previous SHAs still matched, including [awesome-skills/code-review-skill](https://github.com/awesome-skills/code-review-skill/commit/4850184dfd7765ea7b3c5c4e9b6cf8e0815ee7cb). Its earlier adaptation remains the baseline. The next sync starts with these 39 unique sources, retaining the retired designation for Stop Slop.
+
+| New source at reviewed head | Decision for the local code-review skill |
+| --- | --- |
+| [openai/codex-plugin-cc · db52e28](https://github.com/openai/codex-plugin-cc/tree/db52e28f4d9ded852ab3942cea316258ae4ef346) | Track for comparison. Its `codex-result-handling` preserves uncertainty and helper failures. Local verifier and report rules already require these distinctions. CLI delegation, rescue and authentication belong to the host. Apache-2.0, no material imported. |
+| [akkie76/code-review-skills · ca7b11c](https://github.com/akkie76/code-review-skills/blob/ca7b11c91906c60cc8aed611d5acb191d0335723/dist/codex/evidence-code-review/SKILL.md) | Adopt the trace through all applicable modes when moving an effect across dispatch. An unchanged preview consumer can start writing as a result. MIT. |
+| [hyhmrright/brooks-lint · 481808f](https://github.com/hyhmrright/brooks-lint/blob/481808f7551a8975215dc1b1622e8a5ebde7c7a2/skills/brooks-test/test-guide.md) | Adopt distinct witnesses for a missed defect, a brittle assertion and a runner that hides failures. The reviewer labels statically predicted outcomes. MIT. |
+| [amElnagdy/guard-skills · 95a54f2](https://github.com/amElnagdy/guard-skills/blob/95a54f2e366aafa0c2fd5fb7ee7e9c18e6779bee/skills/test-guard/SKILL.md) | Adopt independent operand cases and precise assertions on contractual outbound values. Use an opaque tracing field as a legitimate wildcard control. MIT. |
+
+The review inspected pinned Git trees, source blobs and licenses. The selected files were regular text blobs. Brooks-Lint's symlinked installations, executable helpers, research fixtures and proof tooling stayed outside the package. Local changes comprise one conditional reference, its routing instruction, attribution and the three MIT notices. The source rubric scores for the adapted passages, in capability/reuse/clarity/portability/safety/maintenance/validation order, were 17/14/13/14/14/9/9 (90), 17/14/14/14/14/9/9 (91), and 17/14/14/14/14/9/9 (91). All three were accepted only in the scoped form above.
+
+The v39 health delta covered 19 changed skills and 13 routing neighbours. There were zero errors, zero warnings and three informational summary-drift notices. The short descriptions and catalog entries for business viability, comment cleanup and console UX still describe their respective tasks. The previous description-length, orchestrator script-path and review body-size items were checked against current sources. The code-review body measured 4,008 words against a 4,200-word ceiling. The [paired model experiment](experiments/code-review-v39/README.md) records the cases, outputs and limits.
+
 ## 2026-12-01 · v38.1.0 · manual
 
 Before the sync, the latest published release was [v38.1.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v38.1.0). All 407 files in the seven active session plugins matched the local distribution after line-ending normalization. The checkout matched the remote default branch at `e23211621d70e96bd4b02b758333bd1211779356`. The two files changed since the tag were the catalog and its generator.

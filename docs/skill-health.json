@@ -1,6 +1,5 @@
 {
   "schema": 1,
-  "last_upstream_sync_major": 38,
   "settings": {
     "interval_majors": 3,
     "body_word_ceiling": null,
@@ -33,14 +32,14 @@
     "yaml_outlier_fraction": 0.1
   },
   "last_check": {
-    "version": "36.0.0",
-    "major": 36,
-    "commit": "7944f4ef0b4338ae8970650bfc1e5675c4937d9b",
+    "version": "39.0.0",
+    "major": 39,
+    "commit": "444df8aae53139cded674c54a8ceb60a80e27e40",
     "dirty": true,
-    "date": "2026-11-27",
+    "date": "2026-12-01",
     "kind": "delta-review",
-    "reference": "v36 local preparation: small review-fix deltas, comparison since 13389fa02b77",
-    "notes": "Checked changed review, writing, memory and education routes and their neighbours. The delta-small scope is opt-in, with a separate evidence contract. Routing uses 9637 of 10000 characters."
+    "reference": "docs/upstream-sync.md (scheduled v39 source sync and health delta)",
+    "notes": "Reviewed 19 changed skills and 13 neighbours. Three descriptive metadata notices checked against current summaries. Prior size and path items rechecked. Model comparison in docs/experiments/code-review-v39."
   },
   "baseline": {
     "skills": {
@@ -52,7 +51,7 @@
         "readme_summary_hash": "64e1f68ed9e0"
       },
       "api-and-interface-design": {
-        "body_words": 592,
+        "body_words": 602,
         "description_chars": 105,
         "description_hash": "1d3d74c1ee4b",
         "short_description_hash": "e24ccd691dee",
@@ -74,8 +73,8 @@
       },
       "business-viability-assessment": {
         "body_words": 673,
-        "description_chars": 260,
-        "description_hash": "88bdf080263e",
+        "description_chars": 237,
+        "description_hash": "06ecd875dd2a",
         "short_description_hash": "8cf1943d329e",
         "readme_summary_hash": "727d85a91f1e"
       },
@@ -88,13 +87,13 @@
       },
       "clean-code-comments": {
         "body_words": 790,
-        "description_chars": 254,
-        "description_hash": "8e5fb75135d7",
+        "description_chars": 228,
+        "description_hash": "ba698f787db0",
         "short_description_hash": "8be0cd782874",
         "readme_summary_hash": "220dd2cb2daa"
       },
       "code-review": {
-        "body_words": 4194,
+        "body_words": 4008,
         "description_chars": 165,
         "description_hash": "e0c51e1b36ac",
         "short_description_hash": "520a5ed6412b",
@@ -109,13 +108,13 @@
       },
       "console-ux-design": {
         "body_words": 505,
-        "description_chars": 289,
-        "description_hash": "fbf8438bec5d",
+        "description_chars": 245,
+        "description_hash": "2049d5225c0e",
         "short_description_hash": "d779c142c9d1",
         "readme_summary_hash": "311e647e467c"
       },
       "council": {
-        "body_words": 1024,
+        "body_words": 1070,
         "description_chars": 184,
         "description_hash": "25d70dee77a5",
         "short_description_hash": "885ea6e71029",
@@ -171,7 +170,7 @@
         "readme_summary_hash": "65dfdb007a19"
       },
       "education-curriculum-analysis": {
-        "body_words": 444,
+        "body_words": 506,
         "description_chars": 134,
         "description_hash": "b46780e8743a",
         "short_description_hash": "b4a3579e1c75",
@@ -206,7 +205,7 @@
         "readme_summary_hash": "e18179c3b7fb"
       },
       "education-learning-science": {
-        "body_words": 640,
+        "body_words": 695,
         "description_chars": 183,
         "description_hash": "d71826552f43",
         "short_description_hash": "f2ab1abe5fb7",
@@ -234,7 +233,7 @@
         "readme_summary_hash": "18b23e941c0d"
       },
       "fix-pr": {
-        "body_words": 1176,
+        "body_words": 1202,
         "description_chars": 94,
         "description_hash": "d74b71f0fcde",
         "short_description_hash": "656b46f079e8",
@@ -332,7 +331,7 @@
         "readme_summary_hash": "2372a156ece7"
       },
       "plan-review": {
-        "body_words": 2058,
+        "body_words": 2090,
         "description_chars": 124,
         "description_hash": "b32d3a49bddd",
         "short_description_hash": "29d2d83afd11",
@@ -346,7 +345,7 @@
         "readme_summary_hash": "17dbda50044c"
       },
       "prove-checks": {
-        "body_words": 618,
+        "body_words": 705,
         "description_chars": 97,
         "description_hash": "1d307b31c66c",
         "short_description_hash": "32c89e5e47aa",
@@ -402,21 +401,21 @@
         "readme_summary_hash": "5a29891288e8"
       },
       "verify-impl": {
-        "body_words": 602,
+        "body_words": 706,
         "description_chars": 99,
         "description_hash": "4c4951b79dfb",
         "short_description_hash": "68fd1c81c893",
         "readme_summary_hash": "a5a6c6b41803"
       },
       "vet-dependency": {
-        "body_words": 603,
+        "body_words": 669,
         "description_chars": 105,
         "description_hash": "ecb40a819b3f",
         "short_description_hash": "4cc5b366b1b4",
         "readme_summary_hash": "c4ea5a733052"
       },
       "wrap-agent-skill": {
-        "body_words": 1128,
+        "body_words": 1130,
         "description_chars": 116,
         "description_hash": "dae3b31ec61a",
         "short_description_hash": "e42bfbee01dd",
@@ -451,7 +450,16 @@
         "readme_summary_hash": "f78102e1fbe8"
       }
     },
-    "routing_chars": 9637,
+    "routing_chars": 9544,
+    "routing_chars_by_plugin": {
+      "agent-plugins": 1182,
+      "architecture": 697,
+      "development": 1902,
+      "docs-and-pages": 1343,
+      "education": 1622,
+      "writing-and-career": 1374,
+      "project-tools": 1424
+    },
     "shared_sentence_keys": [
       "014b6ae592c2",
       "12795dd644b3",
@@ -466,11 +474,7 @@
     ],
     "near_duplicate_pairs": []
   },
-  "open_items": [
-    "Descriptions exceed 250 characters: business-viability-assessment (260), clean-code-comments (254), console-ux-design (289).",
-    "Education orchestrator has 11 relative workflow.py examples. They assume the installed orchestrator directory as documented in references/checkpoints.md.",
-    "code-review body is 4194 words against the 4200-word ceiling. Keep further procedures in references."
-  ],
+  "open_items": [],
   "history": [
     {
       "version": "30.0.0",
@@ -491,6 +495,17 @@
       "kind": "delta-review",
       "reference": "v33 release preparation: editorial checks and delta since 82e5187",
       "notes": "Reviewed changed instructions and neighbour routes. Growth in ai-detector (+355), discussion-reply (+176) and humanizer (+365) covers external-check cleanup, UI strings, cross-draft review and contribution checks. No routing or numeric conflicts found. 8015 of 10000 routing characters used."
+    },
+    {
+      "version": "36.0.0",
+      "major": 36,
+      "commit": "7944f4ef0b4338ae8970650bfc1e5675c4937d9b",
+      "dirty": true,
+      "date": "2026-11-27",
+      "kind": "delta-review",
+      "reference": "v36 local preparation: small review-fix deltas, comparison since 13389fa02b77",
+      "notes": "Checked changed review, writing, memory and education routes and their neighbours. The delta-small scope is opt-in, with a separate evidence contract. Routing uses 9637 of 10000 characters."
     }
-  ]
+  ],
+  "last_upstream_sync_major": 39
 }

@@ -2,5 +2,5 @@
   "name": "agent-plugins",
   "description": "Review and verification",
   "skills": "./skills/",
-  "version": "38.2.0+codex.20261201170150"
+  "version": "39.0.0+codex.20261201171829"
 }
