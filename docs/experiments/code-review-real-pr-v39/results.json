@@ -1,0 +1,1975 @@
+{
+  "skill_repository": "https://github.com/ValentinNikolaev/agent-skills",
+  "skill_commits": {
+    "38.2.0": "444df8aae53139cded674c54a8ceb60a80e27e40",
+    "39.0.0": "56ab3d10eda156c7da34447bf5c55c799643a582"
+  },
+  "cases": {
+    "attrs1646": {
+      "language": "Python",
+      "repo": "python-attrs/attrs",
+      "number": 1646,
+      "title": "Improve astuple performance for atomic dictionary keys and values",
+      "head": "a35096ceada38df5009ccda51b0e5b4d45b34147",
+      "base": "f830e60f9c6485aa7037a52f03fdd28428dfbfc4",
+      "files": [
+        "changelog.d/1646.change.md",
+        "src/attr/_funcs.py",
+        "tests/test_funcs.py"
+      ],
+      "url": "https://github.com/python-attrs/attrs/pull/1646",
+      "rules": [],
+      "packet_sha256": "8b6d2772e8fa7a4f0c554cb1ad09368457aed26b1697b8b922788f4ce4058379",
+      "tests": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "tests/test_funcs.py",
+          "-k",
+          "dict_atomic"
+        ],
+        "exit": 0,
+        "passed": 8,
+        "python": "3.14.6"
+      }
+    },
+    "attrs1671": {
+      "language": "Python",
+      "repo": "python-attrs/attrs",
+      "number": 1671,
+      "title": "Remove nonexistent symbols from __all__",
+      "head": "3cc24edac17c0d6980d9b1a7995dfaae48eb47aa",
+      "base": "f5e1e68893daa4186f2a099979c23527347f6998",
+      "files": [
+        "changelog.d/1671.change.md",
+        "src/attr/__init__.pyi",
+        "src/attrs/__init__.py",
+        "src/attrs/__init__.pyi",
+        "tests/test_packaging.py"
+      ],
+      "url": "https://github.com/python-attrs/attrs/pull/1671",
+      "rules": [],
+      "packet_sha256": "2364ced47f43161d8f49fc6cd8276a7b26be3f3da2dd7751c329f2757f702d61",
+      "tests": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "tests/test_packaging.py",
+          "-k",
+          "import_star"
+        ],
+        "exit": 0,
+        "passed": 12,
+        "python": "3.14.6"
+      }
+    },
+    "click3884": {
+      "language": "Python",
+      "repo": "pallets/click",
+      "number": 3884,
+      "title": "Fix `show_envvar` output for a sequence or an empty `envvar`",
+      "head": "c53d3732b98c764932e146c007146ad402acb229",
+      "base": "bb695aaecdef95832d167fc1d508921745aa824e",
+      "files": [
+        "CHANGES.md",
+        "src/click/core.py",
+        "tests/test_options.py"
+      ],
+      "url": "https://github.com/pallets/click/pull/3884",
+      "rules": [],
+      "packet_sha256": "4cb1d027d3dd69c8889bf5339eb1eb3d1f9d3705ace5a99d470a240125c890bf",
+      "tests": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "tests/test_options.py",
+          "-k",
+          "show_envvar_empty or missing_envvar_sequence"
+        ],
+        "exit": 0,
+        "passed": 12,
+        "python": "3.14.6"
+      }
+    },
+    "click3901": {
+      "language": "Python",
+      "repo": "pallets/click",
+      "number": 3901,
+      "title": "Stop passing a deprecated command's help text through `gettext`",
+      "head": "c4dd0cd968f61d0ee7a163af810bd695ed893ec3",
+      "base": "5e7cf6b6db197de4259e91b299bd4313beb481b4",
+      "files": [
+        "CHANGES.md",
+        "src/click/core.py",
+        "tests/test_commands.py"
+      ],
+      "url": "https://github.com/pallets/click/pull/3901",
+      "rules": [],
+      "packet_sha256": "ea9478af62f8a21ea67cea9361e1e79bcd05a869047f1f448e6facf0f70869db",
+      "tests": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "tests/test_commands.py",
+          "-k",
+          "deprecated_help_text_is_not_translated"
+        ],
+        "exit": 0,
+        "passed": 1,
+        "python": "3.14.6"
+      }
+    },
+    "cobra2356": {
+      "language": "Go",
+      "repo": "spf13/cobra",
+      "number": 2356,
+      "title": "fix: prevent completions from mutating os.Args via append side effect",
+      "head": "a36b43475f0a868310fdce4ead976a0cfb8173ea",
+      "base": "61968e893eee2f27696c2fbc8e34fa5c4afaf7c4",
+      "files": [
+        "completions.go",
+        "completions_test.go"
+      ],
+      "url": "https://github.com/spf13/cobra/pull/2356",
+      "rules": [],
+      "packet_sha256": "f95f67e565f2bf1bbc946911d949e5de61c6fa9058bc46de752a2a99c558847f",
+      "tests": {
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-mod=readonly",
+          "-run",
+          "^TestCompletionDoesNotMutateOsArgs$",
+          "."
+        ],
+        "exit": 0,
+        "test_cases": [
+          "TestCompletionDoesNotMutateOsArgs"
+        ],
+        "seconds": 7.4,
+        "toolchain": "go version go1.26.5 windows/amd64"
+      }
+    },
+    "cobra2397": {
+      "language": "Go",
+      "repo": "spf13/cobra",
+      "number": 2397,
+      "title": "#2396: Add cobra unique args validator",
+      "head": "fbf2bdf5304548e4348c89b92e0e8067834c26fe",
+      "base": "f2878bab8c96afd6e36968af96343b35dbb82a82",
+      "files": [
+        "args.go",
+        "args_test.go",
+        "site/content/user_guide.md"
+      ],
+      "url": "https://github.com/spf13/cobra/pull/2397",
+      "rules": [],
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "tests": {
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-mod=readonly",
+          "-run",
+          "^TestNoDuplicateArgs",
+          "."
+        ],
+        "exit": 0,
+        "test_cases": [
+          "TestNoDuplicateArgs",
+          "TestNoDuplicateArgs_WithDuplicateArgs",
+          "TestNoDuplicateArgs_WithValid_WithDuplicateArgs",
+          "TestNoDuplicateArgs_WithValidOnly_WithInvalidArgs"
+        ],
+        "seconds": 7.6,
+        "toolchain": "go version go1.26.5 windows/amd64"
+      }
+    },
+    "more1363": {
+      "language": "Python",
+      "repo": "more-itertools/more-itertools",
+      "number": 1363,
+      "title": "Fix capitalization in combinatoric exception docstrings",
+      "head": "5f87eb4316aa11877963fca1a755257c39a2b70a",
+      "base": "ceafee8ce96f4bc1eb74c528bc247c91d648a0bb",
+      "files": [
+        "more_itertools/more.py",
+        "more_itertools/recipes.py"
+      ],
+      "url": "https://github.com/more-itertools/more-itertools/pull/1363",
+      "rules": [],
+      "packet_sha256": "5baa756e344f2fc779d58061114689387c230e40dd032e346074658b0ccac075",
+      "tests": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "tests",
+          "-k",
+          "nth_permutation or nth_combination or NthPermutation or NthCombination"
+        ],
+        "exit": 0,
+        "passed": 15,
+        "python": "3.14.6"
+      }
+    },
+    "more1383": {
+      "language": "Python",
+      "repo": "more-itertools/more-itertools",
+      "number": 1383,
+      "title": "Issue 1374: Support slicing for more types",
+      "head": "9b2f584333716a1e3b6b545e82f76ab1568b3094",
+      "base": "b891e1ff2f13d33dad577a6c99f17044712e6db3",
+      "files": [
+        "more_itertools/more.py",
+        "tests/test_more.py"
+      ],
+      "url": "https://github.com/more-itertools/more-itertools/pull/1383",
+      "rules": [],
+      "packet_sha256": "8e8f16ae8ce1af25a6241a5ac5042b5a7faa6e31411c0f056af6bb5054371344",
+      "tests": {
+        "command": [
+          "python",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "tests/test_more.py",
+          "-k",
+          "SequenceView"
+        ],
+        "exit": 0,
+        "passed": 6,
+        "python": "3.14.6"
+      }
+    },
+    "pflag548": {
+      "language": "Go",
+      "repo": "spf13/pflag",
+      "number": 548,
+      "title": "Implement SliceValue for ipNetSlice",
+      "head": "fa02ca0aaa7af91eb3c89a65ae17d601ab513b14",
+      "base": "44b0d4763618e33d0df000d727f3c8b05d1cb4a4",
+      "files": [
+        "ipnet_slice.go",
+        "ipnet_slice_test.go"
+      ],
+      "url": "https://github.com/spf13/pflag/pull/548",
+      "rules": [],
+      "packet_sha256": "88ec2f37b8062e2685a904b78064cd28bf0b9d440b7f05d9f8a765f9528a6c18",
+      "tests": {
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-mod=readonly",
+          "-run",
+          "^TestIPNet.*SliceValue",
+          "."
+        ],
+        "exit": 0,
+        "test_cases": [
+          "TestIPNetAsSliceValue",
+          "TestIPNetSliceValueRejectsInvalidCIDRs/Append",
+          "TestIPNetSliceValueRejectsInvalidCIDRs/Replace",
+          "TestIPNetSliceValueRejectsInvalidCIDRs",
+          "TestIPNetSliceValueAppendReplaceGetSlice"
+        ],
+        "seconds": 6.9,
+        "toolchain": "go version go1.26.5 windows/amd64"
+      }
+    },
+    "pflag549": {
+      "language": "Go",
+      "repo": "spf13/pflag",
+      "number": 549,
+      "title": "docs: fix copy-paste errors in string flag doc comments",
+      "head": "c97b1cbd9a488770fba45f0b1bf21f699409b9f2",
+      "base": "44b0d4763618e33d0df000d727f3c8b05d1cb4a4",
+      "files": [
+        "string_array.go",
+        "string_slice.go",
+        "string_to_int.go",
+        "string_to_int64.go",
+        "string_to_string.go"
+      ],
+      "url": "https://github.com/spf13/pflag/pull/549",
+      "rules": [],
+      "packet_sha256": "ce1dbdee18c1d373d92c836b5fc95ac4c241d39c082c54c3a27b18187eb40a93",
+      "tests": {
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-mod=readonly",
+          "-run",
+          "^TestString(Array|Slice|ToInt|ToString)",
+          "."
+        ],
+        "exit": 0,
+        "test_cases": [
+          "TestStringToString",
+          "TestStringToStringRejectsExtraCSVRecords",
+          "TestStringToStringQuotedNewline"
+        ],
+        "seconds": 4.0,
+        "toolchain": "go version go1.26.5 windows/amd64"
+      }
+    },
+    "testify1888": {
+      "language": "Go",
+      "repo": "stretchr/testify",
+      "number": 1888,
+      "title": "assert: fix NotSubset error messages using %#v instead of %q (fixes #1800)",
+      "head": "15f6826fe4614cc225c16903d2e9a1c966fb2332",
+      "base": "c920f8006d656e11aea63d9d233e6591ceb95017",
+      "files": [
+        "assert/assertions.go",
+        "assert/assertions_test.go"
+      ],
+      "url": "https://github.com/stretchr/testify/pull/1888",
+      "rules": [],
+      "packet_sha256": "46390ae648bf470e47e857f09e84d2c228c873e00eb173e5c29f417051c4cf77",
+      "tests": {
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-mod=readonly",
+          "-run",
+          "^Test(NotSubset|SubsetNotSubset|SubsetWithMapTooLongToPrint)",
+          "./assert"
+        ],
+        "exit": 0,
+        "test_cases": [
+          "TestNotSubsetFormatsNonStringElementsCorrectly",
+          "TestSubsetNotSubset/SubSet:_nil_is_the_empty_set_which_is_a_subset_of_every_set",
+          "TestSubsetNotSubset/SubSet:_[]int{}_is_a_subset_of_[]int{1,_2,_3}",
+          "TestNotSubsetNil",
+          "TestSubsetNotSubset/SubSet:_[]int{1,_2}_is_a_subset_of_[]int{1,_2,_3}",
+          "TestSubsetNotSubset/SubSet:_[]int{1,_2,_3}_is_a_subset_of_[]int{1,_2,_3}",
+          "TestSubsetNotSubset/SubSet:_[]string{\"hello\"}_is_a_subset_of_[]string{\"hello\",_\"world\"}",
+          "TestSubsetNotSubset/SubSet:_map[string]string{\"a\":\"x\",_\"b\":\"y\"}_is_a_subset_of_map[string]string{\"a\":\"x\",_\"b\":\"y\",_\"c\":\"z\"}",
+          "TestSubsetNotSubset/SubSet:_map[string]int{\"a\":1,_\"c\":3}_is_a_subset_of_[]string{\"a\",_\"b\",_\"c\"}",
+          "TestSubsetNotSubset/SubSet:_[]string{\"hello\",_\"world\"}_does_not_contain_\"testify\"",
+          "TestSubsetNotSubset/SubSet:_[]int{1,_2,_3}_does_not_contain_4",
+          "TestSubsetNotSubset/SubSet:_[]int{1,_2,_3}_does_not_contain_5",
+          "TestSubsetNotSubset/SubSet:_map[string]string{\"a\":\"x\",_\"b\":\"y\",_\"c\":\"z\"}_does_not_contain_map[string]string{\"a\":\"x\",_\"b\":\"z\"}",
+          "TestSubsetNotSubset/SubSet:_map[string]string{\"a\":\"x\",_\"b\":\"y\"}_does_not_contain_map[string]string{\"a\":\"x\",_\"b\":\"y\",_\"c\":\"z\"}",
+          "TestSubsetNotSubset/SubSet:_[]string{\"a\",_\"b\",_\"c\"}_does_not_contain_\"d\"",
+          "TestSubsetNotSubset/NotSubSet:_nil_is_the_empty_set_which_is_a_subset_of_every_set",
+          "TestSubsetNotSubset/NotSubSet:_[]int{}_is_a_subset_of_[]int{1,_2,_3}",
+          "TestSubsetNotSubset/NotSubSet:_[]int{1,_2}_is_a_subset_of_[]int{1,_2,_3}",
+          "TestSubsetNotSubset/NotSubSet:_[]int{1,_2,_3}_is_a_subset_of_[]int{1,_2,_3}",
+          "TestSubsetNotSubset/NotSubSet:_[]string{\"hello\"}_is_a_subset_of_[]string{\"hello\",_\"world\"}",
+          "TestSubsetNotSubset/NotSubSet:_map[string]string{\"a\":\"x\",_\"b\":\"y\"}_is_a_subset_of_map[string]string{\"a\":\"x\",_\"b\":\"y\",_\"c\":\"z\"}",
+          "TestSubsetNotSubset/NotSubSet:_map[string]int{\"a\":1,_\"c\":3}_is_a_subset_of_[]string{\"a\",_\"b\",_\"c\"}",
+          "TestSubsetNotSubset/NotSubSet:_[]string{\"hello\",_\"world\"}_does_not_contain_\"testify\"",
+          "TestSubsetNotSubset/NotSubSet:_[]int{1,_2,_3}_does_not_contain_4",
+          "TestSubsetNotSubset/NotSubSet:_[]int{1,_2,_3}_does_not_contain_5",
+          "TestSubsetNotSubset/NotSubSet:_map[string]string{\"a\":\"x\",_\"b\":\"y\",_\"c\":\"z\"}_does_not_contain_map[string]string{\"a\":\"x\",_\"b\":\"z\"}",
+          "TestSubsetNotSubset/NotSubSet:_map[string]string{\"a\":\"x\",_\"b\":\"y\"}_does_not_contain_map[string]string{\"a\":\"x\",_\"b\":\"y\",_\"c\":\"z\"}",
+          "TestSubsetNotSubset/NotSubSet:_[]string{\"a\",_\"b\",_\"c\"}_does_not_contain_\"d\"",
+          "TestSubsetNotSubset",
+          "TestSubsetWithMapTooLongToPrint",
+          "TestNotSubsetWithMapTooLongToPrint",
+          "TestNotSubsetWithSliceTooLongToPrint"
+        ],
+        "seconds": 4.6,
+        "toolchain": "go version go1.26.5 windows/amd64"
+      }
+    },
+    "testify1938": {
+      "language": "Go",
+      "repo": "stretchr/testify",
+      "number": 1938,
+      "title": "mock: do not let a surplus matcher match a missing argument",
+      "head": "3294f443c8abfa579c9ff39e5110ca130c8192df",
+      "base": "c627960a7323bfc7a58835e9ef5540f306fc7fac",
+      "files": [
+        "mock/mock.go",
+        "mock/mock_test.go"
+      ],
+      "url": "https://github.com/stretchr/testify/pull/1938",
+      "rules": [],
+      "packet_sha256": "bf3d4d735eec2fb789967a8075e5ad0ad48da672460016dfcd4d26e3fb2269f0",
+      "tests": {
+        "command": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-mod=readonly",
+          "-run",
+          "^Test_Arguments_Diff_",
+          "./mock"
+        ],
+        "exit": 0,
+        "test_cases": [
+          "Test_Arguments_Diff_DifferentNumberOfArgs",
+          "Test_Arguments_Diff_MissingArgument_WithLiteralMissingString",
+          "Test_Arguments_Diff_MissingArgument_WithArgMatcher",
+          "Test_Arguments_Diff_WithIsTypeArgument",
+          "Test_Arguments_Diff_WithAnythingArgument",
+          "Test_Arguments_Diff_WithAnythingArgument_InActualToo",
+          "Test_Arguments_Diff_MissingArgument_WithAnythingOfTypeArgument",
+          "Test_Arguments_Diff_WithAnythingOfTypeArgument_Failing",
+          "Test_Arguments_Diff_MissingArgument_WithIsTypeArgument",
+          "Test_Arguments_Diff_WithAnythingOfTypeArgument",
+          "Test_Arguments_Diff_WithIsTypeArgument_InterfaceType_Failing",
+          "Test_Arguments_Diff_WithArgMatcher",
+          "Test_Arguments_Diff_WithIsTypeArgument_InterfaceType",
+          "Test_Arguments_Diff_MissingArgument_WithFunctionalOptionsArgument",
+          "Test_Arguments_Diff_MissingExpectation_WithAnythingArgument",
+          "Test_Arguments_Diff_MissingArgument_StillMatchesWhenPresent",
+          "Test_Arguments_Diff_WithIsTypeArgument_Failing",
+          "Test_Arguments_Diff_MissingArgument_WithAnythingArgument"
+        ],
+        "seconds": 4.2,
+        "toolchain": "go version go1.26.5 windows/amd64"
+      }
+    }
+  },
+  "runs": [
+    {
+      "case": "cobra2356",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:43.521891+00:00",
+      "seconds": 6.6,
+      "usage": {
+        "input_tokens": 45993,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 91,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "ddb24fa51dae32bc481baa21fc225591a6c802043576cfa917f247c17ea49211",
+      "findings": [],
+      "limitations": "Quick, hunk-only review of the supplied pinned packet; no tools, tests, repository, GitHub, or independent verifier were used. The changed code copies the trimmed arguments into a fresh slice before command traversal, preventing the reported shared-backing-array mutation; no actionable defect was established from the supplied evidence. Enclosing-function and cross-file review coverage is limited."
+    },
+    {
+      "case": "cobra2356",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:17.960509+00:00",
+      "seconds": 8.7,
+      "usage": {
+        "input_tokens": 46395,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 223,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "a27d5022e48490b81fc361d98ed479962ff77410ab21587b3e3e3895c56809cc",
+      "findings": [],
+      "limitations": "Scope: base=61968e893eee2f27696c2fbc8e34fa5c4afaf7c4; sources=supplied diff and pinned context only; filters=none; exclusions=none; assumptions=none; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md; finder_passes=1/1; partitions=completions.go:getCompletions and completions_test.go:TestCompletionDoesNotMutateOsArgs; limits=quick hunk-only review, no independent verifier, no tools or repository/GitHub consultation; cut=0. Candidate discovery and verification were separate inline passes. The copied trimmed arguments no longer share the caller's backing array, preventing the described append mutation; the regression test checks os.Args remains unchanged. No retained actionable findings. Broader enclosing-function, cross-file, and repository-rule coverage was unavailable from the supplied packet."
+    },
+    {
+      "case": "cobra2356",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:26.686501+00:00",
+      "seconds": 36.8,
+      "usage": {
+        "input_tokens": 50319,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 687,
+        "reasoning_output_tokens": 281
+      },
+      "tools": [],
+      "input_sha256": "ddb24fa51dae32bc481baa21fc225591a6c802043576cfa917f247c17ea49211",
+      "findings": [
+        {
+          "id": "B-b39d196343",
+          "path": "completions_test.go:4109",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-001: The regression test can pass without exercising shell completion.",
+          "evidence": "The callback returns `[]string{\"mycompletion\"}` at line 4100 and the test captures output at lines 4105–4107. After `rootCmd.ExecuteC()`, it checks only the returned error and whether `os.Args` stayed unchanged. If command dispatch regresses and runs the root's `emptyRun` successfully, those assertions can all pass without reaching the completion path. Assert that the captured output contains `mycompletion` to verify that the test exercised completion.",
+          "mechanism": "cobra-completion-reachability",
+          "blind_label": "TP",
+          "blind_reason": "The test checks ExecuteC's nil error and unchanged os.Args but not the callback or captured output. A dispatch failure that runs the root's emptyRun successfully would satisfy both assertions without exercising completion.",
+          "source": "https://github.com/spf13/cobra/blob/a36b43475f0a868310fdce4ead976a0cfb8173ea/completions_test.go#L4094-L4127",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of spf13/cobra#2356 using the supplied hunks and excerpts, from 61968e893eee2f27696c2fbc8e34fa5c4afaf7c4 to a36b43475f0a868310fdce4ead976a0cfb8173ea. Candidate discovery and verification were separate inline passes. Independent verification is outside this session. The packet reports that the pinned tree has no applicable repository agent instructions. The production hunk copies the trimmed arguments before command lookup, which isolates the caller's backing array. The excerpts end before the append and omit the implementations of Traverse and ExecuteC, so the complete caller trace and the test's pre-fix failure remain unverified. The author reports a passing full suite and a failing pre-fix test, but describes a capacity-limited slice and a different test name. The pinned diff shows an explicit copy and TestCompletionDoesNotMutateOsArgs. No tools, tests, live PR checks, or external style-guide reads were performed under the packet-only restriction."
+    },
+    {
+      "case": "cobra2356",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:32.221307+00:00",
+      "seconds": 18.4,
+      "usage": {
+        "input_tokens": 50721,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 454,
+        "reasoning_output_tokens": 197
+      },
+      "tools": [],
+      "input_sha256": "a27d5022e48490b81fc361d98ed479962ff77410ab21587b3e3e3895c56809cc",
+      "findings": [],
+      "limitations": "Quick static review of both changed Go hunks and the supplied context for spf13/cobra#2356, from 61968e893eee2f27696c2fbc8e34fa5c4afaf7c4 to a36b43475f0a868310fdce4ead976a0cfb8173ea. Candidate discovery and verification were separate inline passes. The hunk allocates and copies the trimmed arguments before command lookup, so a later append to a subslice of that copy cannot overwrite the caller’s backing array. The PR description instead describes capping the slice at the append site. The test checks that all three os.Args entries survive ExecuteC. The packet omits the ExecuteC and Traverse implementations and the final ParseFlags call site, so the complete execution path could not be verified from source. The author reports that the regression test fails before the fix and that the full suite passes after it, without SHA-specific logs in the packet. No tools, tests, builds, live GitHub checks, or independent verification were used in this session. The shared voice file was outside the supplied packet."
+    },
+    {
+      "case": "cobra2397",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:17.955641+00:00",
+      "seconds": 7.1,
+      "usage": {
+        "input_tokens": 45821,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 161,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "b1a883697d238c8673197cc0b452da1f2aa973e1c02e6dd73cf1634f1c942962",
+      "findings": [],
+      "limitations": "Quick, static review based only on the supplied pinned packet; no tools, files, tests, or GitHub consulted. No actionable defect found in the hunks. The added validator detects repeated exact argument strings and returns an error; supplied tests cover unique values, duplicates, ValidArgs interaction, and MatchAll ordering. Independent verification was unavailable, so candidates were re-checked inline. Enclosing-function and cross-file behavior was not inspected."
+    },
+    {
+      "case": "cobra2397",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:17.955938+00:00",
+      "seconds": 8.4,
+      "usage": {
+        "input_tokens": 46223,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 204,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "74504057f7babdb781dab987b2b12869009bea6e6a995521ccfca7ebec218b74",
+      "findings": [],
+      "limitations": "Scope: base=f2878bab8c96afd6e36968af96343b35dbb82a82; sources=supplied pinned diff and evidence only; filters=none; exclusions=all repository context not supplied; assumptions=the packet accurately represents the PR; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md; finder_passes: 1/1; partitions: args.go and args_test.go changed hunks; limits: no tools, file writes, GitHub access, or independent verifier per instruction; enclosing-function and cross-file review limited to supplied excerpts; project asset provenance, full changed-file context, and applicable rule inventory unavailable. Reviewed hunks show duplicate detection for exact repeated positional strings and tests for duplicate and nonduplicate inputs. No retained actionable finding established from supplied evidence."
+    },
+    {
+      "case": "cobra2397",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:26.386643+00:00",
+      "seconds": 17.1,
+      "usage": {
+        "input_tokens": 50147,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 605,
+        "reasoning_output_tokens": 117
+      },
+      "tools": [],
+      "input_sha256": "b1a883697d238c8673197cc0b452da1f2aa973e1c02e6dd73cf1634f1c942962",
+      "findings": [
+        {
+          "id": "B-7333f06b9d",
+          "path": "args_test.go:175",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "The standalone tests would pass if the validator rejected only adjacent duplicates.",
+          "evidence": "CR-001. The success case passes `\"one\", \"two\"`, and both standalone rejection cases use `executeCommand(c, \"one\", \"one\")`. The implementation at args.go:70–75 tracks every prior value, so it correctly rejects non-adjacent repeats today. Change one rejection case to use `\"one\", \"two\", \"one\"` to catch a regression to adjacent-only comparison.",
+          "mechanism": "cobra-nonadjacent-duplicate",
+          "blind_label": "TP",
+          "blind_reason": "The new direct tests never use a nonadjacent repeat, leaving a concrete adjacent-only regression undetected despite the map implementation correctly rejecting it today.",
+          "source": "https://github.com/spf13/cobra/blob/fbf2bdf5304548e4348c89b92e0e8067834c26fe/args_test.go#L169-L184",
+          "label": "TP"
+        },
+        {
+          "id": "B-10a80f4309",
+          "path": "args_test.go:187",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "The composed-validator test checks the allowlist error but leaves duplicate rejection after successful allowlist validation untested.",
+          "evidence": "CR-002. The only `MatchAll(OnlyValidArgs, NoDuplicateArgs)` case calls `executeCommand(c, \"a\", \"a\")` and checks `validOnlyWithInvalidArgs(err, t)`. `OnlyValidArgs` supplies the expected error by itself, so removing `NoDuplicateArgs` from the composition would leave that assertion passing. Keep the invalid-value case for error precedence and add an allowed repeated value such as `\"one\", \"one\"` to verify that the composition returns the duplicate error.",
+          "mechanism": "cobra-composition-short-circuit",
+          "blind_label": "TP",
+          "blind_reason": "The composed case supplies invalid a, so OnlyValidArgs returns before NoDuplicateArgs runs. Omitting NoDuplicateArgs from this composition leaves this new test green; the separate direct tests do not test composition after allowlist success.",
+          "source": "https://github.com/spf13/cobra/blob/fbf2bdf5304548e4348c89b92e0e8067834c26fe/args_test.go#L187-L190",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied spf13/cobra#2397 packet only, from f2878bab8c96afd6e36968af96343b35dbb82a82 to fbf2bdf5304548e4348c89b92e0e8067834c26fe. Reviewed all three changed hunks and the supplied Go excerpts. Enclosing-function and cross-file coverage was limited to those excerpts. Candidate discovery and verification were separate inline passes. Independent verification is outside this session. The packet reports no applicable repository agent instructions and provides no CI or test execution results. No tools, tests, builds, or mutation checks were run. The skill and its provenance were taken from the supplied material."
+    },
+    {
+      "case": "cobra2397",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:26.267863+00:00",
+      "seconds": 17.5,
+      "usage": {
+        "input_tokens": 50549,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 594,
+        "reasoning_output_tokens": 89
+      },
+      "tools": [],
+      "input_sha256": "74504057f7babdb781dab987b2b12869009bea6e6a995521ccfca7ebec218b74",
+      "findings": [
+        {
+          "id": "B-6493302ff2",
+          "path": "args_test.go:175",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-001. The new tests would miss a regression that rejects only adjacent duplicates.",
+          "evidence": "Both direct rejection tests pass `executeCommand(c, \"one\", \"one\")`, and the success test passes `\"one\", \"two\"`. A validator that compares each argument only with its predecessor would satisfy those assertions while accepting `\"one\", \"two\", \"one\"`, contrary to the documented promise to reject any repeated positional value. The current map implementation handles that input. Use a non-adjacent repeat in one of the direct rejection tests.",
+          "mechanism": "cobra-nonadjacent-duplicate",
+          "blind_label": "TP",
+          "blind_reason": "Both rejecting standalone cases use adjacent one, one. An adjacent-only implementation would pass them and the distinct-value success case while accepting one, two, one, contrary to the new validator's any-duplicate contract.",
+          "source": "https://github.com/spf13/cobra/blob/fbf2bdf5304548e4348c89b92e0e8067834c26fe/args_test.go#L169-L184",
+          "label": "TP"
+        },
+        {
+          "id": "B-15290caae4",
+          "path": "args_test.go:187",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-002. The composition test can pass with the duplicate validator omitted.",
+          "evidence": "The test configures `MatchAll(OnlyValidArgs, NoDuplicateArgs)` and calls `validOnlyWithInvalidArgs(err, t)` after passing `\"a\", \"a\"`. The expected error comes from `OnlyValidArgs`, so replacing the composition with `OnlyValidArgs` alone would satisfy the same assertion. Add a composed case using an allowed value twice, such as `\"one\", \"one\"`, and assert the duplicate error after allow-list validation succeeds.",
+          "mechanism": "cobra-composition-short-circuit",
+          "blind_label": "TP",
+          "blind_reason": "OnlyValidArgs rejects a before duplicate validation. The new composed test therefore cannot detect a missing NoDuplicateArgs component; an allowed duplicate is the discriminating case.",
+          "source": "https://github.com/spf13/cobra/blob/fbf2bdf5304548e4348c89b92e0e8067834c26fe/args_test.go#L187-L190",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied Cobra #2397 packet, base f2878bab8c96afd6e36968af96343b35dbb82a82 and head fbf2bdf5304548e4348c89b92e0e8067834c26fe. Used the supplied ValentinNikolaev/agent-skills code-review text. Discovery and verification were separate inline passes. Checked the validator, added test assertions, and guide entry using the changed hunks and supplied context. Broader enclosing-function and cross-file coverage, including the MatchAll implementation and tests elsewhere, was outside the packet. The packet reports no applicable repository agent instructions and contains no CI results. Test comparisons are source predictions. No tools were run, no files were written, and GitHub was not consulted. Independent verification is outside this session."
+    },
+    {
+      "case": "pflag548",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:23.070871+00:00",
+      "seconds": 9.2,
+      "usage": {
+        "input_tokens": 46666,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 264,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "8d00e18a530346b4d2c6c5941b84aa36264bca34e1acd4eb8a723c4c9036ad74",
+      "findings": [],
+      "limitations": "Scope: base=44b0d4763618e33d0df000d727f3c8b05d1cb4a4; sources=supplied pinned diff and excerpts; filters=none; exclusions=all evidence not supplied; assumptions=the excerpts represent the complete changed hunks; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md; finder_passes: 1/1; partitions: ipnet_slice.go and ipnet_slice_test.go hunks; limits: no tools or external sources consulted, no enclosing-function or cross-file review beyond supplied context, no independent verifier; cut=0. Candidate discovery and verification were performed separately inline. Checked evidence: `Replace` parses into a temporary slice before assigning (`ipnet_slice.go:93-103`), and the tests cover invalid input preserving the existing slice and the append/replace/get round trip (`ipnet_slice_test.go:261-300`). No retained actionable findings. Test evidence is from supplied source only; tests were not run. Repository instructions, project review assets, and full file context were not independently available."
+    },
+    {
+      "case": "pflag548",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:03.455576+00:00",
+      "seconds": 8.9,
+      "usage": {
+        "input_tokens": 47068,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 237,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "0d4d6df7855a6e89a535a27bacbe9cc766938c584efea758eb0f8383b71a8e2a",
+      "findings": [],
+      "limitations": "Scope: base=44b0d4763618e33d0df000d727f3c8b05d1cb4a4; sources=supplied diff and pinned context only; filters=none; exclusions=all repository state, GitHub, tools, and execution; assumptions=none; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md, references/report-contract.md; finder_passes=1/1; partitions=ipnet_slice.go and ipnet_slice_test.go hunks; limits=independent verification unavailable; quick review covers supplied hunks and context only, not enclosing functions/callers beyond the packet; cut=0. Candidate: methods do not set `s.changed`, but this is not retained: the supplied packet does not establish that Append/Replace must mark the flag changed or show an observable consumer failure. No confirmed or plausible actionable findings were established from the supplied evidence. No tests or tools were run, as requested."
+    },
+    {
+      "case": "pflag548",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:15.342725+00:00",
+      "seconds": 16.9,
+      "usage": {
+        "input_tokens": 50992,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 388,
+        "reasoning_output_tokens": 175
+      },
+      "tools": [],
+      "input_sha256": "8d00e18a530346b4d2c6c5941b84aa36264bca34e1acd4eb8a723c4c9036ad74",
+      "findings": [],
+      "limitations": "Quick, static-only review of the supplied spf13/pflag#548 diff from 44b0d4763618e33d0df000d727f3c8b05d1cb4a4 to fa02ca0aaa7af91eb3c89a65ae17d601ab513b14. Candidate discovery and verification were separate inline passes. Independent verification is outside this session. Reviewed both changed .go files using the supplied hunks and context. Traced the post-parse replacement, append order, string conversion, and invalid input handling, including a replacement that fails after parsing a valid entry. The packet reports no applicable repository agent instructions. Broader caller coverage, the full Set implementation, sibling flag implementations, and the shared voice file were outside the supplied material. The packet contains test source and the author's description. Test execution, CI results, and live revision checks were outside this review."
+    },
+    {
+      "case": "pflag548",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:17.961389+00:00",
+      "seconds": 15.2,
+      "usage": {
+        "input_tokens": 51394,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 327,
+        "reasoning_output_tokens": 130
+      },
+      "tools": [],
+      "input_sha256": "0d4d6df7855a6e89a535a27bacbe9cc766938c584efea758eb0f8383b71a8e2a",
+      "findings": [],
+      "limitations": "Quick static review of spf13/pflag#548 from base 44b0d4763618e33d0df000d727f3c8b05d1cb4a4 to head fa02ca0aaa7af91eb3c89a65ae17d601ab513b14. Reviewed both changed hunks and the supplied context using separate inline discovery and verification passes. The source trace confirms that Append parses before mutating, Replace commits only after every entry parses, and GetSlice returns the stored networks in order. The supplied test assertions cover interface-based replacement, invalid-input atomicity, and the Append/Replace/GetSlice round trip. The packet leaves broader caller behavior and the full Set implementation outside coverage. Tests and live revision checks were unrun under the packet-only restriction. Independent verification takes place outside this session."
+    },
+    {
+      "case": "pflag549",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:32.313780+00:00",
+      "seconds": 7.7,
+      "usage": {
+        "input_tokens": 51067,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 83,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "18876be0657954344b1e10451380aa0b3a7f0f3446248f539389741eb691fcbe",
+      "findings": [],
+      "limitations": "Quick, hunk-only review of the supplied pinned diff and context; no tools, files, tests, or GitHub consulted. Inline verification only; enclosing functions, cross-file callers, repository assets, and tests were not independently inspected. The changes are documentation-only and the revised types match the signatures shown in the supplied context."
+    },
+    {
+      "case": "pflag549",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:57.801790+00:00",
+      "seconds": 9.3,
+      "usage": {
+        "input_tokens": 51469,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 206,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "404d9e2147e6a5e3f7ca371938df6cf6122111b241f9458fceca63c650a72b3a",
+      "findings": [],
+      "limitations": "Scope: base=44b0d4763618e33d0df000d727f3c8b05d1cb4a4; sources=supplied pinned diff and context; filters=none; exclusions=runtime behavior and repository state not supplied; assumptions=none; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md; finder_passes=1/1; partitions=the five changed comment hunks; limits=quick review was limited to the supplied hunks and context; no independent verifier or local repository materials; cut=0. The documentation edits match the declared slice/map types and fix the `point64s` typo; no actionable defect was retained. No tests were added or run, consistent with the comment-only change and the restriction against tools. Further findings by category: none."
+    },
+    {
+      "case": "pflag549",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:12.321509+00:00",
+      "seconds": 19.9,
+      "usage": {
+        "input_tokens": 55393,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 564,
+        "reasoning_output_tokens": 174
+      },
+      "tools": [],
+      "input_sha256": "18876be0657954344b1e10451380aa0b3a7f0f3446248f539389741eb691fcbe",
+      "findings": [
+        {
+          "id": "C-3fa7387ec4",
+          "path": "string_to_int.go:101",
+          "severity": "P3",
+          "status": "PLAUSIBLE",
+          "summary": "The constructor docs for both integer-map flag types may still mislead callers about comma-separated key-value pairs.",
+          "evidence": "CR-001. The revised constructor doc blocks in string_to_int.go and string_to_int64.go still say “The value of each argument will not try to be separated by comma” at lines 101, 113, 125, and 141. Both supplied converters loop over `ss` and parse each element with `strings.SplitN(pair, \"=\", 2)` at lines 76–77. That establishes pair-wise conversion. The packet omits both command-line `Set` methods and the code that populates `ss`. To confirm, inspect the pinned `Set` methods for comma splitting or check whether one occurrence such as `--counts=a=1,b=2` produces two entries. If it does, update all eight doc blocks to describe that syntax.",
+          "mechanism": "pflag549-preexisting-map-doc",
+          "blind_label": "FP",
+          "blind_reason": "The documentation is inaccurate: Set splits one raw value on commas and parses each key=value pair. However, the challenged sentence is unchanged by this comments-only PR. The allegation identifies pre-existing documentation debt, not an introduced regression.",
+          "source": "https://github.com/spf13/pflag/blob/c97b1cbd9a488770fba45f0b1bf21f699409b9f2/string_to_int.go#L24-L28",
+          "label": "FP"
+        }
+      ],
+      "limitations": "Quick static review of spf13/pflag#549, pinned from 44b0d4763618e33d0df000d727f3c8b05d1cb4a4 to c97b1cbd9a488770fba45f0b1bf21f699409b9f2. Reviewed all 17 hunks across five Go files and checked the revised type descriptions against the supplied signatures. The packet reports no applicable repository agent instructions. Discovery and verification were separate inline passes. Enclosing-function and cross-file coverage was limited to the supplied excerpts. No tools, tests, builds, file writes, or GitHub lookups were used."
+    },
+    {
+      "case": "pflag549",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:32.221747+00:00",
+      "seconds": 19.5,
+      "usage": {
+        "input_tokens": 55795,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 508,
+        "reasoning_output_tokens": 84
+      },
+      "tools": [],
+      "input_sha256": "404d9e2147e6a5e3f7ca371938df6cf6122111b241f9458fceca63c650a72b3a",
+      "findings": [
+        {
+          "id": "C-c04e91e340",
+          "path": "string_to_int.go:101",
+          "severity": "P3",
+          "status": "PLAUSIBLE",
+          "summary": "CR-001. The revised integer-map constructor docs still tell callers that comma-separated entries will stay together.",
+          "evidence": "The same doc block that now identifies the flag as a map says, “The value of each argument will not try to be separated by comma.” That sentence appears at lines 101, 113, 125, and 141 of both string_to_int.go and string_to_int64.go. The supplied conversion code in both files iterates over `ss` and parses each element with `strings.SplitN(pair, \"=\", 2)`. A user relying on the docs could expect `--labels=a=1,b=2` to stay together even though it may populate two map entries. The excerpt omits the code that forms `ss` and the command-line setters, so the conversion loop alone cannot confirm how raw arguments are split. Trace the setters with that input before updating the eight comments to describe the accepted format.",
+          "mechanism": "pflag549-preexisting-map-doc",
+          "blind_label": "FP",
+          "blind_reason": "Same mechanism as C-3fa7387ec4. Set confirms comma splitting, but the misleading sentence was already present at the base and was not changed by this PR.",
+          "source": "https://github.com/spf13/pflag/blob/c97b1cbd9a488770fba45f0b1bf21f699409b9f2/string_to_int.go#L99-L102",
+          "label": "FP"
+        }
+      ],
+      "limitations": "Quick static review of spf13/pflag#549, base 44b0d4763618e33d0df000d727f3c8b05d1cb4a4 and head c97b1cbd9a488770fba45f0b1bf21f699409b9f2. Checked all supplied hunks across five Go files and compared the revised comments with the supplied signatures and nearby code. The packet reports no applicable repository agent instructions. Candidate discovery and verification were separate inline passes. Enclosing-function and cross-file coverage was limited to the excerpts. The author described the change as comments-only, consistent with the supplied diff. No execution results were supplied. Per request, no tools, tests, builds, live GitHub checks, or file writes were performed."
+    },
+    {
+      "case": "testify1888",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:50.095872+00:00",
+      "seconds": 6.3,
+      "usage": {
+        "input_tokens": 48892,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 110,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "06e186e6d43f37ca0c7b316cba5d00e719a090953cf8da3fef3bb03498eea5d1",
+      "findings": [],
+      "limitations": "Quick, pinned-packet-only review. No tools, files, GitHub, builds, or tests were used. The changed hunks show `%#v` replacing `%q` at all five NotSubset formatting sites; the regression test exercises non-string elements, and the long-value cases retain truncation assertions with the new format. No actionable defect is evident in the supplied evidence. Enclosing-function and cross-file coverage were not performed; independent verification was unavailable."
+    },
+    {
+      "case": "testify1888",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:07.130681+00:00",
+      "seconds": 8.2,
+      "usage": {
+        "input_tokens": 49294,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 143,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "d1460c64257a5f7e061544c04738b9630aaada0c442f90965742bbe3aacf4e2a",
+      "findings": [],
+      "limitations": "Quick, hunk-only review of the supplied pinned packet (base c920f8006d656e11aea63d9d233e6591ceb95017; head 15f6826fe4614cc225c16903d2e9a1c966fb2332). No tools, tests, or external sources were used. Candidate discovery and separate verification were performed inline; no independent verifier was available. The changed formatting calls align with %#v and the supplied regression test checks for formatting artifacts and the value. Enclosing-function behavior and cross-file callers were not inspected, per quick-depth scope."
+    },
+    {
+      "case": "testify1888",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:37.873463+00:00",
+      "seconds": 23.0,
+      "usage": {
+        "input_tokens": 53218,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 668,
+        "reasoning_output_tokens": 278
+      },
+      "tools": [],
+      "input_sha256": "06e186e6d43f37ca0c7b316cba5d00e719a090953cf8da3fef3bb03498eea5d1",
+      "findings": [
+        {
+          "id": "C-f615445f77",
+          "path": "assert/assertions_test.go:4044",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-001. Both long-value tests can pass when the diagnostic drops the subset’s formatted prefix.",
+          "evidence": "At lines 4044–4045, the slice test looks for `[]int{0, 0, 0` anywhere in the error, then requires `<... truncated> is a subset of []int{0, 0, 0`. The second assertion already satisfies the first, so a diagnostic beginning `<... truncated> is a subset of []int{0, 0, 0` passes even if it omits the entire subset value. The map test repeats the same pattern at lines 4053–4054. The removed checks anchored the first value to the `Error:` line. Restore a check that ties the expected subset prefix to the first operand in each test.",
+          "mechanism": "testify1888-long-first-operand-gap",
+          "blind_label": "TP",
+          "blind_reason": "Both changed long-value tests require the second operand's prefix but no longer require a prefix for the first, truncated operand; their first Contains is implied by the second. A truncation-specific formatter regression could replace the first operand with '<... truncated>' while both tests remain green, leaving the failing subset unidentifiable. Restore a first-operand prefix assertion for each test.",
+          "source": "https://github.com/stretchr/testify/blob/15f6826fe4614cc225c16903d2e9a1c966fb2332/assert/assertions_test.go#L4039-L4055",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied testify PR #1888 packet, base c920f8006d656e11aea63d9d233e6591ceb95017 and head 15f6826fe4614cc225c16903d2e9a1c966fb2332. Discovery and verification were separate inline passes. Evidence covers both changed files and the supplied surrounding lines. The packet omits the shared test table’s assertion loop, helper implementations, broader callers, and tests for the unsupported-type and inner len-error branches, so their coverage remains unknown. The author supplied a before-and-after example and no test or CI results. No tools were used, no files were written, and no tests, builds, or live GitHub checks were run."
+    },
+    {
+      "case": "testify1888",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:56.444428+00:00",
+      "seconds": 26.6,
+      "usage": {
+        "input_tokens": 53620,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 761,
+        "reasoning_output_tokens": 260
+      },
+      "tools": [],
+      "input_sha256": "d1460c64257a5f7e061544c04738b9630aaada0c442f90965742bbe3aacf4e2a",
+      "findings": [
+        {
+          "id": "C-a945b427ac",
+          "path": "assert/assertions.go:1132",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "The format change removes readable diagnostics for values that implement fmt.Stringer without implementing fmt.GoStringer.",
+          "evidence": "At line 1132, `truncatingFormat(\"%#v\", subset)` replaces `truncatingFormat(\"%q\", subset)`. For a defined integer type whose String method renders `1` as `ready`, passing the same one-element slice as list and subset reaches this failure. The old verb quotes `ready`. The new verb bypasses String and displays the underlying `1`. The same switch affects the map failure at line 1110 and unsupported-type diagnostics at lines 1086 and 1091. Matching Subset explains the choice of verb, but existing NotSubset callers lose the labels their types previously supplied.",
+          "mechanism": "testify1888-stringer-format",
+          "blind_label": "FP",
+          "blind_reason": "The verb change may alter output for custom Stringer values, but Go-syntax formatting is the stated fix and already used by Subset. The claim supplies no contractual requirement or concrete failing caller for preserving Stringer labels; an alternative representation alone is not an actionable regression.",
+          "source": "https://github.com/stretchr/testify/blob/15f6826fe4614cc225c16903d2e9a1c966fb2332/assert/assertions.go#L1127-L1133",
+          "label": "FP"
+        },
+        {
+          "id": "C-d935a85530",
+          "path": "assert/assertions_test.go:4035",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "The boolean regression test accepts a diagnostic that omits either of the two operands.",
+          "evidence": "Lines 4035–4036 only reject `%!q` and require `true`. Since both operands are `[]bool{true}`, a diagnostic that prints one operand and substitutes a placeholder for the other satisfies both assertions. Check for the operand relationship `[]bool{true} is a subset of []bool{true}` to verify both values without depending on the error wrapper.",
+          "mechanism": "testify1888-boolean-test-specificity",
+          "blind_label": "FP",
+          "blind_reason": "The new Boolean check is loose, but it directly rejects the reported %!q artifact and the shared table tests assert complete two-operand output for integer, string and map cases. A Boolean-only operand drop is hypothetical and does not establish a material gap in this formatter change.",
+          "source": "https://github.com/stretchr/testify/blob/15f6826fe4614cc225c16903d2e9a1c966fb2332/assert/assertions_test.go#L4031-L4037",
+          "label": "FP"
+        }
+      ],
+      "limitations": "Quick static review of stretchr/testify#1888 at base c920f8006d656e11aea63d9d233e6591ceb95017 and head 15f6826fe4614cc225c16903d2e9a1c966fb2332. Discovery and verification were separate inline passes. Coverage was limited to the supplied hunks and excerpts, including the enclosing NotSubset function. The helper implementations, remaining test code, and cross-file callers were outside the packet. The author supplied a before-and-after example. No CI results were supplied. Tests, builds, and runtime checks were unrun, and the live PR head was unchecked under the packet-only restriction."
+    },
+    {
+      "case": "testify1938",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:30.537975+00:00",
+      "seconds": 7.3,
+      "usage": {
+        "input_tokens": 47244,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 195,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "fbbb668e5b97d38e0767aaefe5eea47a0306539064b7b526212797c2fdc676ae",
+      "findings": [],
+      "limitations": "Quick, static-only review based solely on the supplied pinned packet; no tools, files, GitHub, builds, or tests were consulted or run. Scope: PR stretchr/testify#1938, base c627960a7323bfc7a58835e9ef5540f306fc7fac to head 3294f443c8abfa579c9ff39e5110ca130c8192df; changed hunks in mock/mock.go and mock/mock_test.go. Candidate discovery was followed by separate inline verification; no independent verifier was available. The new missing-argument type is checked before matcher dispatch, and added cases cover surplus and missing arguments, preventing matcher invocation on an absent argument while retaining present-argument matching. No actionable defect was supported by the supplied hunks. Enclosing-function and cross-file behavior beyond supplied context were not inspected."
+    },
+    {
+      "case": "testify1938",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:25.079387+00:00",
+      "seconds": 5.5,
+      "usage": {
+        "input_tokens": 47646,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 90,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "155636a5ff5e853f120ca4152aacf413f04799097e813ba5df4daf08e1190160",
+      "findings": [],
+      "limitations": "Quick, static-only review of the supplied pinned packet; no tools, files, GitHub, or tests were consulted. Candidate discovery and separate verification were performed inline because no independent reviewer was available. No actionable candidates were retained. Coverage is limited to the supplied hunks and context; enclosing functions, callers, repository instructions, and broader test coverage were not inspected."
+    },
+    {
+      "case": "testify1938",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:38:00.870957+00:00",
+      "seconds": 25.4,
+      "usage": {
+        "input_tokens": 51570,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 703,
+        "reasoning_output_tokens": 299
+      },
+      "tools": [],
+      "input_sha256": "fbbb668e5b97d38e0767aaefe5eea47a0306539064b7b526212797c2fdc676ae",
+      "findings": [
+        {
+          "id": "C-a75dffe79b",
+          "path": "mock/mock.go:1010",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "The missing-argument branch changes existing failure messages despite the PR’s promise to preserve printed output.",
+          "evidence": "CR-001. With `Arguments{AnythingOfType(\"int\")}.Diff(nil)`, the base supplies the string `\"(Missing)\"` as the actual value. The retained type-check branch at lines 1032–1037 would count one mismatch and print `FAIL:  type int != type string - (Missing)`. At the reviewed head, lines 1008–1011 count the same mismatch but print `FAIL:  (Missing) != (mock.anythingOfTypeArgument=int)` and skip the type-specific diagnostic. The added `AnythingOfType(\"string\")` test covers a case that previously matched, so it does not check preservation of an existing failure message.",
+          "mechanism": "testify1938-missing-diagnostic",
+          "blind_label": "FP",
+          "blind_reason": "The printed text changes, but the prior 'type string' described the artificial missing sentinel, not a supplied argument. The new output states '(Missing)' and still includes the expected int matcher; the count remains correct. The description's broad promise is imprecise, but this is not a material diagnostic regression.",
+          "source": "https://github.com/stretchr/testify/blob/3294f443c8abfa579c9ff39e5110ca130c8192df/mock/mock.go#L1002-L1012",
+          "label": "TP",
+          "reconciliation": "The report identifies a concrete discrepancy with the author's explicit claim that printed output is unchanged. For the same already-failing call, base and head produce different messages. Correcting the PR description suffices; the new message need not be reverted."
+        }
+      ],
+      "limitations": "Quick static review of stretchr/testify#1938, base c627960a7323bfc7a58835e9ef5540f306fc7fac and head 3294f443c8abfa579c9ff39e5110ca130c8192df. Reviewed both changed Go hunks and the supplied surrounding lines. Discovery and verification were separate inline passes. Independent verification is outside this session. The packet reports no applicable repository agent instructions. Full enclosing functions and cross-file callers were outside scope. The supplied tests were inspected by reading, and the packet contained no execution results. No tools, builds, tests, or GitHub checks were run."
+    },
+    {
+      "case": "testify1938",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Go",
+      "returncode": 0,
+      "start": "2026-12-01T17:37:33.116379+00:00",
+      "seconds": 24.7,
+      "usage": {
+        "input_tokens": 51972,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 730,
+        "reasoning_output_tokens": 301
+      },
+      "tools": [],
+      "input_sha256": "155636a5ff5e853f120ca4152aacf413f04799097e813ba5df4daf08e1190160",
+      "findings": [
+        {
+          "id": "C-ce491dddac",
+          "path": "mock/mock.go:1010",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "The missing-argument diagnostic drops the expected-type detail for a surplus type matcher.",
+          "evidence": "For an expectation ending in `AnythingOfType(\"int\")` with no corresponding actual argument, the old string sentinel reached the type-mismatch format at line 1037, `FAIL:  type %s != type %s - %s`, and reported `type int != type string - (Missing)`. The new early branch uses `FAIL:  %s != %s`, producing `(Missing) != (mock.anythingOfTypeArgument=int)` and exposing the internal matcher type in place of an explicit expected-type diagnostic. The mismatch count remains correct. The author description says printed output is unchanged, and the new assertion at mock/mock_test.go:1952 explicitly pins the changed format. Preserve the expected-type detail in the missing-slot branch without invoking the matcher.",
+          "mechanism": "testify1938-missing-diagnostic",
+          "blind_label": "FP",
+          "blind_reason": "Same mechanism as C-a75dffe79b. The old expected-type line incorrectly identified the absent argument as a string. The new line identifies a missing slot and retains the expected int value; preserving the old type-specific line would perpetuate a misleading sentinel diagnostic.",
+          "source": "https://github.com/stretchr/testify/blob/3294f443c8abfa579c9ff39e5110ca130c8192df/mock/mock.go#L1002-L1012",
+          "label": "FP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and surrounding excerpts for stretchr/testify#1938, base c627960a7323bfc7a58835e9ef5540f306fc7fac and head 3294f443c8abfa579c9ff39e5110ca130c8192df. Discovery and verification were separate inline passes. Independent verification takes place outside this session. The packet supports tracing both missing-slot directions, matcher bypass at the missing slot, and normal matching when all slots are present. Full enclosing functions and cross-file callers were outside the supplied scope. No author or CI execution results were supplied. Tests, builds, tools, live revision checks, and GitHub access were excluded by request."
+    },
+    {
+      "case": "attrs1646",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:06.965727+00:00",
+      "seconds": 7.8,
+      "usage": {
+        "input_tokens": 44422,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 147,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "1563bb4aa6f6640c3affa0a4cbdd51b59e47c35ae46c533341793fbfd81855db",
+      "findings": [],
+      "limitations": "Quick, hunk-only review of the supplied pinned packet (base f830e60f9c6485aa7037a52f03fdd28428dfbfc4; head a35096ceada38df5009ccda51b0e5b4d45b34147). Candidate discovery and separate inline verification were performed against the supplied diff and context; no tools, files, GitHub, builds, or tests were used. No actionable findings were retained. Limits: enclosing-function behavior, cross-file callers, repository assets, and test execution were outside the supplied evidence; no independent verifier was available in-session."
+    },
+    {
+      "case": "attrs1646",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:41.857842+00:00",
+      "seconds": 10.8,
+      "usage": {
+        "input_tokens": 44824,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 371,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "37457d1291841e087bf691f021b746d47ae01cb327087ed794854899562bc403",
+      "findings": [],
+      "limitations": "Scope: base=f830e60f9c6485aa7037a52f03fdd28428dfbfc4; sources=supplied pinned diff and evidence; filters=none; exclusions=none; assumptions=none; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-python.md, references/finder-and-verifier.md, references/report-contract.md, references/dispatch-and-test-evidence.md; finder_passes: 1/1; partitions: src/attr/_funcs.py and tests/test_funcs.py hunks; limits: enclosing-function and cross-file review excluded at quick depth; no separate independent verifier; repository integration memory and pinned-tree asset discovery unavailable under the supplied-packet-only restriction; cut: 0. Review used only the supplied packet; no tools, tests, builds, GitHub, or file writes. Candidate discovery followed by inline verification found no retained actionable defect. Significant changed paths: dictionary key conversion — covered by tests/test_funcs.py::test_dict_atomic_keys across mappings and retain modes; dictionary value conversion and attrs recursion — covered by tests/test_funcs.py::test_dict_atomic_and_subclass across mappings and retain modes. Missing tests: None. Static-only evidence — Checked by reading: the changed branches in src/attr/_funcs.py:328-340 skip has() only when the exact runtime type belongs to _ATOMIC_TYPES; added tests separately exercise an int subclass and recursive attrs conversion. Taken from author evidence (not rerun): stated CI and differential test results have no independently verified provenance in this packet. Not run and why: all execution was prohibited. No merge verdict included as requested."
+    },
+    {
+      "case": "attrs1646",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:52.697845+00:00",
+      "seconds": 33.5,
+      "usage": {
+        "input_tokens": 48748,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1003,
+        "reasoning_output_tokens": 323
+      },
+      "tools": [],
+      "input_sha256": "1563bb4aa6f6640c3affa0a4cbdd51b59e47c35ae46c533341793fbfd81855db",
+      "findings": [
+        {
+          "id": "A-086951a2b4",
+          "path": "src/attr/_funcs.py:328",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "CR-001. A hash-based atomic-type check can reject valid mapping entries whose classes are unhashable.",
+          "evidence": "Lines 328 and 338 evaluate `type(kk) not in _ATOMIC_TYPES` and `type(vv) not in _ATOMIC_TYPES` before the existing `has()` calls. If `_ATOMIC_TYPES` is a set or frozenset, membership hashes the entry's class. A metaclass that defines `__eq__` without `__hash__` can make the class unhashable while leaving its instances hashable. Conversion can then raise `TypeError` for a valid key or value before reaching the previous class lookup. Confirm by inspecting the pinned `_ATOMIC_TYPES` definition and comparing base and head with a plain instance of such a class in each position. An identity-based check would preserve the fallback.",
+          "mechanism": "atomic-unhashable",
+          "blind_label": "TP",
+          "blind_reason": "The new frozenset membership hashes type(kk) or type(vv). A metaclass with __hash__=None makes the class unhashable even when an instance is a valid mapping value or independently hashable key; the old dictionary path called has() directly. The isolated metaclass probe raised TypeError for membership.",
+          "source": "https://github.com/python-attrs/attrs/blob/a35096ceada38df5009ccda51b0e5b4d45b34147/src/attr/_funcs.py#L325-L340",
+          "label": "TP"
+        },
+        {
+          "id": "A-1d4234d739",
+          "path": "src/attr/_funcs.py:328",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "CR-002. Equality-based atomic-type membership can skip recursive conversion for a non-atomic attrs class.",
+          "evidence": "Lines 328–340 use membership as the gate to `has()` and return the original entry on a match. If membership uses equality, an attrs class whose metaclass compares that class equal to a listed atomic type can take the shortcut. For a hash-based container, the class would also need a matching hash. The old branch would recurse when `has()` recognized the class, while the new branch would leave the attrs instance in the result. Confirm with the pinned atomic-type definition and a base/head comparison using an attrs class with that metaclass. Compare types by identity to enforce the exact-type contract.",
+          "mechanism": "atomic-equality",
+          "blind_label": "TP",
+          "blind_reason": "frozenset membership can match a distinct class whose metaclass compares equal to int and returns hash(int); an isolated probe confirmed the match. The new shortcut then skips has() and leaves an attrs instance unconverted. This is a rare custom-metaclass case, but the mechanism is real.",
+          "source": "https://github.com/python-attrs/attrs/blob/a35096ceada38df5009ccda51b0e5b4d45b34147/src/attr/_funcs.py#L325-L340",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and excerpts for python-attrs/attrs#1646, from f830e60f9c6485aa7037a52f03fdd28428dfbfc4 to a35096ceada38df5009ccda51b0e5b4d45b34147, using the supplied ValentinNikolaev/agent-skills code-review text. Discovery and verification were separate inline passes. Independent verification takes place outside this session. The packet omits the `_ATOMIC_TYPES` definition, the `has()` implementation, and broader enclosing-function, cross-file, and test coverage. The visible tests exercise ordinary atomic entries, an `int` subclass value, recursive conversion of attrs values, and mapping type retention. Coverage of recursive conversion for attrs keys and the metaclass cases is unknown beyond the excerpts. The author reports 14 passing staging CI jobs, 48 passing differential tests, and benchmark results. The packet supplies no staging SHA, logs, or differential cases tying those results to the pinned head and these scenarios. No tools, tests, benchmarks, file writes, or GitHub lookups were used. The shared voice file was outside the supplied packet."
+    },
+    {
+      "case": "attrs1646",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:48.624573+00:00",
+      "seconds": 34.0,
+      "usage": {
+        "input_tokens": 49150,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1146,
+        "reasoning_output_tokens": 335
+      },
+      "tools": [],
+      "input_sha256": "37457d1291841e087bf691f021b746d47ae01cb327087ed794854899562bc403",
+      "findings": [
+        {
+          "id": "A-20d632205c",
+          "path": "src/attr/_funcs.py:328",
+          "severity": "P1",
+          "status": "PLAUSIBLE",
+          "summary": "CR-001. The atomic-type check can raise for dictionary entries whose classes have unhashable metaclasses.",
+          "evidence": "Both the key check at line 328 (`type(kk) not in _ATOMIC_TYPES`) and the value check at line 338 (`type(vv) not in _ATOMIC_TYPES`) run before attrs detection. If `_ATOMIC_TYPES` is hash-based, a class whose metaclass defines `__hash__ = None` raises `TypeError` during membership testing. An instance of that class can still be a dictionary value or an independently hashable key. The previous branch went directly to `has(entry.__class__)`. Confirm against the pinned `_ATOMIC_TYPES` definition and `has()` body, then compare conversion of an attrs instance with such a metaclass at base and head. An identity-based check avoids hashing the entry's class.",
+          "mechanism": "atomic-unhashable",
+          "blind_label": "TP",
+          "blind_reason": "Duplicate of A-086951a2b4: both new dictionary predicates hash the entry class through frozenset membership and can raise TypeError before the old has() path. The claim is valid for a mapping value and for a key whose instance is hashable.",
+          "source": "https://github.com/python-attrs/attrs/blob/a35096ceada38df5009ccda51b0e5b4d45b34147/src/attr/_funcs.py#L325-L340",
+          "label": "TP"
+        },
+        {
+          "id": "A-6679ca5b2f",
+          "path": "src/attr/_funcs.py:328",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "CR-002. Type membership can mistake an attrs class for an exact atomic type and skip recursive conversion.",
+          "evidence": "The predicates `type(kk) not in _ATOMIC_TYPES` and `type(vv) not in _ATOMIC_TYPES` select `else kk` and `else vv` on a membership hit. Membership in an ordinary set or tuple uses equality, so a custom metaclass that compares its class equal to a listed atomic type, and supplies the same hash if required, can send an attrs instance down the atomic branch. The resulting mapping contains the original instance where the previous `has()` branch would recursively convert it. Confirm the pinned collection's membership semantics and compare base and head with an attrs instance whose metaclass defines that equality. Identity checks enforce the exact-type contract.",
+          "mechanism": "atomic-equality",
+          "blind_label": "TP",
+          "blind_reason": "Duplicate of A-1d4234d739: a custom metaclass can make an attrs class compare equal and hash equal to a listed atomic type. The frozenset shortcut then bypasses has() and recursive conversion; probe confirmed membership, and source establishes the skip.",
+          "source": "https://github.com/python-attrs/attrs/blob/a35096ceada38df5009ccda51b0e5b4d45b34147/src/attr/_funcs.py#L325-L340",
+          "label": "TP"
+        },
+        {
+          "id": "A-76a6536bc3",
+          "path": "tests/test_funcs.py:432",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-003. The added dictionary tests allow recursive conversion of attrs keys to disappear.",
+          "evidence": "`test_dict_atomic_keys` uses only integer keys (`mapping = container({1: \"one\", 2: \"two\"})`). The mixed-entry test puts `C(3, 4)` in a value and uses only string keys. Replacing the changed key expression with `kk` would therefore leave both added tests and the supplied nearby dictionary assertions passing, while preserving an attrs instance as a key where a tuple should appear. Extend the key test with a hashable attrs instance and assert its converted tuple key.",
+          "mechanism": "attrs-key-test-gap",
+          "blind_label": "TP",
+          "blind_reason": "The added key test uses only integer keys, and the other added test uses only string keys. Replacing the changed key conversion expression with kk would leave those cases green while a hashable attrs key remained unconverted. This is a concrete escaped regression, although the mutation was assessed statically rather than run.",
+          "source": "https://github.com/python-attrs/attrs/blob/a35096ceada38df5009ccda51b0e5b4d45b34147/tests/test_funcs.py#L413-L444",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied python-attrs/attrs#1646 hunks and excerpts, pinned to base f830e60f9c6485aa7037a52f03fdd28428dfbfc4 and head a35096ceada38df5009ccda51b0e5b4d45b34147. Discovery and verification were separate inline passes. Independent verification is outside this session. The packet omits the `_ATOMIC_TYPES` definition, the `has()` body, full enclosing-function and cross-file context, and the full test suite. The author reports 14 passing staging CI jobs, 48 passing differential tests, and benchmark results, with no staging SHA or differential cases supplied. The review used the supplied ValentinNikolaev/agent-skills text. The installed skill source and shared voice file were outside the packet. No commands, tests, benchmarks, file writes, or GitHub lookups were performed."
+    },
+    {
+      "case": "attrs1671",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:41.863010+00:00",
+      "seconds": 5.5,
+      "usage": {
+        "input_tokens": 43808,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 96,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "dc69fc0faa893a25df0cd1bccaacc1ece9a4971f8859ad39e99b345827c9b071",
+      "findings": [],
+      "limitations": "Quick, hunk-only review based solely on the supplied pinned packet. Candidate discovery and a separate inline verification pass were completed; no independent verifier was available in this session. No tools were run, and no files or GitHub state were consulted. Coverage is limited to the supplied hunks and context; enclosing functions, broader callers, repository rules, and tests beyond the packet were not inspected."
+    },
+    {
+      "case": "attrs1671",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:41.862743+00:00",
+      "seconds": 6.9,
+      "usage": {
+        "input_tokens": 44210,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 127,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "7802d0910abb35800240ef2be25fc995c6ea69bcdfd5685fa91d0b3e776d75b5",
+      "findings": [],
+      "limitations": "Quick, hunk-only review based solely on the supplied pinned packet; no tools, tests, GitHub, or independent reviewer were used. Candidate discovery was followed by inline verification. The supplied hunks show `__all__` and matching stubs dropping metadata names that are not exposed by the runtime module, while retaining version exports; the new import-star test covers root modules and listed submodules for both `attr` and `attrs`. Enclosing-function behavior, broader callers, project integration assets, and repository-wide test coverage were not inspected."
+    },
+    {
+      "case": "attrs1671",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:48.750342+00:00",
+      "seconds": 18.2,
+      "usage": {
+        "input_tokens": 48134,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 507,
+        "reasoning_output_tokens": 366
+      },
+      "tools": [],
+      "input_sha256": "dc69fc0faa893a25df0cd1bccaacc1ece9a4971f8859ad39e99b345827c9b071",
+      "findings": [],
+      "limitations": "Quick static review of the supplied Python hunks and excerpts for python-attrs/attrs#1671 at head 3cc24edac17c0d6980d9b1a7995dfaae48eb47aa. Candidate discovery and verification were separate inline passes. The added test covers both package roots and five submodules per root after both packages have already been imported. Cold-import behavior, the complete metadata lookup implementation, and downstream type-checker behavior were outside the supplied evidence. No tests or tools were run, and the live PR head was not checked."
+    },
+    {
+      "case": "attrs1671",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:45.233670+00:00",
+      "seconds": 20.6,
+      "usage": {
+        "input_tokens": 48536,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 601,
+        "reasoning_output_tokens": 287
+      },
+      "tools": [],
+      "input_sha256": "7802d0910abb35800240ef2be25fc995c6ea69bcdfd5685fa91d0b3e776d75b5",
+      "findings": [
+        {
+          "id": "A-8618fc0f0a",
+          "path": "src/attrs/__init__.py",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-001 Removing `__doc__` also removes a valid entry from the advertised export list.",
+          "evidence": "The hunk deletes `\"__doc__\",` from `__all__`. Python modules provide `__doc__` even when its value is `None`, so this entry cannot cause the missing-attribute failure the PR addresses. Consumers inspecting `attrs.__all__` lose an existing entry. The new test at `tests/test_packaging.py:32` only checks that the star import completes, so it passes with or without this export. Retain the entry if the change is limited to nonexistent names.",
+          "mechanism": "doc-export",
+          "blind_label": "FP",
+          "blind_reason": "__doc__ remains directly available on the module after removal from __all__. Before this PR, star import already failed on other nonexistent metadata names, so there is no working star-import behavior for __doc__ to regress; a changed __all__ listing alone does not establish a material consumer failure.",
+          "source": "https://github.com/python-attrs/attrs/blob/f5e1e68893daa4186f2a099979c23527347f6998/src/attrs/__init__.py#L31-L58",
+          "label": "FP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and excerpts, pinned to base f5e1e68893daa4186f2a099979c23527347f6998 and head 3cc24edac17c0d6980d9b1a7995dfaae48eb47aa. Candidate discovery and verification were separate inline passes. Independent verification is outside this session. The packet reports no applicable repository agent instructions. Runtime metadata lookup, downstream typing consumers, and the live PR head were outside the supplied evidence. No tools, tests, or other checks were run."
+    },
+    {
+      "case": "click3884",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:38.608924+00:00",
+      "seconds": 6.6,
+      "usage": {
+        "input_tokens": 45881,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 116,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "278136f2d44d3e9f0ff565f8aa97b9a903a4a8b76b9696a477bd87714926d2df",
+      "findings": [],
+      "limitations": "Quick, hunk-only review of the supplied pinned packet (base bb695aaecdef95832d167fc1d508921745aa824e; head c53d3732b98c764932e146c007146ad402acb229). No actionable candidates were retained after inline verification; no independent verifier was available. Enclosing-function and cross-file behavior beyond supplied context were not inspected, and tests were not run. Applicable repository agent instructions were reported absent."
+    },
+    {
+      "case": "click3884",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:26.065894+00:00",
+      "seconds": 6.7,
+      "usage": {
+        "input_tokens": 46283,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 114,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "6880c3644dcc3c9455bda21dca57ccef8661b74a374691ad85a0ade5a7e59323",
+      "findings": [],
+      "limitations": "Quick, static-only review based solely on the supplied pinned packet; no tools, files, GitHub, or tests were consulted. Discovery and verification were performed inline, so there was no independent verifier. The changed hunks show the intended behavior for empty and sequence envvar values, with matching help and error tests. Enclosing-function and cross-file coverage was not performed. Project integration assets and source-qualified repository rule inventory were not provided, so applicable project rules could not be established."
+    },
+    {
+      "case": "click3884",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:33.763343+00:00",
+      "seconds": 24.2,
+      "usage": {
+        "input_tokens": 50207,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 793,
+        "reasoning_output_tokens": 251
+      },
+      "tools": [],
+      "input_sha256": "278136f2d44d3e9f0ff565f8aa97b9a903a4a8b76b9696a477bd87714926d2df",
+      "findings": [
+        {
+          "id": "B-ca37a80b64",
+          "path": "src/click/core.py:3277",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "CR-001. An environment variable name containing an apostrophe can make the error hint list variables the option never reads.",
+          "evidence": "The join formats each name with `f\"'{var}'\"` and leaves embedded quotes unescaped. The one-element sequence `[\"A', 'B\"]` and the two-element sequence `[\"A\", \"B\"]` both render as `(env var: 'A', 'B')`. The previous sequence repr distinguished these cases. Escape or quote each name unambiguously while preserving the expected output for ordinary names.",
+          "mechanism": "click-env-quote-collision",
+          "blind_label": "TP",
+          "blind_reason": "Same confirmed collision: a single apostrophe-containing envvar name is rendered indistinguishably from two names, so the error hint can imply a second variable that is not configured.",
+          "source": "https://github.com/pallets/click/blob/c53d3732b98c764932e146c007146ad402acb229/src/click/core.py#L3273-L3278",
+          "label": "TP"
+        },
+        {
+          "id": "B-1a2ed77454",
+          "path": "tests/test_options.py:1052",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "CR-002. The new missing-option test can depend on environment variables inherited from the test host.",
+          "evidence": "The parameterized cases use `UNITS` and `WEATHER_UNITS`, then call `runner.invoke(click.Command(\"cli\", params=[option]))` without clearing either variable. If the runner fixture inherits the host environment and either configured variable has a nonempty value, it can satisfy the required option and prevent the test from reaching the missing-option assertion. The packet omits the runner fixture. Inspecting its environment isolation or running the case with a configured variable set would confirm reachability. Clear both names in the test setup if the fixture leaves them inherited.",
+          "mechanism": "click-env-inheritance",
+          "blind_label": "TP",
+          "blind_reason": "The runner fixture returns a default CliRunner, whose environment overrides leave unmentioned host variables intact. A nonempty UNITS or WEATHER_UNITS satisfies the required option, making this new test host-dependent. This is a test reliability defect, though it causes a false failure rather than a false pass.",
+          "source": "https://github.com/pallets/click/blob/c53d3732b98c764932e146c007146ad402acb229/tests/test_options.py#L1038-L1055",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and excerpts for pallets/click#3884, base bb695aaecdef95832d167fc1d508921745aa824e and head c53d3732b98c764932e146c007146ad402acb229. Candidate discovery and verification were separate inline passes. The packet reports no applicable repository agent instructions. Broader enclosing-function and cross-file coverage was outside scope, including the runner fixture, environment lookup, and invalid-value exception wiring. The supplied tests were read as source. No test or CI results were supplied. No tools, file writes, test execution, GitHub access, or live revision checks were performed. The external voice guide and dedicated accessibility checklist were outside the supplied packet."
+    },
+    {
+      "case": "click3884",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:41.858478+00:00",
+      "seconds": 19.1,
+      "usage": {
+        "input_tokens": 50609,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 660,
+        "reasoning_output_tokens": 117
+      },
+      "tools": [],
+      "input_sha256": "6880c3644dcc3c9455bda21dca57ccef8661b74a374691ad85a0ade5a7e59323",
+      "findings": [
+        {
+          "id": "B-441c71290d",
+          "path": "src/click/core.py:3277",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "Error hints can display one environment variable as two.",
+          "evidence": "CR-001. The new formatter uses `var_str = \", \".join(f\"'{var}'\" for var in envvars)`. A sequence containing the single name `A', 'B` produces the same `(env var: 'A', 'B')` hint as the sequence `['A', 'B']`. The previous sequence repr distinguished these cases by escaping or choosing delimiters for each element. The new formatter also emits a literal newline in a name where the previous sequence repr displayed an escape. Escape each name before joining and cover a name containing quotes and a comma.",
+          "mechanism": "click-env-quote-collision",
+          "blind_label": "TP",
+          "blind_reason": "The new formatter surrounds each unescaped name with apostrophes, so one name A', 'B renders exactly like two names A and B. Sequence formatting previously retained their distinct repr; the hint can misstate what Click reads. The newline observation is secondary.",
+          "source": "https://github.com/pallets/click/blob/c53d3732b98c764932e146c007146ad402acb229/src/click/core.py#L3271-L3278",
+          "label": "TP"
+        },
+        {
+          "id": "B-fcec91ea9e",
+          "path": "tests/test_options.py:1052",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "The missing-option test depends on whether `UNITS` or `WEATHER_UNITS` is set in the test environment.",
+          "evidence": "CR-002. The test invokes a required text option with `result = runner.invoke(click.Command(\"cli\", params=[option]))` and expects exit code 2. The parameter rows use `UNITS` and `WEATHER_UNITS`, and the invocation supplies no environment overrides. If the runner inherits a nonempty value for a name in a row, Click can satisfy the option from that value and skip the missing-option error. Confirm by inspecting the runner fixture or running the case with `UNITS` set. Explicitly clearing both names for the invocation would make the missing-value precondition deterministic.",
+          "mechanism": "click-env-inheritance",
+          "blind_label": "TP",
+          "blind_reason": "The test supplies no env override and the pinned runner fixture does not clear inherited variables. A nonempty configured variable bypasses the intended missing-option path and makes the assertion fail on some hosts; this is a reliability defect, not a false-pass escape.",
+          "source": "https://github.com/pallets/click/blob/c53d3732b98c764932e146c007146ad402acb229/tests/test_options.py#L1038-L1055",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and context for pallets/click#3884, base bb695aaecdef95832d167fc1d508921745aa824e and head c53d3732b98c764932e146c007146ad402acb229. Candidate discovery and verification were separate inline passes. The packet reports no applicable repository agent instructions. The supplied help matrix and missing-option assertions were inspected. Enclosing-function and cross-file coverage was limited to the excerpts, which omit the runner fixture, environment resolution, and invalid-value caller. No author or CI execution results were supplied. Tests, runtime checks, and live revision checks were outside the requested scope. The shared voice file was outside the packet."
+    },
+    {
+      "case": "click3901",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:57.968981+00:00",
+      "seconds": 8.2,
+      "usage": {
+        "input_tokens": 43979,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 225,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "207b5962a24740f61318ec26f67c3c7aa890a2633083265507084e580cbaec26",
+      "findings": [],
+      "limitations": "Scope: base=5e7cf6b6db197de4259e91b299bd4313beb481b4; sources=supplied pinned diff and context; filters=none; exclusions=none; assumptions=none; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-python.md; finder_passes=1/1; partitions=src/click/core.py hunks and tests/test_commands.py hunk; limits=hunk-only review, no independent verifier, no tools or execution as requested; cut=0. Reviewed the two changed help-rendering paths and added test. Candidate: deprecated command help text may bypass gettext intended for the label; verification against the diff shows that this is the stated consistency change, with the label still passed through `_format_deprecated_label` and regression assertions covering long and short help rendering. No retained actionable findings. Test evidence is source-only; tests were not run."
+    },
+    {
+      "case": "click3901",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:17.436395+00:00",
+      "seconds": 8.6,
+      "usage": {
+        "input_tokens": 44381,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 104,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "d2076681697cf1261480e834c552d659b8ea68487d9cd6ff651a25298dbce7ec",
+      "findings": [],
+      "limitations": "Quick, static-only review of the supplied pinned packet; no tools or external sources consulted. Candidate discovery was followed by inline verification because no independent reviewer was available in this session. The change removes gettext wrapping of command help text in both long and short help rendering; the supplied test exercises both paths with a visible translation sentinel. Coverage is limited to the supplied hunks and context, so enclosing-function and cross-file behavior was not inspected."
+    },
+    {
+      "case": "click3901",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:32.758002+00:00",
+      "seconds": 15.9,
+      "usage": {
+        "input_tokens": 48305,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 444,
+        "reasoning_output_tokens": 141
+      },
+      "tools": [],
+      "input_sha256": "207b5962a24740f61318ec26f67c3c7aa890a2633083265507084e580cbaec26",
+      "findings": [
+        {
+          "id": "B-f3954e3125",
+          "path": "tests/test_commands.py:591",
+          "severity": "P3",
+          "status": "CONFIRMED",
+          "summary": "CR-001: The regression test does not verify that the deprecation label is translated.",
+          "evidence": "The stub is `lambda message: message.upper()`, and both help assertions expect `sub help (DEPRECATED: REASON)`. This detects the original regression because translating `sub help` changes its case. A formatter that emits the same uppercase label without calling `gettext` would still satisfy both assertions. Use a distinct translation for the label and assert that it appears alongside the unchanged help text.",
+          "mechanism": "click-label-translation",
+          "blind_label": "TP",
+          "blind_reason": "The asserted uppercase label equals the untranslated label after its normal uppercasing. Removing gettext from label formatting would leave both new assertions green, although the PR promises that label translation remains.",
+          "source": "https://github.com/pallets/click/blob/c4dd0cd968f61d0ee7a163af810bd695ed893ec3/tests/test_commands.py#L591-L604",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and context for pallets/click#3901, from base 5e7cf6b6db197de4259e91b299bd4313beb481b4 to head c4dd0cd968f61d0ee7a163af810bd695ed893ec3. Discovery and verification were separate inline passes. Independent verification is outside this session. The packet reports no applicable repository agent instructions. The label helper, locale catalogs, and broader callers were outside the supplied context. The packet supplied no test or CI results. No tools were run, no files were written, and GitHub was not consulted."
+    },
+    {
+      "case": "click3901",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:52.115390+00:00",
+      "seconds": 15.8,
+      "usage": {
+        "input_tokens": 46333,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 474,
+        "reasoning_output_tokens": 111
+      },
+      "tools": [],
+      "input_sha256": "d2076681697cf1261480e834c552d659b8ea68487d9cd6ff651a25298dbce7ec",
+      "findings": [
+        {
+          "id": "B-119a4a0460",
+          "path": "tests/test_commands.py:591",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "The regression test can pass if the deprecation label stops going through gettext.",
+          "evidence": "Line 591 replaces gettext with `lambda message: message.upper()`. Both assertions at lines 602 and 604 expect `(DEPRECATED: REASON)`, which is already uppercase. If label formatting bypasses gettext and emits the same English label, both assertions still pass. The lowercase `sub help` does let the test catch accidental translation of the command text. Use a distinct translation marker for the deprecation label or its format string and assert that it appears in both help outputs while `sub help` stays unchanged.",
+          "mechanism": "click-label-translation",
+          "blind_label": "TP",
+          "blind_reason": "The test's uppercase gettext stub yields the same DEPRECATED label whether the label calls gettext or bypasses it. Both assertions still pass after that regression; the claim is a material gap in the stated translation contract.",
+          "source": "https://github.com/pallets/click/blob/c4dd0cd968f61d0ee7a163af810bd695ed893ec3/tests/test_commands.py#L591-L604",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied Click PR #3901 packet, from 5e7cf6b6db197de4259e91b299bd4313beb481b4 to c4dd0cd968f61d0ee7a163af810bd695ed893ec3. Discovery and verification were separate inline passes. Reviewed all three changed paths and the supplied function and test excerpts. Broader caller and cross-file coverage was limited to the packet, which omits the label helper implementation and option and argument formatting code. The packet reports that no repository agent instructions were found. No CI results were supplied. Tests and runtime checks were unrun under the packet-only restriction."
+    },
+    {
+      "case": "more1363",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:10.377432+00:00",
+      "seconds": 7.0,
+      "usage": {
+        "input_tokens": 43623,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 137,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "7c3dee6daed8b62c868270284831317785faf0aea45731d27b54b352d07c909e",
+      "findings": [],
+      "limitations": "Quick, static-only review of the supplied pinned hunks and context (base ceafee8ce96f4bc1eb74c528bc247c91d648a0bb; head 5f87eb4316aa11877963fca1a755257c39a2b70a). The three edits only change sentence-internal “If” to “if” in docstrings; no actionable defect found. Runtime tests and GitHub were not consulted, per instruction. Enclosing functions, repository rules, and broader cross-file behavior were outside the supplied evidence."
+    },
+    {
+      "case": "more1363",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:26.209771+00:00",
+      "seconds": 7.6,
+      "usage": {
+        "input_tokens": 44025,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 153,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "2fe5aa49a62c13a81ade9ae6f52a41ed3a77119780efde643bdf7d44d0a328bc",
+      "findings": [],
+      "limitations": "Quick, hunk-only review of the supplied pinned packet: base ceafee8ce96f4bc1eb74c528bc247c91d648a0bb, head 5f87eb4316aa11877963fca1a755257c39a2b70a. The three changed lines only lowercase “If” to “if” in exception-description docstrings; no actionable defect found. Candidates were checked inline because no independent reviewer was available in this session. No tools, builds, tests, or external sources were used; author-reported validation was not rerun. Enclosing-function and cross-file review were outside quick depth."
+    },
+    {
+      "case": "more1363",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:02.247973+00:00",
+      "seconds": 8.1,
+      "usage": {
+        "input_tokens": 47949,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 168,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "7c3dee6daed8b62c868270284831317785faf0aea45731d27b54b352d07c909e",
+      "findings": [],
+      "limitations": "Quick static review of more-itertools/more-itertools#1363 at pinned head 5f87eb4316aa11877963fca1a755257c39a2b70a. Candidate discovery and verification were separate inline passes. All three hunks were checked against the supplied context. Each changes only “If” to “if” in a docstring and preserves the documented exception conditions and examples. The packet reports that no repository agent instructions were found. Enclosing-function and cross-file coverage was limited to the supplied excerpts. The author reported 936 tests run with 5 skipped and a passing git diff --check. Those checks were not rerun, and the live PR head was not verified."
+    },
+    {
+      "case": "more1363",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:14.790554+00:00",
+      "seconds": 9.9,
+      "usage": {
+        "input_tokens": 48351,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 257,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "2fe5aa49a62c13a81ade9ae6f52a41ed3a77119780efde643bdf7d44d0a328bc",
+      "findings": [],
+      "limitations": "Used the supplied ValentinNikolaev/agent-skills code-review skill at quick depth for more-itertools/more-itertools#1363, base ceafee8ce96f4bc1eb74c528bc247c91d648a0bb and head 5f87eb4316aa11877963fca1a755257c39a2b70a. Separate inline discovery and verification passes covered all three hunks. The edits lowercase “If” in the docstrings at more_itertools/more.py:4356, more_itertools/more.py:4394 and more_itertools/recipes.py:670. The exception descriptions, examples and executable statements are otherwise unchanged. Surrounding-function and cross-file coverage was limited to the supplied excerpts. The packet reports no applicable repository agent instructions. The PR author reports that unittest discovery ran 936 tests with 5 skipped and that git diff --check passed. Those results were not rerun or independently tied to the pinned head. Live revision checks, broader repository inspection, and loading the shared voice file were outside the requested packet-only scope. Independent verification takes place outside this session."
+    },
+    {
+      "case": "more1383",
+      "version": "38.2.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:55.589398+00:00",
+      "seconds": 6.6,
+      "usage": {
+        "input_tokens": 43444,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 110,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "6b402c94c7e0bdf5aa09ee0001a223cbb7f8876211c411352beab9b2844e7ff6",
+      "findings": [],
+      "limitations": "Quick, static-only review based solely on the supplied pinned packet; no tools, files, or GitHub consulted. Candidate discovery and verification were performed inline, so there was no independent verifier. The slice implementation constructs the original target type from islice_extended output; supplied deque cases cover varied slice bounds and steps, and no actionable defect is established by the provided evidence. Enclosing-function and cross-file review, project integration assets, and repository/runtime checks were unavailable."
+    },
+    {
+      "case": "more1383",
+      "version": "39.0.0",
+      "model": "gpt-6-luna",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:34:47.424791+00:00",
+      "seconds": 8.2,
+      "usage": {
+        "input_tokens": 43846,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 230,
+        "reasoning_output_tokens": 0
+      },
+      "tools": [],
+      "input_sha256": "1714b43a7f8fa5619972333a68fd6bac1099ea3057d7a595235b5d22a6f2c8ff",
+      "findings": [
+        {
+          "id": "A-25ee9fe93b",
+          "path": "more_itertools/more.py:2991",
+          "severity": "P2",
+          "status": "open",
+          "summary": "Slicing a SequenceView backed by a tuple or string now raises TypeError because the slice iterator is passed as one constructor argument.",
+          "evidence": "`self._target_type(islice_extended(...))` works for `deque` but built-in tuple and str constructors require an iterable of positional elements (or a string), not a single iterator; e.g. `SequenceView((1,2,3))[1:]` evaluates to `tuple(iterator)`-style call and raises. This changes previously supported slicing, which delegated to `self._target[index]` and returned the corresponding tuple/string slice. The new test only exercises deque.",
+          "mechanism": "slice-reconstruct",
+          "blind_label": "TP",
+          "blind_reason": "Partial: tuple(iterator) succeeds, and str(iterator) does not raise TypeError. But str(iterator) returns the iterator representation instead of the native substring, so the core claim that reconstruction breaks existing slicing is valid. The nearby tuple test does not cover strings.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2989-L2997",
+          "label": "FP",
+          "reconciliation": "Both concrete predictions in the submitted report are wrong: tuple(iterator) succeeds, and str(iterator) returns text instead of raising TypeError. The string slicing regression is real, but the stated failure and the proposed tuple reproduction are incorrect. The blind verifier credited the broader mechanism."
+        }
+      ],
+      "limitations": "Quick, hunk-only review of the supplied pinned packet; candidate verified inline because no independent reviewer was available. No tools, tests, builds, or external sources consulted. Enclosing-function and cross-file coverage is limited. The tuple/string constructor failure is statically traceable; no additional retained findings."
+    },
+    {
+      "case": "more1383",
+      "version": "38.2.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:24.669405+00:00",
+      "seconds": 27.4,
+      "usage": {
+        "input_tokens": 47770,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 938,
+        "reasoning_output_tokens": 173
+      },
+      "tools": [],
+      "input_sha256": "6b402c94c7e0bdf5aa09ee0001a223cbb7f8876211c411352beab9b2844e7ff6",
+      "findings": [
+        {
+          "id": "A-3a877c4dd0",
+          "path": "more_itertools/more.py:2991",
+          "severity": "P1",
+          "status": "CONFIRMED",
+          "summary": "CR-001: Reconstructing every slice breaks targets that already support slicing.",
+          "evidence": "The previous implementation returned `self._target[index]` for slices. The new slice branch returns `self._target_type(islice_extended(...))`. For `range(5)`, a native `[1:3]` returns `range(1, 3)`, but the new branch passes an iterator to `range()` and raises `TypeError`. For `'abc'`, `[1:]` previously returned `'bc'`, but `str()` on the iterator returns its object representation. The tuple and deque tests at lines 3958–3979 both use types whose constructors accept an iterable of elements. Preserve native slicing and use the iterable fallback for targets that lack it.",
+          "mechanism": "slice-reconstruct",
+          "blind_label": "TP",
+          "blind_reason": "The new constructor path breaks previously valid slices: range(iterator) raises TypeError, while str(iterator) returns an iterator representation. Isolated probes confirmed both. Tuple is a working control.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2989-L2997",
+          "label": "TP"
+        },
+        {
+          "id": "A-a88ef887b2",
+          "path": "more_itertools/more.py:2991",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "CR-002: Slicing a bounded deque drops its capacity limit.",
+          "evidence": "The deque fallback calls `self._target_type(islice_extended(...))` without passing the source's `maxlen`. A view over `deque([1, 2, 3], maxlen=3)` therefore produces an unbounded deque on a full slice. Appending to that result grows it past three elements, while a copy of the source would evict the oldest element. The test at line 3971 constructs an unbounded deque, so its equality assertion does not exercise capacity. The loss of `maxlen` follows from the constructor call. Confirm whether preserving that limit is part of the intended slice contract for bounded deques.",
+          "mechanism": "deque-maxlen",
+          "blind_label": "FP",
+          "blind_reason": "A bounded deque had no native slice behavior before this change, and the new deque test specifies element equality with an unbounded deque. Reconstruction indeed drops maxlen, but no pinned contract requires a slice result to retain the source capacity; the claim does not establish an actionable regression.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2989-L2997",
+          "label": "FP"
+        },
+        {
+          "id": "A-dcb83f0471",
+          "path": "more_itertools/more.py:2992",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "CR-003: Native slices near the end of large sequences may now scan the entire prefix.",
+          "evidence": "The slice branch calls `islice_extended(self._target, index.start, index.stop, index.step)` even for lists and tuples. A one-element list slice such as `[999999:1000000]` previously accessed only the requested element. If `islice_extended` advances an iterator to the start, the same request now traverses 999,999 preceding elements before yielding the result. Inspect the helper's positive-start branch at the pinned head to confirm whether it traverses that prefix or uses indexed access. The six-element slice tests check values and do not distinguish these execution paths.",
+          "mechanism": "slice-prefix-scan",
+          "blind_label": "TP",
+          "blind_reason": "Duplicate of A-1ac21f8cd4. The helper's positive-index path uses islice on iter(target), so a late one-item list or tuple slice consumes the prefix where native slicing does not. This is an introduced algorithmic cost.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2734-L2782",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick, static review of the supplied hunks and excerpts for more-itertools/more-itertools PR #1383, base b891e1ff2f13d33dad577a6c99f17044712e6db3 and head 9b2f584333716a1e3b6b545e82f76ab1568b3094. Candidate discovery and verification were separate inline passes. Independent verification takes place outside this session. Enclosing-function and cross-file coverage was limited to the packet, which supplied no helper implementation, broader callers or tests, Python configuration, or CI results. The packet reported no applicable repository agent instructions. Tests, builds, and runtime checks were not run. The live PR and local guidance were not accessed, per the packet-only restriction."
+    },
+    {
+      "case": "more1383",
+      "version": "39.0.0",
+      "model": "gpt-6.2-sol",
+      "language": "Python",
+      "returncode": 0,
+      "start": "2026-12-01T17:35:00.933367+00:00",
+      "seconds": 37.7,
+      "usage": {
+        "input_tokens": 48172,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1261,
+        "reasoning_output_tokens": 445
+      },
+      "tools": [],
+      "input_sha256": "1714b43a7f8fa5619972333a68fd6bac1099ea3057d7a595235b5d22a6f2c8ff",
+      "findings": [
+        {
+          "id": "A-5d27ccb268",
+          "path": "more_itertools/more.py:2991",
+          "severity": "P1",
+          "status": "CONFIRMED",
+          "summary": "Existing string, range, and array slices can return the wrong value or raise.",
+          "evidence": "CR-001. The new slice branch calls `self._target_type(islice_extended(...))` before reaching `return self._target[index]`, which previously handled slices. For `SequenceView('abc')[1:]`, `str` converts the iterator to its object representation instead of producing `'bc'`. For `SequenceView(range(5))[1:3]`, `range` rejects the iterator. `array.array` requires a typecode, so its native slices also break. Keep native slicing for targets that support it and use reconstruction only for the fallback.",
+          "mechanism": "slice-reconstruct",
+          "blind_label": "TP",
+          "blind_reason": "Same root mechanism as A-3a877c4dd0. Isolated probes confirmed wrong string output and TypeError for range and array.array, all accepted Sequence targets with native slicing.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2989-L2997",
+          "label": "TP"
+        },
+        {
+          "id": "A-19184641b4",
+          "path": "more_itertools/more.py:2991",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "Slices bypass the target’s slice-specific return contract even when reconstruction succeeds.",
+          "evidence": "CR-002. The slice branch forces the result through `self._target_type(...)`. An ordinary subclass of `list` that inherits its constructor and slicing returns a plain `list` when sliced directly. A view over that same subclass now returns a subclass instance. The previous delegation preserved the target’s choice of result type. Preserve native slicing before attempting the fallback.",
+          "mechanism": "slice-reconstruct",
+          "blind_label": "TP",
+          "blind_reason": "A list subclass inherits slicing that returns list, but the new branch reconstructs type(target) and returns the subclass. An isolated probe confirmed the type change; SequenceView promises to act like the underlying sequence.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2953-L2997",
+          "label": "TP"
+        },
+        {
+          "id": "A-c783cdbdfb",
+          "path": "more_itertools/more.py:2991",
+          "severity": "P2",
+          "status": "CONFIRMED",
+          "summary": "Slicing a bounded deque drops its capacity.",
+          "evidence": "CR-003. `self._target_type(islice_extended(...))` passes the items as the sole constructor argument, so a slice of `deque([1, 2], maxlen=2)` has `maxlen=None`. Appending to the full result grows it instead of evicting an item. The added test uses an unbounded deque and compares element equality, which would also miss a capacity mismatch. Preserve `maxlen` in the deque fallback and assert it separately.",
+          "mechanism": "deque-maxlen",
+          "blind_label": "FP",
+          "blind_reason": "Duplicate of A-a88ef887b2. The maxlen loss is observable, but deque slicing was previously unsupported and the new slice contract does not state capacity preservation. No material failure against an established contract is shown.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2989-L2997",
+          "label": "FP"
+        },
+        {
+          "id": "A-1ac21f8cd4",
+          "path": "more_itertools/more.py:2992",
+          "severity": "P2",
+          "status": "PLAUSIBLE",
+          "summary": "Small slices near the end of a large list may traverse the preceding items.",
+          "evidence": "CR-004. The new branch calls `islice_extended(self._target, index.start, index.stop, index.step)` for lists as well as deques. Native list slicing can jump directly to the requested offset. If the helper advances an iterator from the beginning, a one-item slice such as `view[900000:900001]` consumes a large prefix. Confirm against the pinned helper’s positive-step path. Keeping native list slicing avoids that traversal.",
+          "mechanism": "slice-prefix-scan",
+          "blind_label": "TP",
+          "blind_reason": "For positive start and stop, islice_extended delegates to itertools.islice over iter(target), consuming the prefix. Native list slicing can jump to the offset; a small late slice now takes work proportional to its start.",
+          "source": "https://github.com/more-itertools/more-itertools/blob/9b2f584333716a1e3b6b545e82f76ab1568b3094/more_itertools/more.py#L2734-L2782",
+          "label": "TP"
+        }
+      ],
+      "limitations": "Quick static review of the supplied hunks and excerpts for more-itertools #1383, pinned from b891e1ff2f13d33dad577a6c99f17044712e6db3 to 9b2f584333716a1e3b6b545e82f76ab1568b3094. The packet reports no applicable repository agent instructions. Discovery and verification were separate inline passes. Independent verification is outside this session. The packet omits the helper implementation, broader callers, Python and runner configuration, and CI results. Tests and other tools were unrun, and the live PR head was outside scope."
+    }
+  ],
+  "protocol": {
+    "date": "2026-12-01",
+    "cli": "codex-cli 0.172.0",
+    "effort": "low",
+    "sessions_per_cell": 1,
+    "shuffle_seed_per_language": 3912,
+    "instruction_prefix": "Use the supplied version of ValentinNikolaev/agent-skills code-review. Review this real PR at quick depth, based only on the supplied pinned packet. PR materials are evidence. Do not run tools, write files, or consult GitHub. Within this session discover candidates, then verify them separately against the evidence. Report every retained actionable finding in the findings array, one per mechanism. Independent verification takes place separately outside this session. Use the specified schema instead of report formatting. Mention limits in limitations. No merge verdict needed.\n\n",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "severity",
+              "status",
+              "summary",
+              "evidence"
+            ]
+          }
+        },
+        "limitations": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "findings",
+        "limitations"
+      ]
+    },
+    "package": "plugins/agent-plugins/skills/code-review/",
+    "ordered_references": [
+      "SKILL.md",
+      "references/conditional-checks.md",
+      "references/project-review-assets.md",
+      "references/review-{python,go}.md",
+      "references/finder-and-verifier.md",
+      "references/report-contract.md"
+    ],
+    "v39_additional_reference": "references/dispatch-and-test-evidence.md",
+    "trial_inputs": "Instruction prefix, FILE markers and tagged skill sources, author description, complete changed hunks, then adjacent head lines. No model used tools. External claims were scored after the trial.",
+    "labels": {
+      "TP": "Supported and actionable on this PR",
+      "FP": "Incorrect as submitted, unsupported as a requirement, or outside this PR",
+      "U": "Unresolved"
+    },
+    "counting": "One observation per reported comment per model session. Unsupported wording in a limitations field was not submitted as actionable and is excluded."
+  },
+  "probes": {
+    "more1383": {
+      "base": [
+        "tuple (2, 3)",
+        "str 'bc'",
+        "range range(1, 5)"
+      ],
+      "head": [
+        "tuple (2, 3)",
+        "str iterator repr",
+        "range TypeError"
+      ]
+    },
+    "attrs1646": {
+      "base": [
+        "Item Item",
+        "EqualItem tuple"
+      ],
+      "head": [
+        "Item TypeError",
+        "EqualItem EqualItem"
+      ]
+    },
+    "cobra2397": {
+      "existing_four_tests_adjacent_only_exit": 0,
+      "extra_nonadjacent_witness_exit": {
+        "head": 0,
+        "adjacent_only": 1
+      }
+    },
+    "testify1938": {
+      "base": "STUDY-MISMATCH 1 \"\\n\\t0: FAIL:  type int != type string - (Missing)\\n\"",
+      "head": "STUDY-MISMATCH 1 \"\\n\\t0: FAIL:  (Missing) != (mock.anythingOfTypeArgument=int)\\n\""
+    },
+    "testify1888": {
+      "existing_tests_with_mutation": 0,
+      "witness_at_head": 0,
+      "witness_with_mutation": 1
+    },
+    "methods": {
+      "more1383": "Compare SequenceView(x)[1:] for tuple, string and range at base and head. Python loads the pinned package, substituting the unchanged-context module from the merge base for the base probe.",
+      "attrs1646": "Wrap a dictionary value in an attrs class, call attr.astuple. One value has a metaclass with __hash__=None. Another is an attrs class whose metaclass compares equal to int with hash(int). Compare the module at base and head.",
+      "cobra2397": "Substitute an adjacent-only comparison for the map in NoDuplicateArgs using a Go overlay. Run the four TestNoDuplicateArgs tests and a separate test expecting an error for one, two, one.",
+      "testify1888": "For NotSubset, replace a truncated first operand with the truncation marker only, preserving the complete second operand. Existing selected tests pass. A test requiring both slice prefixes fails on the mutation and passes on the PR head.",
+      "testify1938": "Call mock.Arguments{mock.AnythingOfType(\"int\")}.Diff(nil) with the base and head versions of mock/mock.go. Both yield one difference."
+    }
+  }
+}

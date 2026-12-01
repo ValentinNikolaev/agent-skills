@@ -137,7 +137,7 @@ The finder records every candidate with a nameable failure scenario (stable CR I
 
 When an Agent/subagent tool is available, the top-level coordinator assigns one fresh verifier who did not find the candidates. Give it the diff, relevant files, applicable instructions, intended behavior, and candidate list, without the finder's reasoning or proposed verdicts. This verifier is part of the baseline, not an optional high-cost extension. Without that tool, verify inline after discovery and disclose the lack of an independent reviewer. Quick keeps the verifier within the same hunk-only scope.
 
-The verifier re-reads the current lines and diff, traces the path, checks callers, guards, configuration, and tests, and considers the strongest intentional-design counterargument. Give each candidate one outcome:
+Before retaining a finding, apply [the claim check](references/verify-review-claims.md) to its exact public wording, including at quick depth. Establish what this patch makes wrong for a supported caller, or which promised outcome a changed test can lose. Use the same input at base and head. Check the strongest counterexample before assigning an outcome:
 
 - `CONFIRMED`: name the trigger and wrong result and quote the supporting line. Execution is useful but not required when the source trace establishes both.
 - `PLAUSIBLE`: name the real mechanism and conditional trigger (timing, environment, configuration, or state), quote the relevant line, and state what would confirm it. Realistic races, nil on error/cold-cache/optional-field paths, partial failure plus retry, boundary off-by-one errors, and regex/allowlist anchor loss remain findings when not disproved.

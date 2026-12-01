@@ -1,5 +1,9 @@
 # Skill experiments
 
+The [v40 code-review study](code-review-real-pr-v40/README.md) tracks seven revisions and checks the selected skill on real Python and Go PRs, the original 18 comments, and two additional PRs.
+
+The [real-PR comparison of code-review v38.2.0 and v39.0.0](code-review-real-pr-v39/README.md) scores false comments across 48 reviews of Python and Go changes by GPT-6.2 Sol and GPT-6 Luna.
+
 The [v38.2.0 and v39.0.0 code-review comparison](code-review-v39/README.md) records four model responses to the same defect and control patches, with the scoring key and observed limitations.
 
 The [judge and coverage trial](judge-and-coverage.md) compares how two skill
