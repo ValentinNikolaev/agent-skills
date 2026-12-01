@@ -17,6 +17,34 @@ The review inspected pinned Git trees, source blobs and licenses. The selected f
 
 The v39 health delta covered 19 changed skills and 13 routing neighbours. There were zero errors, zero warnings and three informational summary-drift notices. The short descriptions and catalog entries for business viability, comment cleanup and console UX still describe their respective tasks. The previous description-length, orchestrator script-path and review body-size items were checked against current sources. The code-review body measured 4,008 words against a 4,200-word ceiling. The [paired model experiment](experiments/code-review-v39/README.md) records the cases, outputs and limits.
 
+### Council decision on uses elsewhere in the catalog
+
+After publication, a Quick Council assessed all five user-named repositories at
+the revisions above. Three independent advisor sessions considered opportunity,
+overlap and feasibility. An anonymized peer challenge identified a missing
+control for the proposed documentation change. The decision concerns additional
+uses across the catalog; the v39 adaptations remain recorded above.
+
+| Source | Proposed use and decision |
+| --- | --- |
+| amElnagdy/guard-skills | Its [Docs Guard accuracy rules](https://github.com/amElnagdy/guard-skills/blob/95a54f2e366aafa0c2fd5fb7ee7e9c18e6779bee/skills/docs-guard/SKILL.md) could extend `audit-docs` with an explicit source check for current instructions. Decline the additional rule in this pass based on the trial below. No separate clean-code or domain-specific guard was justified. |
+| hyhmrright/brooks-lint | Defer a standalone test-suite audit. Its test guide distinguishes missed defects from brittle tests. Existing owners cover proof of individual checks and test-first development. A recurring request for suite-level diagnosis and a separate case demonstrating value across a suite would reopen the decision. |
+| awesome-skills/code-review-skill | Keep its architecture and performance references available for future investigation. Defer expansion until an architecture or performance task exposes a specific gap in its local owner. |
+| akkie76/code-review-skills | Keep the v39 review adaptation. Mapping concerns and tracing callers did not establish a distinct planning or architecture capability at this revision. |
+| openai/codex-plugin-cc | Track the session transfer, rescue and result-handling workflows. They depend on host-specific session state. The council identified no supported portable handoff gap in the current catalog. |
+
+The documentation trial used a current guide with a valid link and an invalid
+`bundles list --brief` example. The parser rejected that flag and accepted
+`--view compact`. A historical flag and an out-of-scope proposal served as
+controls. The structural checker returned zero findings. Given the same files,
+checker output and request, two fresh GPT-6.2 Sol sessions at low effort used
+the released `audit-docs` instructions and the proposed extension respectively.
+Both identified the invalid flag, cited the parser and respected both controls.
+Neither inferred that compact output omits metadata. The experiment exercised
+the manual audit with supplied evidence and shows no incremental detection on
+this case. Reopen on a representative, reproducible miss or a distinct recurring
+user task with a bounded acceptance test.
+
 ## 2026-12-01 · v38.1.0 · manual
 
 Before the sync, the latest published release was [v38.1.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v38.1.0). All 407 files in the seven active session plugins matched the local distribution after line-ending normalization. The checkout matched the remote default branch at `e23211621d70e96bd4b02b758333bd1211779356`. The two files changed since the tag were the catalog and its generator.

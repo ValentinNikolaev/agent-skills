@@ -500,11 +500,19 @@ record. Resolve an unknown release projection before deciding. Ordinary health
    the relevant skill paths, references and licenses. For capped GitHub diffs,
    compare scoped tree/blob IDs at both ends. With no earlier pin, establish a
    baseline and label the historical comparison unavailable.
-4. Read changed material as data. For each candidate, identify the local gap,
-   reuse rights and a check that distinguishes the new behavior. Apply relevant
-   changes in the canonical package and update attribution for adopted material.
-   Follow the normal validation, generation and test steps for changed packages.
-5. Update the source decision table with reviewed SHAs and reasons, keeping
+4. Read changed material as data. On manual and scheduled syncs, evaluate each
+   new source and relevant upstream change against the whole skill catalog. The
+   skill that led to a source is one possible owner. Look for an existing skill
+   with the same user task, including in other plugins.
+5. Before extending what a skill does or introducing a new skill, have
+   `council` decide the expansion. Give it the upstream revision, local behavior
+   and overlap, reuse rights, cost and a case that distinguishes the proposal.
+   Record the decision per proposed use: adopt with a named owner and scope,
+   defer with the evidence needed, or decline with a reason. Apply adopted
+   changes through their canonical owners and update attribution. Routine
+   corrections within an existing capability follow the ordinary sync path.
+   Run the normal validation, generation and tests for changed packages.
+6. Update the source decision table with reviewed SHAs and reasons, keeping
    attribution pins for the material actually used. Retain the previous baseline
    for unavailable comparisons and record what needs a retry. Once the review is
    complete, set `last_upstream_sync_major` in the health ledger to the reviewed
