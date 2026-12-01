@@ -910,12 +910,12 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
     skill_names = {skill.name for skill in skills}
     starting_points = (
         ("A diff to review", "code-review", "Confirmed defects, plausible risks, evidence, and missing test scenarios."),
-        ("A failing test or runtime error", "debugging-and-error-recovery", "A traced cause, a focused fix, and verification."),
+        ("A failing test or runtime error", "debugging-and-error-recovery", "What caused the failure and how the fix was checked."),
         ("A feature that needs clearer scope", "write-spec", "Requirements and boundaries you can test."),
         ("A green check you want to trust", "prove-checks", "Evidence that the check can detect the claimed failure."),
         ("A draft that needs a natural edit", "humanizer", "Clearer phrasing that keeps your meaning and voice."),
         ("A product idea to evaluate", "business-viability-assessment", "A viability assessment and a practical validation plan."),
-        ("A syllabus and a learning project", "education-orchestrator", "A study guide, aligned practice and a reviewed handoff."),
+        ("A syllabus and a learning project", "education-orchestrator", "A study guide and exercises matched to the syllabus, reviewed before delivery."),
     )
     starting_rows = [
         f"| {situation} | [`{name}`]({readme_skill_link(name)}) | {outcome} |"
@@ -930,8 +930,7 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
             "| --- | --- | --- |\n"
             + "\n".join(starting_rows)
             + "\n\n"
-            "Give the agent the relevant files, diff, requirements, or draft. "
-            "Name the result you want and any constraints it needs to respect.\n\n"
+            "Give the agent the diff, draft, or requirements you want it to work from.\n\n"
         )
 
     task_boundaries = (
@@ -940,7 +939,7 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         ("Existing code", "code-review", "Find defects in a diff", "verify-impl", "Check code against an authoritative spec"),
         ("PR feedback", "code-review", "Perform a fresh review", "fix-pr", "Apply valid existing GitHub comments"),
         ("Pages changes", "github-pages-create", "Implement the requested site changes", "github-pages-improve", "Propose changes and wait for selection"),
-        ("Project memory", "create-memory", "Bootstrap an absent baseline", "update-memory", "Maintain facts from completed work"),
+        ("Project memory", "create-memory", "Create the first project memory", "update-memory", "Maintain facts from completed work"),
         ("Memory evidence", "ingest-memory", "Import or refresh a supplied source", "audit-memory", "Report store health without edits"),
         ("New public writing", "discussion-reply", "Respond to a social discussion", "editorial-writing", "Develop a standalone post or article"),
         ("Existing prose", "humanizer", "Edit while preserving meaning and voice", "ai-detector", "Analyze style and suggest improvements"),
@@ -954,9 +953,7 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
     boundary_section = ""
     if boundary_rows:
         boundary_section = (
-            "### Choose by the result you need\n\n"
-            "Related skills stay separate when their deliverables or permission boundaries differ. "
-            "You can ask for a sequence, such as drafting a spec and then reviewing it.\n\n"
+            "### When two skills look similar\n\n"
             "| Topic | One task | Neighboring task |\n"
             "| --- | --- | --- |\n"
             + "\n".join(boundary_rows) + "\n\n"
@@ -987,12 +984,9 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
     readme = (
         f"{README_MARKER}\n"
         "# Agent Plugins for Codex and Claude Code\n\n"
-        "Task-focused instructions for Codex and Claude Code: review changes, "
-        "implement a contract, maintain project knowledge, or edit a draft. "
-        "Each skill defines its inputs, scope, evidence, and completion checks.\n\n"
-        f"The collection contains {len(skills)} skills covering software development, "
-        "documentation, project memory, writing, and product decisions. "
-        "Install the plugins that own the skills you use.\n\n"
+        f"This marketplace contains {len(skills)} skills for Codex and Claude Code. "
+        "Install `agent-plugins` to review a diff or check what a passing test actually covered. "
+        "For an architecture review, install `architecture` and ask for `architecture:review-arch`.\n\n"
         f"[![Latest release](https://img.shields.io/github/v/release/{REPOSITORY_SLUG}?sort=semver)]"
         f"(https://github.com/{REPOSITORY_SLUG}/releases/latest) "
         f"[![Build](https://github.com/{REPOSITORY_SLUG}/actions/workflows/"
@@ -1002,8 +996,8 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)]"
         "(LICENSE)\n\n"
         "## Quick start\n\n"
-        "The commands below install review and verification. For other skills, choose their "
-        "plugin in the [installation, migration and rollback guide](docs/marketplace-migration.md).\n\n"
+        "The commands below install the review plugin. To find the plugin for another skill, "
+        "or to upgrade from v37, see the [installation, migration and rollback guide](docs/marketplace-migration.md).\n\n"
         "### Codex\n\n"
         "```bash\n"
         f"codex plugin marketplace add {REPOSITORY_SLUG} --ref master\n"
@@ -1018,15 +1012,12 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "If Claude Code is already running, use `/reload-plugins` after installation.\n\n"
         "### Try it\n\n"
         "```text\n"
-        "Use code-review to review my uncommitted changes and identify missing regression tests.\n"
+        "Use agent-plugins:code-review on my uncommitted changes. Which defects need a regression test?\n"
 
         "```\n\n"
         + starting_section
-        + ("[Education workflows and worked projects](docs/education/usage.md) include a physics workbook, "
-           "admission practice and a resumable tutoring example.\n\n"
-           if (repo_root / "docs/education/usage.md").is_file() else "")
-        + ("[Education workflows and worked projects](docs/education/usage.md) include a physics workbook, "
-           "admission practice and a resumable tutoring example.\n\n"
+        + ("For a physics workbook, admissions practice, or a tutoring session you can resume, "
+           "see the [worked education examples](docs/education/usage.md).\n\n"
            if (repo_root / "docs/education/usage.md").is_file() else "")
         + (
             "The GitHub Pages family has new canonical names. See the "
@@ -1034,28 +1025,23 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
             if (repo_root / "docs" / "github-pages-family-migration.md").is_file()
             else ""
         )
-        + "Review skills such as `code-review`, `plan-review`, and `review-spec` "
-        "return findings. `fix-pr` handles existing GitHub review comments and "
-        "applies valid fixes. Choose the skill for the work you want the agent to do.\n\n"
         + boundary_section
         + "## Scope and verification\n\n"
-        "Give the agent the target and desired result. Review and audit requests return "
-        "findings; implementation requests authorize the relevant local changes. Existing "
-        "authorization carries across turns. Publication and other external actions follow "
-        "the user's delivery request and the host's permissions.\n\n"
-        "Package checks validate structure, links, helpers, and generated copies. "
-        "Activation fixtures describe intended routing; passing their structural checks "
-        "does not show that a model selected or executed a skill correctly. Independent "
-        "reviews and council scores are judgments about a specific revision, not measured "
-        "success rates or guarantees.\n\n"
+        "A review or audit returns findings. Ask for implementation when you want local edits. "
+        "Permissions you have already given carry across turns. Publishing requires your "
+        "authorisation and permission from the host.\n\n"
+        "Package checks cover file structure, links, bundled helpers, and generated copies. "
+        "The activation fixtures record which skill should handle a prompt. To check which "
+        "skill a model actually chose, inspect a session that ran it. Independent reviews "
+        "and council scores describe the revision assessed.\n\n"
         "## Skill catalog\n\n"
         "Each link opens the skill's full instructions, including when to use it "
         "and how it checks its work.\n\n"
         + skill_catalog
         + "\n\n"
         "## Updating\n\n"
-        "Refresh your marketplace, then update each installed plugin. The example updates review. "
-        "The marketplace commands below follow `master`.\n\n"
+        "Refresh the marketplace once per profile. The second command updates the review plugin. "
+        "Repeat it for each other plugin installed in that profile. These examples follow `master`.\n\n"
         "### Codex\n\n"
         "```bash\n"
         f"codex plugin marketplace upgrade {MARKETPLACE_NAME}\n"
@@ -1074,8 +1060,8 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         "shared resources in [`agent-plugins/shared/`](agent-plugins/shared/). "
         "The generator builds complete copies under "
         "[`codex/skills/`](codex/skills/) and [`claude/skills/`](claude/skills/).\n\n"
-        "Both marketplace catalogs install the thematic roots under [plugins/](plugins/). "
-        "Each root contains both client manifests and its own resources.\n\n"
+        "Both clients install packages from [plugins/](plugins/). Each package includes "
+        "a manifest for each client and the resources its skills need.\n\n"
         "## Getting help\n\n"
         f"- [Report a bug or request a skill](https://github.com/{REPOSITORY_SLUG}/issues/new/choose).\n"
         "- Use the [security policy](SECURITY.md) to report a vulnerability privately.\n"
