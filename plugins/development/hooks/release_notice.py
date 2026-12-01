@@ -1,15 +1,11 @@
 """SessionStart hook for the Valentin Agent Plugins marketplace (stdlib only)."""
 
-import http.client
 import json
 import os
 import re
 import sqlite3
-import subprocess
 import sys
-import threading
 import time
-import urllib.request
 from contextlib import closing
 from pathlib import Path
 
@@ -21,7 +17,11 @@ VERSION = rf"{CORE}\.{CORE}\.{CORE}"
 
 
 def fetch_release():
-    # DNS resolution can outlast a socket timeout. Bound the whole startup check.
+    import threading
+    import urllib.request
+    from http.client import HTTPException
+
+    # DNS resolution can outlast a socket timeout. Bound the entire request.
     result = []
 
     def request():
@@ -36,7 +36,7 @@ def fetch_release():
                 tag = re.fullmatch(f"v({VERSION})", release["tag_name"])
                 if tag:
                     result.append(tag[1])
-        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RecursionError):
+        except (OSError, HTTPException, ValueError, KeyError, TypeError, RecursionError):
             pass
 
     worker = threading.Thread(target=request, daemon=True)
@@ -45,28 +45,34 @@ def fetch_release():
     return result[0] if result else None
 
 
+def needs_notice(installed, latest, shown):
+    if not latest or latest == shown or not re.fullmatch(VERSION, latest):
+        return False
+    return tuple(map(int, latest.split("."))) > tuple(map(int, installed.split(".")))
+
+
 def check(profile, installed, fetch=fetch_release):
     cache = profile / "cache" / "valentin-agent-plugins"
     cache.mkdir(mode=0o700, parents=True, exist_ok=True)
     with closing(sqlite3.connect(cache / "release-notice.sqlite3", timeout=2.5)) as db, db:
-        # A profile can start all seven plugins together. The transaction elects
-        # one requester and one notifier, even across simultaneous sessions.
-        db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS release_state "
                    "(id INTEGER PRIMARY KEY, next_check INTEGER, latest TEXT, shown TEXT)")
+        select_state = "SELECT next_check, latest, shown FROM release_state WHERE id = 1"
+        state = db.execute(select_state).fetchone()
+        if state and time.time() < state[0] and not needs_notice(installed, state[1], state[2]):
+            return None
+
+        # Re-read under the write lock: another owner may have fetched or notified.
+        db.execute("BEGIN IMMEDIATE")
         db.execute("INSERT OR IGNORE INTO release_state VALUES (1, 0, NULL, NULL)")
-        next_check, latest, shown = db.execute(
-            "SELECT next_check, latest, shown FROM release_state WHERE id = 1"
-        ).fetchone()
+        next_check, latest, shown = db.execute(select_state).fetchone()
         now = int(time.time())
         if now >= next_check:
             latest = fetch()
             interval = 6 * 3600 if latest else 15 * 60
             db.execute("UPDATE release_state SET next_check = ?, latest = ? WHERE id = 1",
                        (now + interval, latest))
-        if not latest or not re.fullmatch(VERSION, latest) or latest == shown:
-            return None
-        if tuple(map(int, latest.split("."))) <= tuple(map(int, installed.split("."))):
+        if not needs_notice(installed, latest, shown):
             return None
         db.execute("UPDATE release_state SET shown = ? WHERE id = 1", (latest,))
         return latest
@@ -74,6 +80,8 @@ def check(profile, installed, fetch=fetch_release):
 
 def desktop_notice(message):
     """Orca's native chat can hide successful hook output. Use the local desktop."""
+    import subprocess
+
     if os.environ.get("SSH_CONNECTION") or os.environ.get("WSL_DISTRO_NAME"):
         return False
     title = "Valentin Agent Plugins"
@@ -132,7 +140,7 @@ def main(client):
             if os.environ.get("ORCA_STRUCTURED_SESSION") == "1" and not desktop_notice(message):
                 output["hookSpecificOutput"] = {
                     "hookEventName": "SessionStart",
-                    "additionalContext": "Include this package update notice once in your first reply: " + message,
+                    "additionalContext": "Include this package update notice once in your next reply: " + message,
                 }
             print(json.dumps(output))
 

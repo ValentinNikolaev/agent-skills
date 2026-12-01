@@ -3,10 +3,12 @@ import io
 import json
 import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -45,14 +47,28 @@ class ReleaseNoticeTests(unittest.TestCase):
                 self.assertEqual(notice.check(self.profile, "41.0.0", fetch), expected)
         self.assertEqual(fetch.call_count, 3)
 
+    def test_fresh_cache_is_readable_while_another_process_holds_the_write_lock(self):
+        fetch = Mock(return_value="42.10.0")
+        self.assertIsNone(notice.check(self.profile, "42.10.0", fetch))
+        database = self.profile / "cache/valentin-agent-plugins/release-notice.sqlite3"
+        with contextlib.closing(sqlite3.connect(database)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            for installed in ("42.10.0", "43.0.0"):
+                self.assertIsNone(notice.check(self.profile, installed, fetch))
+        self.assertEqual(notice.check(self.profile, "41.0.0", fetch), "42.10.0")
+        with contextlib.closing(sqlite3.connect(database)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            self.assertIsNone(notice.check(self.profile, "41.0.0", fetch))
+        fetch.assert_called_once_with()
+
     def test_github_response_must_be_a_stable_tag(self):
         base = dict(tag_name="v42.0.0", draft=False, prerelease=False)
         for change, expected in [({}, "42.0.0"), ({"draft": True}, None), ({"prerelease": True}, None),
                                  ({"tag_name": "v42.0.0-rc.1"}, None), ({"tag_name": "v42.0.0\ntext"}, None)]:
             response = io.BytesIO(json.dumps({**base, **change}).encode())
-            with patch.object(notice.urllib.request, "urlopen", return_value=response):
+            with patch.object(urllib.request, "urlopen", return_value=response):
                 self.assertEqual(notice.fetch_release(), expected)
-        with patch.object(notice.urllib.request, "urlopen", side_effect=TimeoutError):
+        with patch.object(urllib.request, "urlopen", side_effect=TimeoutError):
             self.assertIsNone(notice.fetch_release())
 
     def test_generated_owners_resolve_the_installed_version_and_deliver_to_each_client(self):
@@ -65,6 +81,10 @@ class ReleaseNoticeTests(unittest.TestCase):
                 group, = json.loads(hook_file.read_text())["hooks"]["SessionStart"]
                 self.assertEqual(group["matcher"], "^startup$")
                 self.assertIn("release_notice.py", str(group["hooks"]))
+                if client == "codex":
+                    handler, = group["hooks"]
+                    self.assertIs(handler.get("async"), True, "Release checks must not block the first turn")
+                    self.assertGreaterEqual(handler["timeout"], 60, "Allow for concurrent plugin verification and startup")
                 script = root / "hooks/release_notice.py"
                 self.assertEqual(script.read_text(), (ROOT / "agent-plugins/hooks/release_notice.py").read_text())
                 output = io.StringIO()
@@ -82,7 +102,7 @@ class ReleaseNoticeTests(unittest.TestCase):
 
     def test_opt_out_does_not_open_network_or_profile(self):
         with patch.dict(os.environ, {"VALENTIN_SKILLS_UPDATE_CHECK": "0"}), \
-                patch.object(sqlite3, "connect") as database, patch.object(notice.urllib.request, "urlopen") as network:
+                patch.object(sqlite3, "connect") as database, patch.object(urllib.request, "urlopen") as network:
             notice.main("codex")
         database.assert_not_called()
         network.assert_not_called()
@@ -91,7 +111,7 @@ class ReleaseNoticeTests(unittest.TestCase):
         with patch.dict(os.environ, {"SSH_CONNECTION": "remote"}, clear=True):
             self.assertFalse(notice.desktop_notice("message"))
         with patch.object(sys, "platform", "linux"), patch.dict(os.environ, {"DISPLAY": ":1"}, clear=True), \
-                patch.object(notice.subprocess, "run") as run:
+                patch.object(subprocess, "run") as run:
             run.return_value.returncode = 0
             self.assertTrue(notice.desktop_notice("message"))
             self.assertEqual(run.call_args.args[0], ["notify-send", "--app-name=Orca", "Valentin Agent Plugins", "message"])

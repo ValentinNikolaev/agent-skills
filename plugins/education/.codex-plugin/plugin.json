@@ -2,6 +2,6 @@
   "name": "education",
   "description": "Education",
   "skills": "./skills/",
-  "version": "42.0.0+codex.20261201194116",
+  "version": "42.1.0+codex.20261201204552",
   "hooks": "./hooks/codex.json"
 }
