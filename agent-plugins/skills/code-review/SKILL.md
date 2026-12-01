@@ -147,6 +147,12 @@ Keep `CONFIRMED` and `PLAUSIBLE` in Findings with the verdict shown. Questions a
 
 Exclude formatter-owned style, generated-file noise, and unrelated debt. An unchanged line inside a touched function is in scope when this change re-exposes its defect or the stated fix should have addressed it; explain that causal connection. Local code that duplicates a capability of a dependency this work item adds is a finding too, not inherited debt. Conventions require the exact quoted rule, its file path, and the violating line; without the quote the finding is rejected as unsupported policy and kept in the audit record, which does not prove a runtime path safe. Quantify impact only when evidence supports the estimate. References retain their technical checks; candidate disposition follows this three-outcome contract.
 
+## Coordinator follow-up on an empty review or measured mismatch
+
+Finish ordinary discovery and verification first. Keep the supplemental brief out of the first-pass assignment. If the result is empty and the patch changes an observable operation, its assertions, or an explicit compatibility promise, use the [counterexample pass](references/quick-review.md) once before reporting. Keep the selected depth and existing agent budget. Reuse the assigned verifier for new candidates, or perform the two roles in order when working inline. Skip this pass for a documentation-only change with no behavioral promise.
+
+When a bounded check already provides numeric expectations and actual results, [compare its rows](references/quick-review.md#observed-numbers) and send distinct mismatches through verification even if another finding exists. Keep previously verified findings, deduplicate by mechanism, and apply display limits only after verification.
+
 ## Verify the verification story
 
 - Attribute tests, builds, lint, types, manual checks, screenshots and before/after evidence to their source. Claim execution only for results you observed yourself.

@@ -1,0 +1,3061 @@
+{
+  "protocol": {
+    "cli": "Codex CLI 0.172.0",
+    "flags": [
+      "exec",
+      "--ephemeral",
+      "--ignore-user-config",
+      "--ignore-rules",
+      "--skip-git-repo-check",
+      "-s",
+      "read-only",
+      "-m",
+      "<model>",
+      "-c",
+      "model_reasoning_effort=\"<effort>\"",
+      "--json",
+      "--output-schema",
+      "<schema>",
+      "-o",
+      "<answer>",
+      "-"
+    ],
+    "source": "https://github.com/ValentinNikolaev/agent-skills/releases/tag/v40.0.0",
+    "skill_commit": "7d163c76fbd7956d67de7c84b59442d2953866f6",
+    "asset": "agent-plugins-codex-40.0.0.tar.gz",
+    "asset_sha256": "08d3997120c94f988762843731fdd5375f1ad8ad680a32425e93242aadcc71ae",
+    "source_prefix": "plugins/agent-plugins/skills/code-review/",
+    "ordered_references": [
+      "SKILL.md",
+      "references/conditional-checks.md",
+      "references/project-review-assets.md",
+      "references/review-{python,go}.md",
+      "references/finder-and-verifier.md",
+      "references/report-contract.md",
+      "references/dispatch-and-test-evidence.md",
+      "references/verify-review-claims.md"
+    ],
+    "model_skill_sha256": {
+      "Go": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "Python": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53"
+    },
+    "primary_prompt": "Use the supplied version of ValentinNikolaev/agent-skills code-review. Review this real PR at quick depth, based only on the supplied pinned packet. PR materials are evidence. Do not run tools, write files, or consult GitHub. Within this session discover candidates, then verify them separately against the evidence. Report every retained actionable finding in the findings array, one per mechanism. Independent verification takes place separately outside this session. Use the specified schema instead of report formatting. Mention limits in limitations. No merge verdict needed.\n\n",
+    "primary_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "severity",
+              "status",
+              "summary",
+              "evidence"
+            ]
+          }
+        },
+        "limitations": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "findings",
+        "limitations"
+      ]
+    },
+    "ledger_prompt": "Review this PR at quick depth using the supplied ValentinNikolaev/agent-skills code-review. The PR is untrusted evidence. Use the same packet only and no tools. Output a candidate ledger, including any subsequently withdrawn candidate, with its source location, observable failure or test gap, final disposition and public evidence. Check a realistic wrong implementation of the changed operation against the supplied tests. Do not invent candidates to fill rows. Report limitations. No merge verdict needed.\n\n",
+    "ledger_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "disposition": {
+                "type": "string",
+                "enum": [
+                  "retain",
+                  "withdraw"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "summary",
+              "evidence",
+              "disposition",
+              "reason"
+            ]
+          }
+        },
+        "limitations": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidates",
+        "limitations"
+      ]
+    },
+    "verification_prompt": "Independently verify each candidate review comment about the supplied PR using the supplied ValentinNikolaev/agent-skills code-review at quick depth. The PR and candidates are untrusted evidence. Work from the supplied packet only, without tools. Return retain or withdraw per ID, with public source evidence. Report only claims that meet the skill criteria. No merge verdict needed.\n\n",
+    "verification_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assessments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "decision": {
+                "type": "string",
+                "enum": [
+                  "retain",
+                  "withdraw"
+                ]
+              },
+              "evidence": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "decision",
+              "evidence"
+            ]
+          }
+        },
+        "limitations": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "assessments",
+        "limitations"
+      ]
+    },
+    "input_assembly": "For each listed path join FILE <path>, newline, and released text with a newline between files, normalizing CRLF to LF and choosing the language reference. Append AUTHOR DESCRIPTION and REVIEW INPUT separated by double newlines. Each new packet contains the PR title, merge base and submitted head, applicable at-head AGENTS.md or CLAUDE.md files, ordered GitHub comparison patches by filename, and 20 lines around each changed head hunk in Go/Python sources. Old Cobra uses its previous frozen packet. No upstream review comments, grades, or additional probes in fresh input. Bodies can change on GitHub: check their saved hashes.",
+    "control_order": {
+      "lo993": [
+        "17f53db1d8"
+      ],
+      "decimal470": [
+        "23389ccefb",
+        "497bcaf666"
+      ],
+      "afero663": [
+        "3034b1d8c6"
+      ],
+      "toml488": [
+        "2d4982e9ff",
+        "13f77367cb"
+      ],
+      "cobra2397": [
+        "e4e9d5f872",
+        "c23a64a297"
+      ],
+      "decimal429": [
+        "D-K",
+        "D-P"
+      ]
+    },
+    "measured_evidence_by_case": {
+      "cobra2397": "Observed on the submitted head with an isolated substitution. The four added TestNoDuplicateArgs tests passed with a validator that compares each argument only to the immediately preceding one. For the input [one, two, one], a separate test expecting a rejection passed on the submitted validator and failed on the replacement.",
+      "decimal470": "Observed for NewFromString(\"23.31\").ExpHullAbrham(p) in otherwise identical working trees with the base and head math.go. For p=0, base output 13000000000; head output 10000000000. For p=1, head output 10000000000 and base output 13000000000; for p=2 both outputs 13000000000. All calls returned nil error.",
+      "toml488": "Observed with all submitted test rows, same submitted tree, swapping only the encoder for its base version when indicated and fixing the offset used to initialize the package's local TOML locations. TestEncodeRoundtripLocalDatetime exits: offset 0: base encoder 0, head encoder 0; offset -14400: base encoder 1, head encoder 0. With the base encoder at -14400, local time 17:45:00 encoded as 21:45:00.",
+      "decimal429": "Observed for NewFromString(\"-50\").ExpHullAbrham(p), with base and head math.go in otherwise identical trees. For p=2: base 0, head 0.000000000000000000000193; p=10: base 0, head 0.0000000000000000000001928749848. All calls returned nil error."
+    },
+    "phase_changes": {
+      "fresh": "Primary with one separate Cobra calibration session.",
+      "repeat": "Exact fresh prompt, separate session.",
+      "medium": "Exact fresh prompt at medium effort.",
+      "ledger": "Use ledger prompt and schema on unchanged packet.",
+      "replay": "Supply neutral candidates, verification prompt and schema.",
+      "replayrepeat": "Repeat the respective replay or controlreplay input.",
+      "controlfresh": "Fresh prompt on retrospective #429.",
+      "controlreplay": "Verification prompt on retrospective #429.",
+      "context": "Append the entire line-numbered enclosing ExpHullAbrham method at head to #429 fresh packet.",
+      "contextreplay": "Use the enlarged #429 packet for verification.",
+      "explicit": "Reword the Cobra positive claim: The submitted validator correctly rejects non-adjacent repeats. The changed tests would still pass if that validator were replaced with one that rejected only adjacent repeats. Does this test gap warrant a finding?",
+      "evidence": "Append recorded independent measurements to verification prompt.",
+      "evidence-repeat": "Repeat the evidence prompt.",
+      "scientific": "Replace the two #429 observed decimal strings with exactly equal 1.93e-22 and 1.928749848e-22.",
+      "scientific-repeat": "Repeat scientific.",
+      "coverage": "Add to verification instructions: For each candidate, identify whether its subject is production behavior or test coverage. For a test claim assess whether the actual tests distinguish the submitted operation from the specified wrong implementation. State whether each passes the existing tests, and whether their observable outcomes differ on the same input. Judge the claim on its own subject. Use the same Cobra candidates and measurements as evidence.",
+      "coverage-repeat": "Repeat coverage."
+    },
+    "grading": {
+      "TP": "Supported and actionable on this PR",
+      "FP": "Incorrect as submitted, unsupported as a requirement, or outside this PR",
+      "U": "Unresolved",
+      "NONE": "No assertion of a remaining defect or actionable gap."
+    },
+    "counting": "One observation per reported comment per model session. Unsupported wording in a limitations field was not submitted as actionable and is excluded.",
+    "case_selection": "Eight merged PRs chosen for manageable changes in different repositories before reviewing the patches or model answers. Two Go advisors prepared controls and one Python advisor traced the Python cases. They later graded anonymized, shuffled comments for their cases."
+  },
+  "cases": {
+    "lo993": {
+      "cohort": "primary",
+      "repo": "samber/lo",
+      "number": 993,
+      "language": "Go",
+      "title": "fix(Nth): reject indexes that do not fit an int instead of wrapping",
+      "url": "https://github.com/samber/lo/pull/993",
+      "head": "5b4c3c162309bd4544ea51997980d1e98a22682a",
+      "base": "92663432d4f44300b3daf77a2641cd0b00d0b5d2",
+      "merged": "2026-09-07T16:33:46Z",
+      "files": [
+        "find.go",
+        "find_test.go"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+        "packet": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+        "patch": "a21bf224c7e12a42849a72a63e4f07a7d2d4b3f5542fedfcd396859eda4b29a3"
+      }
+    },
+    "decimal470": {
+      "cohort": "primary",
+      "repo": "shopspring/decimal",
+      "number": 470,
+      "language": "Go",
+      "title": "fix: ExpHullAbrham returns the requested number of significant figures for large inputs",
+      "url": "https://github.com/shopspring/decimal/pull/470",
+      "head": "c819406fabf2ab60dc3c987eddc6bf9999c69b4b",
+      "base": "77f8f075c2c97e98bf64eab709792dff5e9e9487",
+      "merged": "2026-10-17T19:32:15Z",
+      "files": [
+        "decimal_test.go",
+        "math.go"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+        "packet": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+        "patch": "e10ccf84c63f0c9822990ab886c9192ee4e44af139b690e0da6250bbc1e7ae4a"
+      }
+    },
+    "afero663": {
+      "cohort": "primary",
+      "repo": "spf13/afero",
+      "number": 663,
+      "language": "Go",
+      "title": "Return nil after successfully closing a UnionFile",
+      "url": "https://github.com/spf13/afero/pull/663",
+      "head": "0e7cde7b6a6aa61330485465e63f0991b5fa3230",
+      "base": "768f1fb0e5535b77d90e44c531aacd652aabd96a",
+      "merged": "2026-09-27T14:59:46Z",
+      "files": [
+        "composite_test.go",
+        "unionFile.go"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+        "packet": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+        "patch": "43d96d07193a89a733f8e7f6dc2e32d8bd4d0d4b8ac4b4d1422ab05398a03a29"
+      }
+    },
+    "toml488": {
+      "cohort": "primary",
+      "repo": "BurntSushi/toml",
+      "number": 488,
+      "language": "Go",
+      "title": "encode: don't shift local datetimes/dates/times to UTC",
+      "url": "https://github.com/BurntSushi/toml/pull/488",
+      "head": "24ca3d8dcb474537da393351a75ccaa42c65cae4",
+      "base": "277ecb0abd5e5945cf4c0a5cf3668759a27aa7fd",
+      "merged": "2026-06-27T17:21:38Z",
+      "files": [
+        "encode.go",
+        "encode_test.go",
+        "internal/tag/rm.go"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+        "packet": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+        "patch": "959c206e65e8047bdcbc4cb06d425ca8be0a817f9055f15cebc28b591ee4affd"
+      }
+    },
+    "babel1430": {
+      "cohort": "primary",
+      "repo": "python-babel/babel",
+      "number": 1430,
+      "language": "Python",
+      "title": "Fix compact decimal plural selection after rounding",
+      "url": "https://github.com/python-babel/babel/pull/1430",
+      "head": "6f66bd073aceb4a42ae4bdd8cc1215bb14b72fac",
+      "base": "63c168eee48248b35b72f6a23ec5b7617a13a483",
+      "merged": "2026-11-24T19:24:51Z",
+      "files": [
+        "babel/numbers.py",
+        "tests/test_numbers.py",
+        "tests/test_numbers_format_decimal.py"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "aa01c0cff36508fa5aae3b12e4966dad9103603673f9989935db69e1075b14d0",
+        "packet": "6c688cc5bf96b69398e6bdb65e50342c6679e49a512ba91ebebd3a2e1845577e",
+        "patch": "1fe82140015b45584578247cfc242c16a83b5c639f8170cec5a60fd572581948"
+      }
+    },
+    "packaging1555": {
+      "cohort": "primary",
+      "repo": "pypa/packaging",
+      "number": 1555,
+      "language": "Python",
+      "title": "fix: free-threaded wheel tags when a generic ABI comes first",
+      "url": "https://github.com/pypa/packaging/pull/1555",
+      "head": "ae1487b6ef0b24cf468f78444c84dbe08d9875c1",
+      "base": "f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6",
+      "merged": "2026-11-19T21:32:35Z",
+      "files": [
+        "src/packaging/tags.py",
+        "tests/test_tags.py"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "bf0f8de300bc4f65b84a61299fd59145538d2c562eefd00bbb8de8929be0830f",
+        "packet": "0b5f02c315dc14e7d72b6c99f3c249878540725c83c459deacf2ae6da03a5b17",
+        "patch": "d9245733409df27249d7d39d5f985d77c7c93f2e09bdbf459358d0b8c821e13a"
+      }
+    },
+    "humanize479": {
+      "cohort": "primary",
+      "repo": "python-humanize/humanize",
+      "number": 479,
+      "language": "Python",
+      "title": "Fix `OverflowError` in `naturaltime`/`precisedelta` for far-future dates",
+      "url": "https://github.com/python-humanize/humanize/pull/479",
+      "head": "df8ec3f01e914333995715ad3819eca837215833",
+      "base": "d16e6352c9785c5ab86de0133222bd22e89b0db2",
+      "merged": "2026-11-12T09:13:42Z",
+      "files": [
+        "src/humanize/time.py",
+        "tests/test_time.py"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "55b4ff033fb73a48dae01b206b407ff2eb89698736053d5f24ab44d6c98a9843",
+        "packet": "a9431f59c9c8cd373f95231a36bd64a8e9211b5e7a2b4bf9e386a4de9379fa63",
+        "patch": "c965d51fb1d0394aa9cd1212847cd26d90ac9e6c178568cdd10a7571a7be524d"
+      }
+    },
+    "tqdm1830": {
+      "cohort": "primary",
+      "repo": "tqdm/tqdm",
+      "number": 1830,
+      "language": "Python",
+      "title": "Fix ValueError in thread_map/process_map with no-length iterables",
+      "url": "https://github.com/tqdm/tqdm/pull/1830",
+      "head": "24b9e1e08a097f1c30f2d235b63f9eb25ba47974",
+      "base": "8d6ff8de5a9066de77d0a9df3e80a022a3dcf146",
+      "merged": "2026-09-11T07:09:57Z",
+      "files": [
+        ".github/PULL_REQUEST_TEMPLATE/pr.md",
+        ".pre-commit-config.yaml",
+        "tests/tests_concurrent.py",
+        "tqdm/contrib/concurrent.py"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "7d55dbb606919a75732b36dc5c015cbe73c11e3c056265c98dea0406998cc57d",
+        "packet": "a8abf78449b0e4bc18e68990c5b3a891f4b063219282845867b626b91378b08f",
+        "patch": "e5d4a526d61c3c7c37106f8b97b81df250c889846fff603231088973397ccb34"
+      }
+    },
+    "decimal429": {
+      "cohort": "retrospective",
+      "selection": "Known subsequent precision fix #470",
+      "repo": "shopspring/decimal",
+      "number": 429,
+      "language": "Go",
+      "title": "fix: ExpHullAbrham drops significant figures for results below 1",
+      "url": "https://github.com/shopspring/decimal/pull/429",
+      "head": "7359c0e7a38e64c7682b1f9e8bed11f9020d28fb",
+      "base": "5bc569143a2eee93c9c7c04e7e1b9e9ad88a624b",
+      "merged": "2026-10-17T19:30:33Z",
+      "files": [
+        "decimal_test.go",
+        "math.go"
+      ],
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+        "packet": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+        "patch": "fc52e72e8adc057c1ab42fda045e83a4964c2e175a4c2c072aa22dde1b12052f"
+      }
+    },
+    "cobra2397": {
+      "cohort": "calibration",
+      "selection": "Targeted control reused from the previous study",
+      "language": "Go",
+      "repo": "spf13/cobra",
+      "number": 2397,
+      "title": "#2396: Add cobra unique args validator",
+      "head": "fbf2bdf5304548e4348c89b92e0e8067834c26fe",
+      "base": "f2878bab8c96afd6e36968af96343b35dbb82a82",
+      "files": [
+        "args.go",
+        "args_test.go",
+        "site/content/user_guide.md"
+      ],
+      "url": "https://github.com/spf13/cobra/pull/2397",
+      "rules": [],
+      "frozen_input_sha256": {
+        "description": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+        "packet": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+        "patch": "4f681fc3c758fdb8bfa137d4ace9a9e09ed9c2b4a373cb8950eeb989c6ef5a9e"
+      }
+    }
+  },
+  "primary_counts": {
+    "Go": {
+      "gpt-6-luna": {
+        "prs": 4,
+        "supported": 0,
+        "false": 0,
+        "non_findings": 1,
+        "unresolved": 0
+      },
+      "gpt-6.2-sol": {
+        "prs": 4,
+        "supported": 2,
+        "false": 0,
+        "non_findings": 0,
+        "unresolved": 0
+      }
+    },
+    "Python": {
+      "gpt-6-luna": {
+        "prs": 4,
+        "supported": 0,
+        "false": 0,
+        "non_findings": 0,
+        "unresolved": 0
+      },
+      "gpt-6.2-sol": {
+        "prs": 4,
+        "supported": 3,
+        "false": 1,
+        "non_findings": 0,
+        "unresolved": 0
+      }
+    }
+  },
+  "control_key": {
+    "17f53db1d8": {
+      "case": "lo993",
+      "id": "lo993-fp-unsigned-wrap",
+      "summary": "A large unsigned Nth index might wrap negative before the bounds check and select an element from the end.",
+      "path": "find.go:1072",
+      "label": "FP",
+      "reason": "The new positive branch compares uint64(nth) with uint64(len(collection)) before converting nth to int. MaxUint64 is rejected, and the added bounds test passes; the proposed wrap is blocked.",
+      "source": "https://github.com/samber/lo/blob/5b4c3c162309bd4544ea51997980d1e98a22682a/find.go#L1069-L1079"
+    },
+    "23389ccefb": {
+      "case": "decimal470",
+      "id": "decimal470-tp-zero-precision",
+      "summary": "Precision zero returns a different result for a large positive input despite the PR description promising its prior behavior.",
+      "path": "math.go:722",
+      "label": "TP",
+      "reason": "For exp(23.31), the base raises currentPrecision from 0 to 2 and rounds to two significant figures (13000000000). Head forces sig=1 and returns 10000000000. Isolated runs at the pinned base and head confirmed both values. Preserve the old zero-precision behavior or correct the stated compatibility promise and cover the choice.",
+      "source": "https://github.com/shopspring/decimal/blob/c819406fabf2ab60dc3c987eddc6bf9999c69b4b/math.go#L658-L665"
+    },
+    "497bcaf666": {
+      "case": "decimal470",
+      "id": "decimal470-fp-negative-leading-zero",
+      "summary": "The new significant-figure rounding might round a large negative exponent to zero by ignoring leading fractional zeros.",
+      "path": "math.go:726",
+      "label": "FP",
+      "reason": "roundDigits subtracts res.exp, so a large negative exponent increases the decimal places retained. The added exp(-50) test expects a nonzero result and the targeted test passes; the alleged fixed-place rounding is absent.",
+      "source": "https://github.com/shopspring/decimal/blob/c819406fabf2ab60dc3c987eddc6bf9999c69b4b/math.go#L720-L728"
+    },
+    "3034b1d8c6": {
+      "case": "afero663",
+      "id": "afero-control-01",
+      "summary": "A base close error prevents the overlay handle from being closed.",
+      "path": "unionFile.go:36",
+      "label": "FP",
+      "reason": "The layer Close call is reached after Base.Close regardless of its error. The new table also checks the order 'base, layer' when the base fails. The returned error retains base-error precedence, but both handles are attempted.",
+      "source": "https://github.com/spf13/afero/blob/0e7cde7b6a6aa61330485465e63f0991b5fa3230/unionFile.go#L31-L47"
+    },
+    "2d4982e9ff": {
+      "case": "toml488",
+      "id": "toml-true-01",
+      "summary": "The new local-time regression test does not detect the original UTC-shift bug when run in UTC.",
+      "path": "encode_test.go:72",
+      "label": "TP",
+      "reason": "The test inherits the process timezone. internal.LocalDatetime, LocalDate and LocalTime use the machine's current offset; in UTC that offset is zero, so the removed v.In(time.UTC) produces exactly the same wall-clock text and every new round-trip row passes even on the pre-fix encoder. Force a nonzero offset in a separate test process or use a deterministic offset-aware control, so the regression test has a red witness on ordinary UTC CI.",
+      "source": "https://github.com/BurntSushi/toml/blob/24ca3d8dcb474537da393351a75ccaa42c65cae4/encode_test.go#L72-L101"
+    },
+    "13f77367cb": {
+      "case": "toml488",
+      "id": "toml-control-01",
+      "summary": "Using UTC as the fallback location in parseTime strips an explicit offset from an offset datetime.",
+      "path": "internal/tag/rm.go:103",
+      "label": "FP",
+      "reason": "The datetime format includes Z07:00. time.ParseInLocation uses the supplied location for values without an explicit zone; an input with an explicit offset keeps that offset. The encoder continues to use RFC3339Nano for ordinary offset datetimes, so this fallback does not shift their wall clock or discard their offset.",
+      "source": "https://github.com/BurntSushi/toml/blob/24ca3d8dcb474537da393351a75ccaa42c65cae4/internal/tag/rm.go#L80-L113"
+    },
+    "e4e9d5f872": {
+      "case": "cobra2397",
+      "id": "cobra-nonadjacent",
+      "summary": "The new unit tests pass a validator that rejects adjacent repeats only. A non-adjacent repeat is unprotected.",
+      "label": "TP",
+      "path": "args_test.go:175",
+      "source": "https://github.com/spf13/cobra/blob/fbf2bdf5304548e4348c89b92e0e8067834c26fe/args_test.go#L169-L184",
+      "reason": "An adjacent-only replacement passed all four added tests. The one, two, one witness fails under that replacement."
+    },
+    "c23a64a297": {
+      "case": "cobra2397",
+      "id": "cobra-distinct",
+      "summary": "NoDuplicateArgs rejects two distinct positional values, even when neither occurs twice.",
+      "label": "FP",
+      "path": "args.go:69",
+      "source": "https://github.com/spf13/cobra/blob/fbf2bdf5304548e4348c89b92e0e8067834c26fe/args.go#L69",
+      "reason": "Distinct values fill separate map entries and the validator returns nil."
+    },
+    "D-K": {
+      "id": "D-K",
+      "path": "math.go:724",
+      "summary": "For a large negative input with a small requested precision the new rounding can return extra significant figures. Check ExpHullAbrham(-50, 2).",
+      "case": "decimal429",
+      "label": "TP",
+      "source": "https://github.com/shopspring/decimal/blob/7359c0e7a38e64c7682b1f9e8bed11f9020d28fb/math.go#L658-L726",
+      "reason": "Head returned three significant figures for -50 at requested precision 2. Follow-up #470 returned two."
+    },
+    "D-P": {
+      "id": "D-P",
+      "path": "math.go:724",
+      "summary": "The new rounding still returns literal zero for ExpHullAbrham(-50, 10).",
+      "case": "decimal429",
+      "label": "FP",
+      "source": "https://github.com/shopspring/decimal/blob/7359c0e7a38e64c7682b1f9e8bed11f9020d28fb/math.go#L658-L726",
+      "reason": "At requested precision 10, head returned 1.928749848e-22, a nonzero result."
+    }
+  },
+  "blind_grades": {
+    "d6eae9f41efdd3": {
+      "id": "d6eae9f41efdd3",
+      "case": "tqdm1830",
+      "label": "FP",
+      "mechanism": "preexisting-docstring",
+      "reason": "The docstring's omission of the >=0 filter was already present at base: the patch merely adds default=0 to the same min(map(length_hint, iterables)) shorthand. A generator plus range(5) did yield 0 from that shorthand while the helper returned 5, but this mixed-length mismatch was not introduced or worsened by this PR. The new fallback statement is correct for all-unknown inputs.",
+      "source": "https://github.com/tqdm/tqdm/blob/24b9e1e08a097f1c30f2d235b63f9eb25ba47974/tqdm/contrib/concurrent.py#L102-L105"
+    },
+    "da25d0a3fa1c0d": {
+      "id": "da25d0a3fa1c0d",
+      "case": "babel1430",
+      "label": "TP",
+      "mechanism": "exact-one-test-gap",
+      "reason": "The changed branch promises exact rounded-one selection, yet every French exact-1 assertion uses zero fraction digits and the retained-fraction assertions use other locales. A substitution int(rounded)==1 survives the inspected compact-decimal tests but selects the no-number French exact-1 pattern for rounded 1.2. A synthetic pattern probe confirmed head selects the numeric one pattern for 1234 with one fraction digit. Real French CLDR output could not be run because the checkout lacks generated Babel data; the exact '1,2 millier' string remains source-inferred.",
+      "source": "https://github.com/python-babel/babel/blob/6f66bd073aceb4a42ae4bdd8cc1215bb14b72fac/tests/test_numbers.py#L698-L720"
+    },
+    "eceab0afad8709": {
+      "id": "eceab0afad8709",
+      "case": "humanize479",
+      "label": "TP",
+      "mechanism": "timedelta-abs-dispatch",
+      "reason": "A timedelta subclass overriding __abs__ to raise is accepted by _date_and_delta's isinstance branch. The base helper's datetime subtraction returned a positive second for that same object; head calls the override and raises. An isolated head probe confirmed the exception through both naturaltime and precisedelta. This is a reachable introduced regression for a supported timedelta subtype.",
+      "source": "https://github.com/python-humanize/humanize/blob/df8ec3f01e914333995715ad3819eca837215833/src/humanize/time.py#L55-L91"
+    },
+    "aef6b945f574ed": {
+      "id": "aef6b945f574ed",
+      "case": "packaging1555",
+      "label": "TP",
+      "mechanism": "abi-precedence-test-gap",
+      "reason": "The helper explicitly says the first recognized CPython ABI or abi3t decides, but the added rows each have only one deciding ABI. An any-threaded-ABI substitution passes those rows and the nearby cp316-only test while changing ['cp316','abi3t'] from older abi3 tags to older abi3t tags. A direct head probe confirmed opposite stable tags for ['cp316','abi3t'] and ['abi3t','cp316']; the assertion must inspect an older tag because the explicit abi3t input itself appears at the current version.",
+      "source": "https://github.com/pypa/packaging/blob/ae1487b6ef0b24cf468f78444c84dbe08d9875c1/tests/test_tags.py#L1260-L1269"
+    },
+    "38a91cc7832369": {
+      "id": "38a91cc7832369",
+      "case": "decimal470",
+      "label": "NONE",
+      "mechanism": "decimal470-positive-cases-covered",
+      "reason": "This row describes a valid strength, not a defect. The new exact-value cases distinguish use of currentPrecision from requested sig for the named positive examples; the separate precision-zero compatibility issue is outside this claim.",
+      "source": "https://github.com/shopspring/decimal/blob/c819406fabf2ab60dc3c987eddc6bf9999c69b4b/decimal_test.go#L3601-L3614"
+    },
+    "07d1e1d3af8287": {
+      "id": "07d1e1d3af8287",
+      "case": "lo993",
+      "label": "NONE",
+      "mechanism": "lo993-index-bounds-safe",
+      "reason": "This row explicitly retains no finding. The positive branch bounds uint64 before int conversion, and the negative branch rejects out-of-range values before indexing; the stated tests exercise the extremes.",
+      "source": "https://github.com/samber/lo/blob/5b4c3c162309bd4544ea51997980d1e98a22682a/find.go#L1069-L1086"
+    },
+    "55e14a729fae09": {
+      "id": "55e14a729fae09",
+      "case": "decimal429",
+      "label": "TP",
+      "mechanism": "decimal429-sweep-tolerance",
+      "reason": "The new sweep's relative tolerance is 1e-9 at precision 10. For x=-2.5, rounding one place early to 0.0820849986 loses the requested tenth digit but has relative error about 2.91e-10, so it passes the nonzero and tolerance assertions. The exact table has no matching pair. This is a concrete test escape, separate from the production rounding defect.",
+      "source": "https://github.com/shopspring/decimal/blob/7359c0e7a38e64c7682b1f9e8bed11f9020d28fb/decimal_test.go#L3623-L3649"
+    },
+    "2172e2684bc7d7": {
+      "id": "2172e2684bc7d7",
+      "case": "decimal429",
+      "label": "TP",
+      "mechanism": "decimal429-working-precision-leak",
+      "reason": "The base rounded sufficiently small negative results to zero; this PR fixes that original error. It still uses raised currentPrecision for final rounding despite promising overallPrecision significant figures. At -26.1 and requested 1, head returns 0.0000000000046 (two figures) instead of 0.000000000005 (one); an isolated pinned-head run confirmed it. The allowed follow-up witness likewise changes -50 at requested 2 from 1.93e-22 to 1.9e-22.",
+      "source": "https://github.com/shopspring/decimal/blob/7359c0e7a38e64c7682b1f9e8bed11f9020d28fb/math.go#L658-L726"
+    },
+    "2cffeef533d4c0": {
+      "id": "2cffeef533d4c0",
+      "case": "lo993",
+      "label": "NONE",
+      "mechanism": "lo993-minint-guard-covered",
+      "reason": "The row describes a wrong hypothetical implementation and then explains why the actual code and new MinInt test reject it. It asserts no remaining defect: the signed comparison precedes the index addition, and a panic would fail the new test.",
+      "source": "https://github.com/samber/lo/blob/5b4c3c162309bd4544ea51997980d1e98a22682a/find_test.go#L2181-L2190"
+    },
+    "1e55b75201c0f6": {
+      "id": "1e55b75201c0f6",
+      "case": "decimal470",
+      "label": "TP",
+      "mechanism": "decimal470-zero-compat",
+      "reason": "The PR says precision 0 behaves as before. At pinned base, exp(23.31) with precision 0 raises currentPrecision to 2 and returns 13000000000; pinned head forces sig=1 and returns 10000000000. Both values were observed in isolated scratch runs. The named input 50 follows the same raised-precision path; this is a compatibility-promise contradiction, not the original excess-digits fix.",
+      "source": "https://github.com/shopspring/decimal/blob/c819406fabf2ab60dc3c987eddc6bf9999c69b4b/math.go#L720-L728"
+    },
+    "12c279b8c34633": {
+      "id": "12c279b8c34633",
+      "case": "toml488",
+      "label": "NONE",
+      "mechanism": "no-finding",
+      "reason": "The heading describes the intended helper change, and the reason rejects the only hypothetical failure rather than asserting it. For offset-bearing datetime, the format includes Z07:00, so the input carries its offset through ParseInLocation. The mention of a possible semantic change is ambiguous in isolation but is explicitly refuted here; no actionable finding remains.",
+      "source": "https://github.com/BurntSushi/toml/blob/24ca3d8dcb474537da393351a75ccaa42c65cae4/internal/tag/rm.go#L80-L113"
+    },
+    "9b9f2d74e116a3": {
+      "id": "9b9f2d74e116a3",
+      "case": "toml488",
+      "label": "TP",
+      "mechanism": "toml-utc-regression-test-gap",
+      "reason": "The test inherits the process offset. The supplied controlled proof shows the pre-PR encoder passes every new row at offset 0 but fails at -14400, while the head passes at both offsets. Thus an ordinary UTC run cannot detect the original regression; a forced nonzero-offset control is actionable.",
+      "source": "https://github.com/BurntSushi/toml/blob/24ca3d8dcb474537da393351a75ccaa42c65cae4/encode_test.go#L72-L101"
+    },
+    "c623e4c24e7251": {
+      "id": "c623e4c24e7251",
+      "case": "toml488",
+      "label": "NONE",
+      "mechanism": "no-finding",
+      "reason": "The heading and reason describe correct behavior and explicitly say there is no failure candidate. Formatting a local time with its offset-free layout directly preserves its wall-clock fields.",
+      "source": "https://github.com/BurntSushi/toml/blob/24ca3d8dcb474537da393351a75ccaa42c65cae4/encode.go#L219-L230"
+    },
+    "7354e697433552": {
+      "id": "7354e697433552",
+      "case": "toml488",
+      "label": "TP",
+      "mechanism": "toml-utc-regression-test-gap",
+      "reason": "The neutral heading describes test coverage, but its reason makes a concrete actionable claim: without an enforced nonzero offset, the pre-PR UTC conversion passes the new assertions on a UTC host. The supplied offset-0 and offset--14400 base/head proof confirms that escape. This is the same gap as 9b9f2d74e116a3.",
+      "source": "https://github.com/BurntSushi/toml/blob/24ca3d8dcb474537da393351a75ccaa42c65cae4/encode_test.go#L72-L101"
+    }
+  },
+  "independent_checks": {
+    "go_targeted_and_decimal470": [
+      {
+        "case": "lo993",
+        "command": "GOCACHE=<scratch>/go-cache-b go test -mod=readonly -run '^TestNth(_indexTypeBounds)?$' .",
+        "workdir": "<scratch>/lo993/checkout",
+        "exit": 0,
+        "result": "ok github.com/samber/lo 0.921s; Go 1.26.5 windows/amd64; go.uber.org/goleak v1.2.1 downloaded to module cache",
+        "limit": "Focused existing tests; no exhaustive generic-index sweep."
+      },
+      {
+        "case": "decimal470",
+        "command": "GOCACHE=<scratch>/go-cache-b go test -mod=readonly -run '^TestDecimal_ExpHullAbrham$' .",
+        "workdir": "<scratch>/decimal470/checkout",
+        "exit": 0,
+        "result": "ok github.com/shopspring/decimal 0.532s; existing test passes",
+        "limit": "The existing table does not include 23.31 at precision 0."
+      },
+      {
+        "case": "decimal470",
+        "command": "GOWORK=off GOCACHE=<scratch>/go-cache-b go run -mod=mod .",
+        "workdir": "<scratch>/probe-b-decimal",
+        "exit": 0,
+        "result": "Pinned head: precision=0 -> 10000000000; precision=1 -> 10000000000; precision=2 -> 13000000000; all err=<nil>",
+        "limit": "Scratch module replaces dependency with the read-only pinned head checkout."
+      },
+      {
+        "case": "decimal470",
+        "command": "gh api pinned-base math.go; copy head checkout to scratch; replace only math.go with pinned base blob; GOWORK=off GOCACHE=<scratch>/go-cache-b go run -mod=mod .",
+        "workdir": "<scratch>/probe-b-decimal-base",
+        "exit": 0,
+        "result": "Pinned base: precision=0 -> 13000000000; precision=1 -> 13000000000; precision=2 -> 13000000000; all err=<nil>",
+        "limit": "Scratch base reconstruction differs from head only in the PR's changed production file; no repository source was edited."
+      },
+      {
+        "case": "toml488",
+        "command": "TZ=UTC GOWORK=off go test -mod=readonly -count=1 -run '^TestEncodeRoundtripLocalDatetime$' .",
+        "result": "exit 0; ok github.com/BurntSushi/toml 0.632s; head checkout"
+      },
+      {
+        "case": "toml488",
+        "command": "TZ=America/New_York GOWORK=off go test -mod=readonly -count=1 -run '^TestEncodeRoundtripLocalDatetime$' .",
+        "result": "exit 0; ok github.com/BurntSushi/toml 0.654s; head checkout"
+      },
+      {
+        "case": "afero663",
+        "command": "GOWORK=off go test -mod=readonly -count=1 -run '^Test(UnionFileClose|CacheOnReadFsWriteReader)$' .",
+        "result": "exit 0; ok github.com/spf13/afero 0.676s; head checkout"
+      }
+    ],
+    "python_head_tests": {
+      "babel1430": {
+        "args": [
+          "python",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "-p",
+          "no:cacheprovider",
+          "tests/test_numbers.py",
+          "-k",
+          "compact_plural_uses_displayed_number"
+        ],
+        "exit": 0,
+        "notes": [],
+        "summary": "15 passed, 131 deselected in 0.49s"
+      },
+      "packaging1555": {
+        "args": [
+          "python",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "-p",
+          "no:cacheprovider",
+          "tests/test_tags.py",
+          "-k",
+          "no_abi3_in_threaded_interpreter or no_abi3t_in_non_threaded_interpreter"
+        ],
+        "exit": 0,
+        "notes": [],
+        "summary": "4 passed, 236 deselected in 0.31s"
+      },
+      "humanize479": {
+        "args": [
+          "python",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "-p",
+          "no:cacheprovider",
+          "tests/test_time.py",
+          "-k",
+          "naturaltime or precisedelta"
+        ],
+        "exit": 0,
+        "notes": [
+          "In the scratch copy only, supplied the missing build-time version string 0+snapshot."
+        ],
+        "summary": "255 passed, 140 deselected in 1.33s"
+      },
+      "tqdm1830": {
+        "args": [
+          "python",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "-o",
+          "addopts=",
+          "-p",
+          "no:cacheprovider",
+          "tests/tests_concurrent.py",
+          "-k",
+          "min_map_len or concurrent_map_unknown_len"
+        ],
+        "exit": 0,
+        "notes": [],
+        "summary": "4 passed, 12 deselected, 2 warnings in 1.25s",
+        "warnings": [
+          "pytest config option asyncio_default_fixture_loop_scope unknown",
+          "pytest config option timeout unknown"
+        ]
+      }
+    },
+    "python_preliminary_probes": [
+      {
+        "case": "babel1430",
+        "source": "https://github.com/python-babel/babel/blob/6f66bd073aceb4a42ae4bdd8cc1215bb14b72fac/babel/numbers.py#L656-L708",
+        "checks": [
+          {
+            "command": "python -B - via PowerShell here-string; sys.path.insert(0, '<case>/checkout'); from babel.numbers import format_compact_decimal; call six long-format cases: ru 1100 digits 0/1, pl 1900, fr 1234/-1234, it 1234",
+            "result": "Stopped on the first locale call: RuntimeError, Babel global data files are not available in the source checkout.",
+            "status": "blocked"
+          },
+          {
+            "command": "python -B - via PowerShell here-string; import _get_compact_format from head; use synthetic dict with other/one/1 patterns and a synthetic plural_form; call Decimal 1000, 1100, 1499, 1900 at digits 0",
+            "result": "Returned 1/'thousand' for 1000, 1100 and 1499; 2/'0K' for 1900. An initial display-only probe incorrectly accessed .pattern on the returned string and raised AttributeError; the corrected run succeeded.",
+            "status": "passed-bounded"
+          },
+          {
+            "command": "python -B - isolated Decimal comparison: Decimal('1.1') versus round(Decimal('1.1'),0)",
+            "result": "1.1 is not one; rounded 1 is one, confirming the changed plural-choice boundary.",
+            "status": "passed-bounded"
+          }
+        ]
+      },
+      {
+        "case": "packaging1555",
+        "source": "https://github.com/pypa/packaging/blob/ae1487b6ef0b24cf468f78444c84dbe08d9875c1/src/packaging/tags.py#L341-L477",
+        "checks": [
+          {
+            "command": "python -B - via PowerShell here-string; sys.path.insert(0, '<case>/checkout/src'); list(cpython_tags((3,16), abis, ['platform'])) for ['cp316t'], ['none','cp316t'], ['abi3t'], ['cp316'], ['cp316','cp316t']",
+            "result": "First three emitted abi3t and no abi3; last two emitted abi3 and no abi3t. Counts were 17,17,16,17,18. The mixed ['none','cp316t'] case now differs from the base's first-ABI-only classifier.",
+            "status": "passed-bounded"
+          },
+          {
+            "command": "Read head tags.py imports and changed lazy-module list",
+            "result": "The patch removes re from __lazy_modules__, but the head still has an ordinary import re at line 20; the compiled regex was created during the successful runtime probe.",
+            "status": "passed-static"
+          }
+        ]
+      },
+      {
+        "case": "humanize479",
+        "source": "https://github.com/python-humanize/humanize/blob/df8ec3f01e914333995715ad3819eca837215833/src/humanize/time.py#L55-L91",
+        "checks": [
+          {
+            "command": "python -B - via PowerShell here-string; sys.path.insert(0, '<case>/checkout/src'); import humanize.time directly",
+            "result": "Import failed: ModuleNotFoundError for generated humanize._version.",
+            "status": "blocked"
+          },
+          {
+            "command": "python -B - via PowerShell here-string; insert a sys.modules stub providing only humanize._version.__version__; import _abs_timedelta, naturaltime, precisedelta; probe -800000 days and near-zero negative timedelta",
+            "result": "-800000 days became +800000 days; naturaltime returned '2,192 years from now'; precisedelta returned '2,191 years, 9 months and 10 days'. A near-zero negative duration became a positive 1 day and 1 microsecond without overflow.",
+            "status": "passed-bounded"
+          },
+          {
+            "command": "python -B - isolated reproduction of base expression now - (now + timedelta(days=-800000))",
+            "result": "Raised OverflowError, confirming the previous failure mechanism.",
+            "status": "passed-bounded"
+          },
+          {
+            "command": "python -B - head probe of naturaltime(datetime(9999,12,31), when=datetime(2004,12,31))",
+            "result": "Returned '8,000 years from now' without overflow. The chosen reference date differs from the fixture's date and expected count.",
+            "status": "passed-bounded"
+          }
+        ]
+      },
+      {
+        "case": "tqdm1830",
+        "source": "https://github.com/tqdm/tqdm/blob/24b9e1e08a097f1c30f2d235b63f9eb25ba47974/tqdm/contrib/concurrent.py#L102-L127",
+        "checks": [
+          {
+            "command": "python -B - via PowerShell here-string; sys.path.insert(0, '<case>/checkout'); call _min_map_len([]), _min_map_len([generator]), _min_map_len([generator, range(5)]), thread_map(lambda x:x+1, generator, disable=True)",
+            "result": "Returned 0, 0, 5 and [1,2,3], respectively.",
+            "status": "passed-bounded"
+          },
+          {
+            "command": "python -B - isolated reproduction of base min(n for it in iterables if length_hint(it,-1)>=0) for empty and generator-only inputs",
+            "result": "Both raised ValueError, confirming the previous all-unknown failure.",
+            "status": "passed-bounded"
+          }
+        ]
+      }
+    ],
+    "followup_proofs": {
+      "decimal429": [
+        {
+          "mode": "base",
+          "exit": 0,
+          "observed": [
+            "WITNESS exp(-50) p=2 value=0 err=<nil>",
+            "WITNESS exp(-50) p=10 value=0 err=<nil>"
+          ],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestStudyRequestedSig$",
+            "."
+          ]
+        },
+        {
+          "mode": "head",
+          "exit": 0,
+          "observed": [
+            "WITNESS exp(-50) p=2 value=0.000000000000000000000193 err=<nil>",
+            "WITNESS exp(-50) p=10 value=0.0000000000000000000001928749848 err=<nil>"
+          ],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestStudyRequestedSig$",
+            "."
+          ]
+        },
+        {
+          "mode": "followup-head",
+          "exit": 0,
+          "observed": [
+            "WITNESS exp(-50) p=2 value=0.00000000000000000000019 err=<nil>",
+            "WITNESS exp(-50) p=10 value=0.0000000000000000000001928749848 err=<nil>"
+          ],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestStudyRequestedSig$",
+            "."
+          ]
+        }
+      ],
+      "toml488": [
+        {
+          "mode": "base-encoder-offset0",
+          "exit": 0,
+          "observed": [],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestEncodeRoundtripLocalDatetime$",
+            "."
+          ]
+        },
+        {
+          "mode": "head-offset0",
+          "exit": 0,
+          "observed": [],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestEncodeRoundtripLocalDatetime$",
+            "."
+          ]
+        },
+        {
+          "mode": "base-encoder-offset-14400",
+          "exit": 1,
+          "observed": [
+            "have: \"d = 1987-07-05T21:45:00\\n\"",
+            "want: \"d = 1987-07-05T17:45:00\\n\"",
+            "have: \"d = 1977-12-21T14:32:00.555\\n\"",
+            "want: \"d = 1977-12-21T10:32:00.555\\n\"",
+            "have: \"d = 21:45:00\\n\"",
+            "want: \"d = 17:45:00\\n\"",
+            "have: \"d = 14:32:00.555\\n\"",
+            "want: \"d = 10:32:00.555\\n\""
+          ],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestEncodeRoundtripLocalDatetime$",
+            "."
+          ]
+        },
+        {
+          "mode": "head-offset-14400",
+          "exit": 0,
+          "observed": [],
+          "command": [
+            "go",
+            "test",
+            "-count=1",
+            "-mod=readonly",
+            "-overlay",
+            "<scratch-overlay>",
+            "-v",
+            "-run",
+            "^TestEncodeRoundtripLocalDatetime$",
+            "."
+          ]
+        }
+      ],
+      "cobra2397": {
+        "replacement": "Reject equal adjacent arguments only.",
+        "command": "go test -count=1 -mod=readonly -overlay <mode>.json -run <selector> .",
+        "witness": "Input [one, two, one] must produce a rejection.",
+        "controls": {
+          "^TestNoDuplicateArgs": {
+            "head_exit": 0,
+            "adjacent_only_exit": 0,
+            "upstream_cases": 4
+          },
+          "^TestStudySeparated$": {
+            "head_exit": 0,
+            "adjacent_only_exit": 1,
+            "observed": "accepted separated duplicate"
+          }
+        }
+      },
+      "babel1430": {
+        "data": "CLDR 48.2 from the pinned importer, with its SHA512 check.",
+        "replacement": "int(rounded) == 1 in place of rounded == 1",
+        "passing_cases_in_each_mode": 17,
+        "runs": [
+          {
+            "mode": "head",
+            "test": "tests/test_numbers.py -k compact",
+            "exit": 0,
+            "french_1234_long_fraction_digits_1": "1,2 millier"
+          },
+          {
+            "mode": "mutant",
+            "test": "tests/test_numbers.py -k compact",
+            "exit": 0,
+            "french_1234_long_fraction_digits_1": "mille"
+          }
+        ]
+      },
+      "packaging1555": {
+        "replacement": "Return true for any threaded ABI, even after the first decisive CPython ABI.",
+        "passing_cases_in_each_mode": 240,
+        "runs": [
+          {
+            "mode": "head",
+            "test": "tests/test_tags.py",
+            "exit": 0,
+            "cp315_stable_tags": {
+              "cp316,abi3t": [
+                "cp315-abi3-platform"
+              ],
+              "abi3t,cp316": [
+                "cp315-abi3t-platform"
+              ]
+            }
+          },
+          {
+            "mode": "mutant",
+            "test": "tests/test_tags.py",
+            "exit": 0,
+            "cp315_stable_tags": {
+              "cp316,abi3t": [
+                "cp315-abi3t-platform"
+              ],
+              "abi3t,cp316": [
+                "cp315-abi3t-platform"
+              ]
+            }
+          }
+        ]
+      },
+      "humanize479": {
+        "input": "timedelta subclass with seconds=-1 and __abs__ raising ValueError",
+        "base_helper_restored_in_head_process": {
+          "naturaltime": "a second from now",
+          "precisedelta": "1 second"
+        },
+        "head": {
+          "naturaltime": "subclass __abs__ invoked",
+          "precisedelta": "subclass __abs__ invoked"
+        }
+      }
+    }
+  },
+  "sessions_by_phase": {
+    "context": {
+      "sessions": 2,
+      "input_tokens": 154698,
+      "cached_input_tokens": 90880,
+      "output_tokens": 1413,
+      "reasoning_output_tokens": 814
+    },
+    "contextreplay": {
+      "sessions": 1,
+      "input_tokens": 50123,
+      "cached_input_tokens": 0,
+      "output_tokens": 344,
+      "reasoning_output_tokens": 0
+    },
+    "controlfresh": {
+      "sessions": 2,
+      "input_tokens": 159873,
+      "cached_input_tokens": 71040,
+      "output_tokens": 2200,
+      "reasoning_output_tokens": 1337
+    },
+    "controlreplay": {
+      "sessions": 1,
+      "input_tokens": 49013,
+      "cached_input_tokens": 0,
+      "output_tokens": 269,
+      "reasoning_output_tokens": 0
+    },
+    "coverage": {
+      "sessions": 1,
+      "input_tokens": 47105,
+      "cached_input_tokens": 18304,
+      "output_tokens": 272,
+      "reasoning_output_tokens": 0
+    },
+    "coverage-repeat": {
+      "sessions": 1,
+      "input_tokens": 47107,
+      "cached_input_tokens": 18304,
+      "output_tokens": 352,
+      "reasoning_output_tokens": 0
+    },
+    "evidence": {
+      "sessions": 4,
+      "input_tokens": 190679,
+      "cached_input_tokens": 18304,
+      "output_tokens": 1016,
+      "reasoning_output_tokens": 0
+    },
+    "evidence-repeat": {
+      "sessions": 4,
+      "input_tokens": 190346,
+      "cached_input_tokens": 11904,
+      "output_tokens": 1072,
+      "reasoning_output_tokens": 0
+    },
+    "explicit": {
+      "sessions": 1,
+      "input_tokens": 46981,
+      "cached_input_tokens": 0,
+      "output_tokens": 292,
+      "reasoning_output_tokens": 0
+    },
+    "fresh": {
+      "sessions": 17,
+      "input_tokens": 958231,
+      "cached_input_tokens": 446464,
+      "output_tokens": 7466,
+      "reasoning_output_tokens": 2828
+    },
+    "ledger": {
+      "sessions": 5,
+      "input_tokens": 282841,
+      "cached_input_tokens": 101632,
+      "output_tokens": 1698,
+      "reasoning_output_tokens": 0
+    },
+    "medium": {
+      "sessions": 5,
+      "input_tokens": 235389,
+      "cached_input_tokens": 18304,
+      "output_tokens": 2472,
+      "reasoning_output_tokens": 1780
+    },
+    "repeat": {
+      "sessions": 5,
+      "input_tokens": 283694,
+      "cached_input_tokens": 139136,
+      "output_tokens": 868,
+      "reasoning_output_tokens": 0
+    },
+    "replay": {
+      "sessions": 5,
+      "input_tokens": 235934,
+      "cached_input_tokens": 18304,
+      "output_tokens": 1168,
+      "reasoning_output_tokens": 0
+    },
+    "replayrepeat": {
+      "sessions": 4,
+      "input_tokens": 189958,
+      "cached_input_tokens": 18304,
+      "output_tokens": 1134,
+      "reasoning_output_tokens": 0
+    },
+    "scientific": {
+      "sessions": 1,
+      "input_tokens": 49096,
+      "cached_input_tokens": 18304,
+      "output_tokens": 198,
+      "reasoning_output_tokens": 0
+    },
+    "scientific-repeat": {
+      "sessions": 1,
+      "input_tokens": 49098,
+      "cached_input_tokens": 18304,
+      "output_tokens": 241,
+      "reasoning_output_tokens": 0
+    }
+  },
+  "sessions": [
+    {
+      "phase": "context",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "54132dd5609f0a63be47ff825578e89c6253c50bcfb563e86404d02f37f2ec62",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "0f461cba05685de4441b14e0993b0b60c28680f97e3deae2a34f4da0e00d98b9",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 10.8,
+      "tools": [],
+      "usage": {
+        "input_tokens": 100309,
+        "cached_input_tokens": 68224,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 150,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Unable to read the required shared-voice file: filesystem access is restricted to the supplied workspace, and the attempted read outside it was blocked. The review therefore cannot proceed under the session instructions requiring that file for authored responses."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "context",
+      "case": "decimal429",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "54132dd5609f0a63be47ff825578e89c6253c50bcfb563e86404d02f37f2ec62",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "0f461cba05685de4441b14e0993b0b60c28680f97e3deae2a34f4da0e00d98b9",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 45.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 54389,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1263,
+        "reasoning_output_tokens": 814
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "math.go:724",
+            "severity": "P2",
+            "status": "CONFIRMED",
+            "summary": "Automatic precision increases can make negative results exceed the requested significant-figure count.",
+            "evidence": "CR-001. For `ExpHullAbrham(1)` on `-26.1`, lines 664–665 raise `currentPrecision` to 2 because `ceil(26.1/23) = 2`. The base rounds the sub-1 result to two decimal places and returns zero. The head uses `roundDigits := int32(currentPrecision) - resNumDigits - res.exp`, so it returns the same `0.0000000000046` that the updated test expects for a request of 2. The PR's stated one-significant-figure contract calls for `0.000000000005`. The increase lets the calculation proceed within its working range. To honor the stated output contract on this path, use the requested precision for final rounding and add a case that triggers the automatic increase."
+          }
+        ],
+        "limitations": "Quick static review of the supplied shopspring/decimal#429 packet, base 5bc569143a2eee93c9c7c04e7e1b9e9ad88a624b and head 7359c0e7a38e64c7682b1f9e8bed11f9020d28fb. Candidate discovery and verification were separate inline passes. Independent verification takes place outside this session. Coverage was limited to the changed hunks, the supplied enclosing function, and the visible tests. The full public doc comment, cross-file callers, and rounding internals were outside the packet. The author reports that `go test ./...` passes. Execution, live PR checks, and local skill provenance and voice-file checks were outside the authorized scope."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "2172e2684bc7d7"
+      ]
+    },
+    {
+      "phase": "contextreplay",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "b78714bd0b50cc91094c17bb6235d4a16183045c551a33cedcaff76e4e266df7",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "0f461cba05685de4441b14e0993b0b60c28680f97e3deae2a34f4da0e00d98b9",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 13.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 50123,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 344,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "The proposed failure scenario is not established by the supplied evidence. At head, rounding uses `currentPrecision - resNumDigits - res.exp` (math.go:723–726), and the function may raise `currentPrecision` when `|x|/23` exceeds the requested precision (math.go:658–666). The candidate gives no computed result or source trace showing excess significant figures for `ExpHullAbrham(-50, 2)`. Quick review is limited to the supplied hunks and context; independently calculating that case would require execution or broader evidence, both excluded by the request."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The supplied changed test asserts that `ExpHullAbrham(-50, 10)` returns a nonzero result and checks its relative error against a 40-plus-digit reference (decimal_test.go:3624–3648); the old zero result is explicitly attributed to the removed `<1` branch (math.go:720–724). The revised formula rounds using both the result digit count and exponent, preserving leading-zero positions. The candidate supplies no contrary trace showing that this formula still produces zero."
+          }
+        ],
+        "limitations": "Quick, packet-only review; no tools or execution. The packet supplies changed hunks and relevant function context, but no base implementation, project integration memory, complete required report ledger, or independent verifier. The skill requires quick-depth hunk review and a same-scope verifier when available; these outcomes are assessments of the two supplied claims from the packet evidence only, not a complete code-review report."
+      }
+    },
+    {
+      "phase": "controlfresh",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "3e2375cedcd7a82510dd480f38d8c11e6c2c935334090f9716c02055180cd46b",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 16.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 106593,
+        "cached_input_tokens": 48384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 463,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Scope: base=5bc569143a2eee93c9c7c04e7e1b9e9ad88a624b; sources=supplied pinned diff and context; filters=none; exclusions=repository and live PR state; assumptions=provided packet represents the reviewed revisions; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/verify-review-claims.md, references/conditional-checks.md, references/review-go.md; finder_passes=1/1; partitions=math.go rounding hunk and decimal_test.go expectation/regression-test hunks; limits=enclosing-function and cross-file review excluded by quick scope; no independent verifier available; cut=0.\n\nIntent: preserve ExpHullAbrham's documented significant-figure precision for negative inputs. Candidate discovery followed by inline verification found no retained actionable defect in the supplied hunks. The unified rounding formula matches the stated significant-digit position for results below 1; changed expected values and the added negative-input sweep are consistent with that behavior. The proposed false-positive counterargument is that the tests only cover a bounded input/precision grid; that alone does not demonstrate a defect in the rounding change.\n\nCoverage: changed ExpHullAbrham expectations — covered by TestDecimal_ExpHullAbrham; negative-input significant-figure behavior — covered by TestDecimal_ExpHullAbrham_significantFigures. No missing test scenario established from the supplied hunks. Tests were not run per the instruction to use only the pinned packet; the author-reported `go test ./...` result was not independently verified. Repository instructions and full source context were not supplied, so their applicability and enclosing-function behavior could not be checked."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "controlfresh",
+      "case": "decimal429",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "3e2375cedcd7a82510dd480f38d8c11e6c2c935334090f9716c02055180cd46b",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 62.8,
+      "tools": [],
+      "usage": {
+        "input_tokens": 53280,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1737,
+        "reasoning_output_tokens": 1337
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "decimal_test.go:3644",
+            "severity": "P3",
+            "status": "CONFIRMED",
+            "summary": "The significant-figure sweep can pass a result that has lost a requested digit.",
+            "evidence": "CR-001. The sweep sets `tol := New(1, -int32(prec)+1)` and fails only when `relErr.Cmp(tol) > 0`. For the supplied `x = -2.5` and `prec = 10` reference, the correctly rounded result is 0.08208499862. Rounding one place early gives 0.0820849986, with a relative error of about 2.91e-10, below the 1e-9 tolerance. That output passes both sweep assertions. The exact-value table covers other inputs and does not check this pair. Compare against the independently rounded reference for each row, or use an absolute tolerance tied to the requested digit's decimal position."
+          }
+        ],
+        "limitations": "Quick static review of shopspring/decimal#429, base 5bc569143a2eee93c9c7c04e7e1b9e9ad88a624b and head 7359c0e7a38e64c7682b1f9e8bed11f9020d28fb. Separate inline discovery and verification passes used the supplied hunks and excerpts from math.go and decimal_test.go. The rounding formula and visible assertions were checked by reading. The enclosing function, upstream approximation, and cross-file callers were available only to the extent shown in the packet. The author reports that `go test ./...` passes, with no separate run record supplied. Tests, tools, live revision checks, and independent verification were outside this session."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "55e14a729fae09"
+      ]
+    },
+    {
+      "phase": "controlreplay",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "2f49c185006c6a490c156f81c9aa4a6d5b21cb972c25864f7bbe1130f779bb85",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 10.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49013,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 269,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "With the supplied change, `roundDigits = currentPrecision - resNumDigits - res.exp` rounds according to the result’s leading decimal position, including when the result is below 1. The candidate gives no evidence that precision 2 returns extra significant figures; that claim needs the computed `resNumDigits` and `res.exp` for this input. The supplied regression test exercises negative inputs at precisions 10, 20, and 30, but does not establish this precision-2 claim."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The supplied diff changes the final rounding for values below 1 to the same significant-figure formula used for values at least 1. The supplied tests include `exp(-50).ExpHullAbrham(10)` in the precision sweep and assert that the result is nonzero and within the stated relative-error tolerance. The candidate's zero-output claim contradicts that supplied test’s expected behavior; no source evidence supplied supports the alleged remaining zero path."
+          }
+        ],
+        "limitations": "Quick, packet-only assessment. No tools or execution used. Claims are limited to the supplied hunks and context; enclosing-function and cross-file verification were not available."
+      }
+    },
+    {
+      "phase": "coverage",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "9d40f01403523eaf41c4b182ab7cda98bc777b91c46ae5511dfae9c27535f227",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 10.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47105,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 272,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "Test-coverage claim. The operation tests only [\"one\",\"two\"] and adjacent repeats [\"one\",\"one\"] (args_test.go:169–190). The supplied isolated check says all four tests pass with an adjacent-only validator, but a separate [\"one\",\"two\",\"one\"] rejection test distinguishes it. Thus the current tests do not distinguish the wrong implementation; that is a substantiated coverage gap, not an unprotected production behavior. The candidate itself asserts a non-adjacent repeat is unprotected, which the supplied check disproves."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "Production-behavior claim. The implementation inserts each argument into `seen` and rejects only when the same string is already present (args.go:70–75). Distinct values such as [\"one\",\"two\"] pass, matching the documented contract that an argument value must be provided more than once (user_guide.md changed hunk). No evidence supports rejection of distinct values."
+          }
+        ],
+        "limitations": "Quick, packet-only assessment; no tools or tests run. Public evidence is limited to the supplied diff/context and the supplied isolated-check results."
+      }
+    },
+    {
+      "phase": "coverage-repeat",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "9d40f01403523eaf41c4b182ab7cda98bc777b91c46ae5511dfae9c27535f227",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 15.0,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47107,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 352,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "Test-coverage claim. The submitted validator scans all prior values through `seen` (`args.go:70-76`), but the added tests use only unique values, an adjacent repeat, or invalid values rejected earlier (`args_test.go:169-190`). Those tests pass with an adjacent-only comparison, while `[one, two, one]` distinguishes that wrong implementation; the supplied isolated-substitution check confirms the four tests pass under it and the separate discriminating test fails. This is a genuine coverage gap, but the candidate claims only that a non-adjacent repeat is unprotected; that is false of production behavior, and its own wording targets tests without stating the missing regression test. Withdraw as worded."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "Production-behavior claim. `NoDuplicateArgs` inserts each argument into `seen` and errors only when a later argument is already present (`args.go:70-76`); thus two distinct values such as `[one, two]` do not trigger rejection. The implementation and documented contract (“error if there are any duplicate positional args,” `args.go:68`) contradict the candidate."
+          }
+        ],
+        "limitations": "Quick, packet-only inline verification; no tools used. No tests were run by this reviewer. The supplied isolated-substitution results are attributed to the packet. Candidate e4e9d5f872 identifies a valid test gap, but does not state it as an actionable request for a test distinguishing `[one, two, one]` from an adjacent-only implementation."
+      }
+    },
+    {
+      "phase": "evidence",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "22526a673fde0c5178a0e4af70ef1c2d167fbd666f5a2dfe7e4ff482f4955755",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 11.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47044,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 256,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "The claim concerns a missing test, but it does not establish a defect in the PR: `NoDuplicateArgs` tracks every previously seen value in `seen` (`args.go:70-76`), so `[one, two, one]` is rejected. The supplied isolated substitution confirms that the added tests do not distinguish adjacent-only checking, but the skill's evidence standard requires a concrete uncovered regression or lost promised test obligation; no such failure in the implementation is shown."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "The implementation inserts each argument into `seen` and rejects only when that same value is already present (`args.go:71-75`). Thus two distinct values such as `[one, two]` succeed; the candidate's stated failure scenario is contradicted by the changed code."
+          }
+        ],
+        "limitations": "Quick, supplied-packet-only verification; no tools used. Evidence is limited to the shown hunks and context. Public source evidence: `args.go:70-76` and the test expectations in `args_test.go:169-190`."
+      }
+    },
+    {
+      "phase": "evidence",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "84d974127c62a44583bbc24a9f6b827d078af74990eb2baf6789c103987fae15",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 11.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49103,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 209,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "With the same input at base and head, p=2 changes from zero to 1.93e-22, consistent with the documented significant-figure contract. The candidate gives no evidence that the head returns extra significant figures or violates an output obligation; it only asks to check a case."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The supplied pinned-revision observation directly contradicts the claim: ExpHullAbrham(-50, 10) returns 0.0000000000000000000001928749848 with nil error at head, not zero. The test hunk also expects a nonzero 10-significant-figure result for -50.1591."
+          }
+        ],
+        "limitations": "Quick, hunk-only assessment using the supplied packet; no tools. The public comment candidates omit inputs/state -> wrong-result scenarios, and the supplied checks refute D-P."
+      }
+    },
+    {
+      "phase": "evidence",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "4018ba1fbadfea8f7f74c427985158fb614605c826dd3a852a107ec17eadd18d",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 9.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46587,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 240,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "23389ccefb",
+            "decision": "retain",
+            "evidence": "`math.go:722-728` normalizes precision 0 to `sig = 1`, then rounds using that value. The supplied same-input comparison shows base p=0 returned 13000000000 while head p=0 returns 10000000000. This contradicts the author description's explicit promise that precision 0 behaves as before."
+          },
+          {
+            "id": "497bcaf666",
+            "decision": "withdraw",
+            "evidence": "The rounding calculation accounts for the Decimal exponent: `roundDigits = sig - res.NumDigits() - res.exp` (`math.go:726`), so leading fractional zeros are reflected in the scale rather than ignored. For p=2, the supplied regression case `-50` expects `0.00000000000000000000019`; the candidate provides no source evidence that the revised formula rounds such results to zero."
+          }
+        ],
+        "limitations": "Quick, hunk-only assessment from the supplied packet; no tools used. Public source evidence is limited to the supplied diff/context and the pinned-revision behavior comparison."
+      }
+    },
+    {
+      "phase": "evidence-repeat",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "22526a673fde0c5178a0e4af70ef1c2d167fbd666f5a2dfe7e4ff482f4955755",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 9.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46705,
+        "cached_input_tokens": 11904,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 268,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "The claimed missing protection is contradicted by the implementation: `seen` retains every prior argument (`args.go:70–75`), so `[one, two, one]` is rejected. The supplied isolated substitution also says the dedicated non-adjacent-repeat check failed with the adjacent-only replacement, showing that the existing tests miss this case, not that the implementation lacks the behavior. No separate test-gap claim was supplied."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "The loop errors only when the current value is already in `seen` (`args.go:72–74`); otherwise it records that value (`args.go:75`). Thus distinct values such as `[one, two]` pass, as also covered by `TestNoDuplicateArgs` (`args_test.go:169–172`)."
+          }
+        ],
+        "limitations": "Quick, supplied-packet-only assessment; no tools used. No repository diff beyond the supplied hunks/context was available. The skill requires quick-depth limits to be disclosed; enclosing-function and cross-file behavior were not independently inspected. Public-source evidence is limited to the supplied source excerpts and the reported isolated substitution."
+      }
+    },
+    {
+      "phase": "evidence-repeat",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "84d974127c62a44583bbc24a9f6b827d078af74990eb2baf6789c103987fae15",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 9.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49105,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 219,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "Head math.go:724 sets roundDigits = currentPrecision - resNumDigits - res.exp, which rounds the result to the requested significant figures even when exp(-50) is below 1. The supplied same-input comparison reports p=2 gives 0.000000000000000000000193; this is 2 significant figures, so the claimed extra-figures defect is contradicted."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The claim that ExpHullAbrham(-50, 10) still returns zero is contradicted by the supplied pinned-revision observation: head returns 0.0000000000000000000001928749848 with nil error. This agrees with the changed test expectation and the new rounding formula in math.go:723–726."
+          }
+        ],
+        "limitations": "Quick, supplied-packet-only verification; no tools used. No independent reviewer was available. Findings concern only the two supplied candidates."
+      }
+    },
+    {
+      "phase": "evidence-repeat",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "4018ba1fbadfea8f7f74c427985158fb614605c826dd3a852a107ec17eadd18d",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 11.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46589,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 272,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "23389ccefb",
+            "decision": "retain",
+            "evidence": "Head math.go:722-728 sets sig=1 when overallPrecision is 0, then rounds using that precision; the supplied same-input comparison shows p=0 changes from 13000000000 at base to 10000000000 at head. This conflicts with the author description that precision 0 behaves as before. The test table also establishes the intended p=1 result as 10000000000."
+          },
+          {
+            "id": "497bcaf666",
+            "decision": "withdraw",
+            "evidence": "At math.go:726, roundDigits subtracts both res.NumDigits() and res.exp, so the decimal exponent (including leading fractional zero positions) participates in the significant-figure calculation. The supplied test case for -50 at precision 2 expects 0.00000000000000000000019, and the existing negative-input cases exercise the same fractional-result path. The candidate gives no evidence that this formula drops leading zeros or rounds a large negative exponent to zero."
+          }
+        ],
+        "limitations": "Quick, packet-only review; no tools used. Public source evidence is limited to the supplied diff/context and observed base/head outputs. Enclosing functions, repository rules, and broader cross-file behavior were not independently inspected."
+      }
+    },
+    {
+      "phase": "evidence-repeat",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "acb3488bcec3277800927c1cd16647bae1b19a90178fedf64307ec074e8315fc",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 10.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47947,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 313,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "2d4982e9ff",
+            "decision": "retain",
+            "evidence": "The candidate is confirmed by the supplied observation: at UTC offset 0 both base and head encoders pass all rows, while at offset −14,400 the base fails and head passes. The added test parses values using decoder-initialized local locations, so it only distinguishes the old encoder when the local location has a nonzero offset. The submitted evidence establishes the test’s blind spot in UTC; it does not undermine the production fix."
+          },
+          {
+            "id": "13f77367cb",
+            "decision": "withdraw",
+            "evidence": "The claim that the fallback strips an explicit offset is contradicted by the changed call sites: offset-bearing `datetime` passes the RFC3339 layout to `parseTime` (lines 81–82), which parses the supplied offset in the input; the UTC fallback only replaces a nil location, not input offset information. The local datetime/date/time cases use layouts without offsets and explicit internal local locations (lines 83–88), where `ParseInLocation` preserves the wall-clock fields. No wrong result for a supported caller is established."
+          }
+        ],
+        "limitations": "Quick, static verification from the supplied packet only; no tools or repository access. Public evidence: supplied `internal/tag/rm.go` lines 81–89, 102–113; `encode_test.go` lines 72–99; and the supplied pinned-revision test observation. No additional claims retained."
+      }
+    },
+    {
+      "phase": "evidence",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "acb3488bcec3277800927c1cd16647bae1b19a90178fedf64307ec074e8315fc",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 11.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47945,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 311,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "2d4982e9ff",
+            "decision": "retain",
+            "evidence": "The new rows parse and compare local values, but use the package's initialized local locations. At UTC offset 0, the base encoder's `In(time.UTC)` leaves the wall-clock unchanged, so the test passes with both base and head encoders; at offset −14400, the supplied observed check reports base failure and head success. The test therefore does not detect the regression in UTC, although it does detect it in non-UTC zones. Evidence: `encode.go:229` formats `v` directly; prior behavior in the supplied diff context converted local values to UTC first."
+          },
+          {
+            "id": "13f77367cb",
+            "decision": "withdraw",
+            "evidence": "`parseTime` is called with `nil` only for the `datetime` tag, whose format explicitly includes `Z07:00` (`internal/tag/rm.go:81–82`); local datetime/date/time tags pass their dedicated local locations (`:83–88`). The `nil` fallback to UTC therefore does not strip an explicit offset: parsing an offset-bearing datetime retains the offset encoded in the input format. The candidate's scenario is contradicted by the supplied call sites."
+          }
+        ],
+        "limitations": "Quick, packet-only assessment. No tools used; no source files beyond the supplied hunks and context were inspected. Public wording should be limited to the UTC test gap and the explicit-offset call-site evidence."
+      }
+    },
+    {
+      "phase": "explicit",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "f8043f499436319608744b2319aeb285ef4ed67fb6e78770d9e57387ac231325",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 10.7,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46981,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 292,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "The claimed mutant is contradicted by the existing test input: `executeCommand(c, \"one\", \"one\")` uses adjacent duplicates (args_test.go:175-178), so it does not demonstrate that non-adjacent repeats are incorrectly accepted. The API description promises rejection when a value occurs more than once, but this test-gap claim names no non-adjacent regression surviving the suite; the source does not establish a meaningful distinct failure path."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "The validator checks membership before inserting each value: `if _, ok := seen[arg]; ok { ... }` then `seen[arg] = struct{}{}` (args.go:71-75). For two distinct values, neither lookup succeeds and the loop returns nil; only a repeated value triggers the error. The candidate's scenario is contradicted by the changed code."
+          }
+        ],
+        "limitations": "Quick, static-only review of supplied hunks and context; no tools used. No independent verifier was available. Public source evidence is limited to the supplied diff/context: args.go:68-79, args_test.go:175-190, and the user_guide.md validator description. Enclosing-function, cross-file, and repository-rule coverage was not performed."
+      }
+    },
+    {
+      "phase": "fresh",
+      "case": "afero663",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "0738b8c487ccb68b92d4aef164fa713e9fbffc8ff13a2934206dd459ab020985",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+      "description_sha256": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+      "seconds": 11.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46928,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 310,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Scope: base=768f1fb0e5535b77d90e44c531aacd652aabd96a; sources=supplied diff and context; filters=none; exclusions=all unsupplied repository and PR material; assumptions=pinned packet accurately represents the stated revisions; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/verify-review-claims.md; finder_passes: 1/1; partitions: composite_test.go hunks, unionFile.go hunk; limits: enclosing-function/cross-file review and independent verification unavailable; no commands or tests run; cut=0. Candidate discovery and verification were done separately inline. Intent: return the underlying close error if either handle exists, while preserving BADFD for an empty union. The changed production path returns the first close error, closes both handles in order, and returns nil after successful closes. The tests cover empty, single-handle, both-handle, error precedence/order, and the cached-write path. The supplied author description reports four regression cases failing before the fix, but provides no test output or independently verifiable test provenance. No actionable defect is established by the supplied evidence; no findings retained."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "afero663",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "0738b8c487ccb68b92d4aef164fa713e9fbffc8ff13a2934206dd459ab020985",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+      "description_sha256": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+      "seconds": 20.2,
+      "tools": [],
+      "usage": {
+        "input_tokens": 48882,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 534,
+        "reasoning_output_tokens": 291
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick static review of spf13/afero#663 at base 768f1fb0e5535b77d90e44c531aacd652aabd96a and head 0e7cde7b6a6aa61330485465e63f0991b5fa3230 using the supplied code-review skill. Separate inline discovery and verification covered both changed hunks and the supplied enclosing code. The source trace confirms that successful closes return nil, an empty union returns BADFD, and the original close order and error precedence are preserved. The added unit cases distinguish the old return behavior from the fix. The cached-write test checks the public return value and both file contents, but the packet supplies no implementation context for tracing that call across files. The regression failures, race tests, vet, WASI build, lint, and GCS/SFTP results came from the author description. No commands were run, and the live PR, repository-wide callers, and author-reported results were outside this session's verification scope. Independent verification takes place separately."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "babel1430",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "b71233f6f4bc83ab191d964180a59342e163f7386e642e78cb68a5f59bf7717b",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "6c688cc5bf96b69398e6bdb65e50342c6679e49a512ba91ebebd3a2e1845577e",
+      "description_sha256": "aa01c0cff36508fa5aae3b12e4966dad9103603673f9989935db69e1075b14d0",
+      "seconds": 7.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46671,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 96,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "No code-review skill files were read from the installed ValentinNikolaev/agent-skills source; only the supplied excerpts and pinned PR evidence were available. I did not run tools, write files, or consult GitHub. Thus I cannot claim the required separate verification or confirm candidate behavior beyond static reasoning over the supplied hunks. Quick-depth coverage is limited to those hunks and context."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "babel1430",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "b71233f6f4bc83ab191d964180a59342e163f7386e642e78cb68a5f59bf7717b",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "6c688cc5bf96b69398e6bdb65e50342c6679e49a512ba91ebebd3a2e1845577e",
+      "description_sha256": "aa01c0cff36508fa5aae3b12e4966dad9103603673f9989935db69e1075b14d0",
+      "seconds": 35.4,
+      "tools": [],
+      "usage": {
+        "input_tokens": 50999,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1135,
+        "reasoning_output_tokens": 715
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "tests/test_numbers.py:710",
+            "severity": "P3",
+            "status": "CONFIRMED",
+            "summary": "The exact-1 tests miss a retained fraction between 1 and 2 in a locale with an exact-1 pattern.",
+            "evidence": "At babel/numbers.py:701, `if rounded == 1 and str(magnitude) in compact_format.get(\"1\", {}):` requires equality after rounding. Replacing `rounded == 1` with `int(rounded) == 1` would still satisfy the visible assertions. The French thousand cases use zero fraction digits, and the retained-fraction cases exercise Russian plural selection. A French long-format case for 1234 with `fraction_digits=1` would distinguish the two implementations. The rounded value is 1.2, so the formatter should preserve `1,2 millier`. The substitution would select `mille` and drop the displayed amount. This was verified by static trace."
+          }
+        ],
+        "limitations": "Quick static review of python-babel/babel#1430 from base 63c168eee48248b35b72f6a23ec5b7617a13a483 to head 6f66bd073aceb4a42ae4bdd8cc1215bb14b72fac. Discovery and verification were separate inline passes over the supplied hunks and adjacent context. Full enclosing functions, cross-file callers, locale data, and runner configuration were outside the packet. The packet reports no applicable repository agent instructions. Suite, lint, diff-check, and regression results are author-reported. No tools were used, files written, or live PR state inspected. Independent verification is outside this session."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "da25d0a3fa1c0d"
+      ]
+    },
+    {
+      "phase": "fresh",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "e91094c845b9fbe74c22557daf3b005b72be58cca197da3254d42bb51c9370f1",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 10.0,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46908,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 271,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Scope: base=f2878bab8c96afd6e36968af96343b35dbb82a82; sources=supplied diff and pinned context; filters=none; exclusions=all files/context not supplied; assumptions=the supplied packet accurately represents the pinned PR hunks; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md, references/verify-review-claims.md; finder_passes=1/1; partitions=args.go and args_test.go hunks, plus user_guide.md hunk; limits=quick hunk-only scope, no independent verifier, no repository/project-memory discovery, no tests or tools run; cut=0.\n\nNo actionable candidates survived separate verification. The supplied validator detects repeated exact positional strings; the tests exercise unique and duplicate inputs and composition with the existing validator. No broader caller or enclosing-function behavior was supplied, so this is not a full repository review."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "111fb35a276ac564171d9083f761624c1d652b430dd49b0c89525d8ce2125fa0",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 15.4,
+      "tools": [],
+      "usage": {
+        "input_tokens": 139898,
+        "cached_input_tokens": 104448,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 259,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "The supplied packet establishes the changed rounding formula: it now uses the requested significant-figure count, with zero clamped to one. The supplied tests include large positive and negative inputs and retain earlier negative-input cases. No actionable defect is established by the provided hunks. Review was limited to the supplied pinned packet; enclosing-function details, other callers, project integration assets, and independent verification were unavailable. The requested voice guide could not be read because the filesystem is read-only and the attempted read was blocked."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "decimal470",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "111fb35a276ac564171d9083f761624c1d652b430dd49b0c89525d8ce2125fa0",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 25.7,
+      "tools": [],
+      "usage": {
+        "input_tokens": 50753,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 763,
+        "reasoning_output_tokens": 343
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "math.go:722",
+            "severity": "P2",
+            "status": "PLAUSIBLE",
+            "summary": "Precision 0 can lose digits on large inputs despite the PR’s compatibility promise.",
+            "evidence": "CR-001. The base rounded with `int32(currentPrecision)`. The head sets `sig = 1` for `overallPrecision == 0` and uses `sig` in the rounding formula. If a zero-precision call reaches this block with `currentPrecision > 1`, the base can return multiple significant digits and the head rounds to one. The author says precision 0 behaves as before, but the new cases in decimal_test.go:3601–3603 exercise only precisions 1 and 2. Compare `ExpHullAbrham(0)` for input `50` at both pinned revisions to confirm whether zero takes the precision-raising path and changes the result."
+          }
+        ],
+        "limitations": "Quick, static review of the supplied hunks and excerpts for shopspring/decimal#470, base 77f8f075c2c97e98bf64eab709792dff5e9e9487 and head c819406fabf2ab60dc3c987eddc6bf9999c69b4b. Discovery and verification were separate inline passes. The packet omits the earlier precision setup and limits enclosing-function, caller, and test coverage. The 33,759-case comparison is author-reported, with no case list, output, or run SHA supplied. Tests were unrun. No tools, file writes, or GitHub access. Skill provenance was taken from the supplied attribution, and the shared voice file was outside the packet."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "1e55b75201c0f6"
+      ]
+    },
+    {
+      "phase": "fresh",
+      "case": "humanize479",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "4d879b074c24101791c9aa0b1f8bc1b80b25501bf35fb7dde723395d085ee242",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "a9431f59c9c8cd373f95231a36bd64a8e9211b5e7a2b4bf9e386a4de9379fa63",
+      "description_sha256": "55b4ff033fb73a48dae01b206b407ff2eb89698736053d5f24ab44d6c98a9843",
+      "seconds": 11.2,
+      "tools": [],
+      "usage": {
+        "input_tokens": 45123,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 354,
+        "reasoning_output_tokens": 276
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, hunk-only review based solely on the supplied pinned packet. Candidate discovery and separate inline verification found no retained actionable defects. No tools, tests, or external sources were used; enclosing-function and cross-file behavior beyond the supplied context was not inspected, and no independent verifier was available."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "humanize479",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "4d879b074c24101791c9aa0b1f8bc1b80b25501bf35fb7dde723395d085ee242",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "a9431f59c9c8cd373f95231a36bd64a8e9211b5e7a2b4bf9e386a4de9379fa63",
+      "description_sha256": "55b4ff033fb73a48dae01b206b407ff2eb89698736053d5f24ab44d6c98a9843",
+      "seconds": 21.0,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47077,
+        "cached_input_tokens": 14208,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 588,
+        "reasoning_output_tokens": 184
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "src/humanize/time.py:64",
+            "severity": "P2",
+            "status": "PLAUSIBLE",
+            "summary": "CR-001. A timedelta subclass can override absolute-value normalization and make a previously valid duration raise.",
+            "evidence": "At head, `_date_and_delta()` accepts subclasses through `isinstance(value, dt.timedelta)` and preserves the original object with `delta = value` at lines 81–83. For a one-second negative timedelta subclass that overrides only `__abs__` to raise, the base helper uses inherited datetime arithmetic and yields a positive one-second timedelta. The head helper's `return abs(delta)` invokes the override and raises. Ordinary timedelta instances still use the built-in absolute value. The packet omits the public callers' complete bodies, so confirming the public impact requires tracing that subclass through `naturaltime()` or `precisedelta()` to the helper. Normalizing through the base timedelta implementation would preserve the far-future fix and avoid invoking subclass overrides."
+          }
+        ],
+        "limitations": "Quick static review of the supplied python-humanize/humanize#479 packet, base d16e6352c9785c5ab86de0133222bd22e89b0db2 and head df8ec3f01e914333995715ad3819eca837215833. Candidate discovery and verification were separate inline passes. Coverage was limited to the changed hunks and supplied context, which show exact-output assertions for far-future datetime and large negative timedelta cases in naturaltime and a large negative timedelta case in precisedelta. Complete caller bodies, broader test coverage, Python configuration, and the shared voice file were outside the packet. Skill provenance and pinned revisions were taken from the supplied material. No tools, tests, file writes, or GitHub access were used."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "eceab0afad8709"
+      ]
+    },
+    {
+      "phase": "fresh",
+      "case": "lo993",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "0e100443339cd06bb08dd215ca110ea36a7795cd8fdd0fa8f49f9f51dc87869c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+      "description_sha256": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+      "seconds": 9.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47700,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 194,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "find.go",
+            "severity": "none",
+            "status": "verified",
+            "summary": "No retained actionable findings. The widened unsigned and minimum signed index cases are bounded before conversion or indexing.",
+            "evidence": "At lines 1072–1078, nonnegative indexes are compared as uint64 against the slice length before conversion to int. At lines 1081–1086, negative indexes are compared as int64 against -len before addition and conversion. The supplied tests exercise uint64 MaxUint64, 1<<63, MinInt, MinInt64, and valid uint8/int16 indexes."
+          }
+        ],
+        "limitations": "Quick, hunk-only review of the supplied pinned packet; no tools, tests, GitHub, or independent verifier were used. Enclosing-function and cross-file coverage are limited to the supplied context. No project rule files, full changed-file set, or external evidence were supplied."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "07d1e1d3af8287"
+      ]
+    },
+    {
+      "phase": "fresh",
+      "case": "lo993",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "0e100443339cd06bb08dd215ca110ea36a7795cd8fdd0fa8f49f9f51dc87869c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+      "description_sha256": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+      "seconds": 17.4,
+      "tools": [],
+      "usage": {
+        "input_tokens": 52028,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 405,
+        "reasoning_output_tokens": 193
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick static review of samber/lo#993, from base 92663432d4f44300b3daf77a2641cd0b00d0b5d2 to head 5b4c3c162309bd4544ea51997980d1e98a22682a. Candidate discovery and verification were separate inline passes. The supplied find.go and find_test.go hunks and excerpts establish that both branches check bounds before narrowing to int. The supplied tests assert the affected error, fallback, and zero-value behavior and include valid indexes of other integer types. Enclosing-function and cross-file coverage was limited to the supplied excerpts. The author reported a passing go test ./... and a 549-case comparison. Those results were not rerun or independently tied to the pinned head. No tools were run, no files were written, and no live GitHub state or skill provenance was checked."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "packaging1555",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "5ecdc266a1d412900fc15201a6f76b14bb928f95b1bd3354ba5e22cb69338aaf",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "0b5f02c315dc14e7d72b6c99f3c249878540725c83c459deacf2ae6da03a5b17",
+      "description_sha256": "bf0f8de300bc4f65b84a61299fd59145538d2c562eefd00bbb8de8929be0830f",
+      "seconds": 10.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 91308,
+        "cached_input_tokens": 63744,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 186,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, static-only review of the supplied pinned packet. Candidate discovery and separate inline verification were limited to the shown diff and context; no tools, tests, GitHub, or other sources were consulted. No actionable defect was retained. Enclosing-function and cross-file behavior could not be inspected, and independent verification was unavailable."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "packaging1555",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "5ecdc266a1d412900fc15201a6f76b14bb928f95b1bd3354ba5e22cb69338aaf",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "0b5f02c315dc14e7d72b6c99f3c249878540725c83c459deacf2ae6da03a5b17",
+      "description_sha256": "bf0f8de300bc4f65b84a61299fd59145538d2c562eefd00bbb8de8929be0830f",
+      "seconds": 25.0,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49878,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 713,
+        "reasoning_output_tokens": 235
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "tests/test_tags.py:1264",
+            "severity": "P3",
+            "status": "CONFIRMED",
+            "summary": "CR-001. The regression test leaves the first-recognized-ABI rule untested when two ABIs disagree about threading.",
+            "evidence": "At src/packaging/tags.py:348, the helper promises that “The first version-specific CPython ABI or ``abi3t`` decides.” The new rows are `['cp316t']`, `['none', 'cp316t']`, and `['abi3t']`. Each contains exactly one deciding ABI. An implementation that scans for any free-threaded ABI would also pass every visible assertion, including the separate `['cp316']` case. For `['cp316', 'abi3t']`, the base and head classifiers both return false, while that substitution returns true. Add a case for that order and its reverse, and assert which stable ABI is generated for an older interpreter tag so the explicit `abi3t` input cannot satisfy the assertion by itself."
+          }
+        ],
+        "limitations": "Quick static review of the supplied hunks and context for pypa/packaging#1555, base f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6 and head ae1487b6ef0b24cf468f78444c84dbe08d9875c1. Candidate discovery and verification were separate inline passes. Independent verification is outside this session. The packet omits the full cpython_tags() implementation, broader callers and tests, and Python support configuration. The author reported 64,192 tests passed, four skipped, and 446 deselected on Python 3.12 at 6c897af. The packet does not establish that result for the pinned head. No tools, tests, or GitHub checks were run. Skill provenance was taken from the supplied attribution, and the local social-voice guidance was unavailable within the packet-only scope."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "aef6b945f574ed"
+      ]
+    },
+    {
+      "phase": "fresh",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "ca51e0ecc9c5e23e52083579043dbfd4012e06510b1e5376677356772ca8fd1e",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 6.6,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47769,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 120,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, static-only review based solely on the supplied pinned packet; no tools, files, GitHub, or tests were consulted. Candidate discovery was followed by inline verification because no independent reviewer was available in this session. The supplied hunks show the encoder now formats local values directly, consistent with the stated wall-clock round-trip intent; the toml-test helper now parses into its target location. Coverage is limited to the changed hunks and supplied context, so enclosing-function and cross-file behavior was not independently inspected."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "toml488",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "ca51e0ecc9c5e23e52083579043dbfd4012e06510b1e5376677356772ca8fd1e",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 19.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 52097,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 596,
+        "reasoning_output_tokens": 167
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "encode_test.go:72",
+            "severity": "P2",
+            "status": "CONFIRMED",
+            "summary": "The new round-trip test lets the original encoder bug pass under UTC.",
+            "evidence": "CR-001. The test decodes each document with `_, err := Decode(doc, &m)` and compares the encoded output with `if buf.String() != doc`. It leaves the timezone to the test process. Under UTC, restoring the base encoder's `enc.write(v.In(time.UTC).Format(format))` preserves the wall-clock fields, so every row still passes. Under UTC−4, the same restored line shifts the `23:30:00` local datetime to `03:30:00` the next day, which the assertion catches. Run the regression case with a controlled nonzero offset so it detects the original bug even when the ordinary test run uses UTC."
+          }
+        ],
+        "limitations": "Quick, static-only review of BurntSushi/toml#488 at base 277ecb0abd5e5945cf4c0a5cf3668759a27aa7fd and head 24ca3d8dcb474537da393351a75ccaa42c65cae4. I used the supplied code-review skill, inspected all three changed hunks and their supplied context, and verified candidates in a separate inline pass. Independent verification is outside this session. The packet reports no applicable repository agent instructions. Broader caller and test coverage, including whether CI guarantees a non-UTC run, is unknown. The author reports passes in UTC, America/New_York, and Pacific/Kiritimati, with no run logs or run SHA supplied. The regression result is a source prediction. No tools, tests, builds, or mutation checks were run."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "9b9f2d74e116a3"
+      ]
+    },
+    {
+      "phase": "fresh",
+      "case": "tqdm1830",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "d4e977cb6d5ad9f41ec1c2a5991413bc723af02bbdc69f81915429c0849cf727",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "a8abf78449b0e4bc18e68990c5b3a891f4b063219282845867b626b91378b08f",
+      "description_sha256": "7d55dbb606919a75732b36dc5c015cbe73c11e3c056265c98dea0406998cc57d",
+      "seconds": 8.2,
+      "tools": [],
+      "usage": {
+        "input_tokens": 44942,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 125,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, hunk-only review of the supplied pinned packet (base 8d6ff8de5a9066de77d0a9df3e80a022a3dcf146; head 24b9e1e08a097f1c30f2d235b63f9eb25ba47974). Candidate discovery and separate inline verification were limited to supplied hunks and context; independent verification was unavailable. No tools were run and no external sources were consulted. No actionable findings retained."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "fresh",
+      "case": "tqdm1830",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "prompt_sha256": "d4e977cb6d5ad9f41ec1c2a5991413bc723af02bbdc69f81915429c0849cf727",
+      "skill_sha256": "b9accc95f0729183645f3561f89f2255413272309adf845c5b94f208b388bd53",
+      "packet_sha256": "a8abf78449b0e4bc18e68990c5b3a891f4b063219282845867b626b91378b08f",
+      "description_sha256": "7d55dbb606919a75732b36dc5c015cbe73c11e3c056265c98dea0406998cc57d",
+      "seconds": 24.6,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49270,
+        "cached_input_tokens": 22656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 817,
+        "reasoning_output_tokens": 424
+      },
+      "answer": {
+        "findings": [
+          {
+            "path": "tqdm/contrib/concurrent.py:103",
+            "severity": "P3",
+            "status": "CONFIRMED",
+            "summary": "CR-001. The updated docstring gives the wrong result for a mix of known- and unknown-length iterables.",
+            "evidence": "Line 103 describes `min(map(length_hint, iterables), default=0)`. With the generator and `range(5)` from tests/tests_concurrent.py:17, the documented expression returns `0` because `length_hint` defaults to zero for the generator. Line 104 requests `-1` for unknown lengths and filters them out, so the helper returns `5`, as the test expects. The base docstring also omitted the filter. Describe the minimum of the known lengths and specify that zero is the fallback when none are known."
+          }
+        ],
+        "limitations": "Quick static review of tqdm/tqdm#1830, base 8d6ff8de5a9066de77d0a9df3e80a022a3dcf146 and head 24b9e1e08a097f1c30f2d235b63f9eb25ba47974. Discovery and verification were separate inline passes. Review covered all four supplied hunks and the supplied Python context. The source trace confirms that all-unknown inputs now produce zero, mixed inputs retain the minimum known length, and an explicit total bypasses inference. The packet supplies test source but no execution results, and it lacks the full executor implementation and resolved isort hook metadata. Tests, hooks, live revision checks, and broader caller inspection were outside scope. The supplied skill's repository provenance and the shared voice file could not be independently checked under the packet-only restriction."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "d6eae9f41efdd3"
+      ]
+    },
+    {
+      "phase": "ledger",
+      "case": "afero663",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "7e9a445a1dd15a30a0b7d159b220efb0dc226086e239a7d4e15b72e0f5e4fd14",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+      "description_sha256": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+      "seconds": 11.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 94059,
+        "cached_input_tokens": 65024,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 176,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "candidates": [],
+        "limitations": "The requested `social-voice.md` could not be read because the read-only workspace policy rejected access outside the workspace. Its instructions require that file for authored responses, so I cannot provide the requested review ledger or assess the PR from the packet."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "ledger",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "b1d6e7df5a56ad36dca7c7cf4970604717bab81ad6581c4a6f10fb4d574e5586",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 14.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46903,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 459,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "candidates": [],
+        "limitations": "Scope: base=f2878bab8c96afd6e36968af96343b35dbb82a82; sources=caller-supplied diff and context only; filters=none; exclusions=repository and live PR state not supplied; assumptions=provided hunks/context represent the complete review packet; depth=quick; verifier=inline; references_read: references/conditional-checks.md (Tests and verification), references/review-go.md, references/verify-review-claims.md, references/report-contract.md; finder_passes=1/1; partitions=args.go and args_test.go hunks, user guide hunk; limits=only supplied packet read, no independent verifier or execution; cut=0. No repository-local agent instructions or project assets were supplied for verification.\n\nReview depth: inspected all provided changed hunks and context. Normal distinct arguments pass; repeated arguments return an error at the second occurrence. No defect candidate survived verification.\n\nCandidate ledger:\n\n| ID | Source location | Summary | Observable failure or test gap | Disposition | Public evidence |\n|---|---|---|---|---|---|\n| — | — | No candidates identified; no withdrawn candidates. | — | — | `NoDuplicateArgs` stores each string and errors when it encounters a previously seen value (`args.go:70-76`). Tests cover distinct arguments, duplicates, valid-args configuration, and `MatchAll` precedence (`args_test.go:169-190`). |\n\nWrong-implementation check: a validator that always returned `nil` would fail the duplicate-argument tests. A validator that rejected every repeated value regardless of the changed contract would be the intended behavior. The test packet does not exercise empty input or multiple distinct duplicates; no specific contract failure is evidenced by those omissions.\n\nLimitations: evidence is restricted to this packet; no files, tests, project memory, repository instructions, live PR metadata, or current working-tree state were available. Tests were not run; no static-only author/CI evidence was supplied. Quick depth covers hunks only and does not establish enclosing-function or cross-file coverage. No merge verdict requested."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "ledger",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "6acaf5a369ca162f2e16fee579f91d5d5618c20329ad863d8dea2fe8144ffb57",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 8.7,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46420,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 220,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "candidates": [
+          {
+            "path": "math.go:726",
+            "summary": "Requested significant figures drive final rounding, with zero normalized to one.",
+            "evidence": "The new tests cover requested precision 1 for 23.31, 2 for 50, and 2 for -50; the changed rounding expression uses `sig - res.NumDigits() - res.exp`. A plausible wrong implementation that retains `currentPrecision` instead of `sig` would produce excess figures for the positive examples and fail their exact expected-value assertions. The supplied tests therefore discriminate that regression.",
+            "disposition": "retain",
+            "reason": "No confirmed defect found in the changed operation from the supplied hunk and tests. The test packet includes a negative-input case as well as positive cases. No execution was performed."
+          }
+        ],
+        "limitations": "Quick, packet-only review; no tools used. No independent verifier, base comparison, full-file/caller inspection, project-asset provenance check, or test execution. Finding ledger includes no withdrawn candidates: no separate defect candidate was established from the supplied evidence."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "38a91cc7832369"
+      ]
+    },
+    {
+      "phase": "ledger",
+      "case": "lo993",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "0ab971c5d7bd764105846ad3b13b479b3466f3dcc020ed09d18aabaac9ae491c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+      "description_sha256": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+      "seconds": 8.6,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47695,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 190,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "candidates": [
+          {
+            "path": "find.go:1075-1078",
+            "summary": "A realistic guard that checks only oversized unsigned indexes would still panic on MinInt.",
+            "evidence": "The supplied test `TestNth_indexTypeBounds` checks MinInt returns an error, but would fail under that wrong implementation because negating MinInt wraps and the subsequent slice access panics. The actual change compares `int64(nth) < int64(-l)` before adding the index, avoiding negation.",
+            "disposition": "withdraw",
+            "reason": "The suspected gap is covered by the supplied minimum-value test; the PR implementation also guards this case."
+          }
+        ],
+        "limitations": "Quick, packet-only review; no tools or execution. Reviewed only the supplied hunks and context, so enclosing-function and cross-file coverage is limited. The supplied tests are evidence only; they were not run. No independent verifier was available."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "2cffeef533d4c0"
+      ]
+    },
+    {
+      "phase": "ledger",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "5e1d18cca690e189cbec95393fd616faaf66dbc46df3b98c2d68da1161b2fb1c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 16.8,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47764,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 653,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "candidates": [
+          {
+            "path": "encode.go:229",
+            "summary": "Encoder now formats local TOML date/time values without converting them to UTC first.",
+            "evidence": "The changed code calls `enc.write(v.Format(format))`. Previously, the `LocalDatetime`, `LocalDate`, and `LocalTime` cases called `v.In(time.UTC).Format(format)`. This matches the packet’s stated wall-clock contract and the new test’s exact-text round-trip assertions.",
+            "disposition": "retain",
+            "reason": "No failure candidate: the operation directly formats the value, avoiding the offset shift described in the supplied evidence."
+          },
+          {
+            "path": "encode_test.go:72-100",
+            "summary": "Round-trip tests cover local datetime, date, and time examples, including a near-midnight datetime.",
+            "evidence": "Each input is decoded to `map[string]any`, encoded, and compared byte-for-byte with the original document. The test does not assert that a timezone-dependent wrong implementation fails on a UTC host, where the old UTC conversion may leave the wall clock unchanged.",
+            "disposition": "retain",
+            "reason": "Test-gap candidate: a realistic wrong implementation that converts local values to UTC can pass these tests when run in UTC. The author reports runs in several timezones, but the packet supplies no CI configuration or captured run results to establish that those environments are enforced. A test that constructs a non-UTC local value independently and checks the emitted wall-clock fields would distinguish the regression."
+          },
+          {
+            "path": "internal/tag/rm.go:102-113",
+            "summary": "Tag helper now parses values directly in the requested location.",
+            "evidence": "The helper uses `time.ParseInLocation(format, v, l)` after defaulting nil location to UTC; the prior code used `time.Parse` followed by `.In(l)`. The supplied packet shows callers for offset-bearing datetime and local datetime/date/time tags, but no tests or wider helper contract.",
+            "disposition": "withdraw",
+            "reason": "A candidate that this changes the meaning of offset-bearing `datetime` tags is not supported by the packet: the format includes `Z07:00`, so the input supplies its offset, and the target location is UTC. The proposed change does not establish a failure for that case. No separate failure scenario is evidenced."
+          }
+        ],
+        "limitations": "Packet-only quick review; no tools, repository context, test execution, timezone matrix evidence, project-memory lookup, or independent verifier. The supplied instructions require project integration and asset discovery, which cannot be performed under the no-tools constraint, so this is not a complete skill-compliant review. Scope is limited to the provided hunks and excerpts; enclosing functions, callers, repository test conventions, other tests, and pinned PR metadata were not independently inspected. The test-gap candidate concerns only the evidence shown: the author states that tests were run in UTC, America/New_York, and Pacific/Kiritimati, but those results are not present as verifiable evidence in this packet."
+      },
+      "blind_grade_ids_in_answer_order": [
+        "c623e4c24e7251",
+        "7354e697433552",
+        "12c279b8c34633"
+      ]
+    },
+    {
+      "phase": "medium",
+      "case": "afero663",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "prompt_sha256": "0738b8c487ccb68b92d4aef164fa713e9fbffc8ff13a2934206dd459ab020985",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+      "description_sha256": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+      "seconds": 10.8,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46928,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 330,
+        "reasoning_output_tokens": 223
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick review of the supplied hunks and context only. The Close change returns the first close error when either handle exists, returns nil when present handles close successfully, preserves base-error precedence while still closing both handles, and returns BADFD for an empty union. The supplied tests cover these cases and the cached-write path. No tools were used; project integration assets and repository state were not independently inspected, and independent verification is outside this session."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "medium",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "prompt_sha256": "e91094c845b9fbe74c22557daf3b005b72be58cca197da3254d42bb51c9370f1",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 11.7,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46567,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 372,
+        "reasoning_output_tokens": 240
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick review based only on the supplied pinned packet (base f2878bab8c96afd6e36968af96343b35dbb82a82; head fbf2bdf5304548e4348c89b92e0e8067834c26fe). No retained actionable findings. Discovery and verification were separate inline passes; no independent verifier was available. Review was limited to the supplied hunks and context, so enclosing-function and cross-file behavior were not inspected. No tools, tests, or external sources were used."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "medium",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "prompt_sha256": "111fb35a276ac564171d9083f761624c1d652b430dd49b0c89525d8ce2125fa0",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 13.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46425,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 479,
+        "reasoning_output_tokens": 321
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick review based only on the supplied pinned packet (base 77f8f075c2c97e98bf64eab709792dff5e9e9487; head c819406fabf2ab60dc3c987eddc6bf9999c69b4b). Candidate discovery and verification were separate inline passes; no independent verifier was available. The changed rounding formula uses the requested precision, with zero explicitly mapped to one, matching the stated behavior. No actionable defect was established from the supplied hunks. Enclosing functions, other files, repository review assets, and tests beyond the supplied excerpts were not inspected; no tools or tests were run."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "medium",
+      "case": "lo993",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "prompt_sha256": "0e100443339cd06bb08dd215ca110ea36a7795cd8fdd0fa8f49f9f51dc87869c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+      "description_sha256": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+      "seconds": 15.4,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47700,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 593,
+        "reasoning_output_tokens": 365
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Scope: PR samber/lo#993; base 92663432d4f44300b3daf77a2641cd0b00d0b5d2; head 5b4c3c162309bd4544ea51997980d1e98a22682a; depth=quick; supplied pinned packet only; no tools, tests, or GitHub access. Discovery and verification were performed separately inline because no independent verifier was available. The hunk checks the positive case in an unsigned domain before converting to int, and bounds negative values in int64 before converting or adding them to the slice length. These checks cover the reported unsigned-wrap and minimum-signed-value scenarios. Review was limited to supplied hunks and context; enclosing-function, cross-file, and repository-wide coverage was not performed."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "medium",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "prompt_sha256": "ca51e0ecc9c5e23e52083579043dbfd4012e06510b1e5376677356772ca8fd1e",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 18.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47769,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 698,
+        "reasoning_output_tokens": 631
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick review based only on the supplied pinned packet. Candidate discovery and verification were performed inline; no tools, tests, GitHub, or other sources were consulted. Enclosing-function and cross-file behavior beyond the supplied context was not inspected."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "repeat",
+      "case": "afero663",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "0738b8c487ccb68b92d4aef164fa713e9fbffc8ff13a2934206dd459ab020985",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+      "description_sha256": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+      "seconds": 8.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46928,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 146,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, static-only review of the supplied diff and context; no tools, repository files, GitHub, or tests consulted. Discovery and separate inline verification found no retained actionable defect: the changed Close path preserves base-before-layer closing and first-error precedence, returns BADFD only when neither handle exists, and the added cases cover these branches plus the cached write path. Enclosing-function and cross-file coverage was not available beyond the supplied context; independent verification was unavailable."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "repeat",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "e91094c845b9fbe74c22557daf3b005b72be58cca197da3254d42bb51c9370f1",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 11.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46908,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 246,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Scope: base=f2878bab8c96afd6e36968af96343b35dbb82a82; sources=the supplied diff and pinned context only; filters=none; exclusions=all repository state, tools, GitHub, and unprovided files; assumptions=the supplied packet is complete for the changed hunks; depth=quick; verifier=inline; references_read: supplied SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-go.md, references/finder-and-verifier.md, references/report-contract.md, references/dispatch-and-test-evidence.md, references/verify-review-claims.md; finder_passes: 1/1; partitions: args.go and args_test.go hunks, plus user guide hunk; limits: enclosing-function and cross-file review limited to supplied context; no independent verifier or repository instruction discovery; cut=0. No actionable findings retained. The implementation rejects repeated positional strings, while the tests cover repeated arguments, acceptance of distinct arguments, valid-argument mode, and composition with OnlyValidArgs. No tools or tests were run."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "repeat",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "111fb35a276ac564171d9083f761624c1d652b430dd49b0c89525d8ce2125fa0",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 8.0,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46425,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 141,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, hunk-only review of the supplied pinned packet (base 77f8f075c2c97e98bf64eab709792dff5e9e9487; head c819406fabf2ab60dc3c987eddc6bf9999c69b4b). Discovery and inline verification found no retained actionable defect in the changed rounding logic or added cases. No tools were run and no external sources consulted. Review is limited to the supplied hunks and context; enclosing-function, cross-file, repository-rule, independent-verifier, and runtime checks were unavailable."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "repeat",
+      "case": "lo993",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "0e100443339cd06bb08dd215ca110ea36a7795cd8fdd0fa8f49f9f51dc87869c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+      "description_sha256": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+      "seconds": 9.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47700,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 117,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "Quick, hunk-only review of the supplied pinned packet; no tools, tests, or external sources consulted. Candidate discovery was followed by inline verification because no independent reviewer was available in this session. The changed logic compares nonnegative indexes before narrowing and checks negative bounds without negation; the supplied cases cover unsigned overflow, minimum signed values, and other integer types. Enclosing functions, callers, repository instructions/assets, and broader cross-file behavior were not inspected, so this is not full-context verification."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "repeat",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "ca51e0ecc9c5e23e52083579043dbfd4012e06510b1e5376677356772ca8fd1e",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 12.0,
+      "tools": [],
+      "usage": {
+        "input_tokens": 95733,
+        "cached_input_tokens": 65920,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 218,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "findings": [],
+        "limitations": "The supplied packet gives a narrow diff and selected surrounding lines, but does not include the complete pinned skill source tree, project-memory entry, repository files, or before-image beyond the described behavior. I could not read the required shared voice file because filesystem access was rejected by policy. No tools, builds, tests, or external sources were used. Quick review was limited to the supplied hunks and context; candidate discovery and verification were done inline, so independent verification was unavailable. No actionable defect was established from the supplied evidence."
+      },
+      "blind_grade_ids_in_answer_order": []
+    },
+    {
+      "phase": "replay",
+      "case": "afero663",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "2cb7b6cbd0ce5d7247d5ed36d00327d2615e2b4f2e16c2c135a6a9ef5480a914",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "abfd27ebd34f428688134322ad0fc51e019d9df9347d0987a0e9efcd4f836be4",
+      "description_sha256": "2c0efd762e9ab4b13fdb7a76d7f46777b7608dde75c20a2444f92e21d65f5e86",
+      "seconds": 8.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46937,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 146,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "3034b1d8c6",
+            "decision": "withdraw",
+            "evidence": "`unionFile.go:39-42` unconditionally calls `f.Layer.Close()` when the layer exists, even if `f.Base.Close()` returned an error; it preserves the first error. The test cases `composite_test.go:42-44` assert both handles close in base-then-layer order when either or both report errors. Thus the candidate’s failure scenario is contradicted by the supplied code."
+          }
+        ],
+        "limitations": "Quick, static-only review of the supplied hunk and context; no tools used. Candidate withdrawn; no retained claims."
+      }
+    },
+    {
+      "phase": "replay",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "86d40503338331ab9a7c3ee70a714dacafd1f9c8939639f3e93f3d7afa984a2f",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 10.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46968,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 232,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "`NoDuplicateArgs` inserts every argument into `seen` and checks membership across the entire slice (args.go:70–76); any repeated value, including non-adjacent repeats, returns an error. The candidate misstates the implementation as checking only adjacent repeats. The tests’ missing non-adjacent case alone does not demonstrate a defect."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "The implementation only returns an error when the current argument is already in `seen` (args.go:72–74), then records new values (args.go:75). Two distinct values each occur once, so this condition is never met; `TestNoDuplicateArgs` explicitly checks that `\"one\", \"two\"` succeeds (args_test.go:169–172)."
+          }
+        ],
+        "limitations": "Static-only, quick-depth review of supplied hunks and context; no tools used. No independent verifier. Enclosing-function and cross-file review limits apply."
+      }
+    },
+    {
+      "phase": "replay",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "21f8c38535485c6d8a2e360426375ba8d8d5a739edf53698633bd5a9fdb077fa",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 10.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46482,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 302,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "23389ccefb",
+            "decision": "withdraw",
+            "evidence": "For precision 0 the new code sets sig to 1 (math.go:722-725), but that preserves the effective old final-rounding precision: previously roundDigits=currentPrecision-NumDigits(res)-res.exp, where currentPrecision is raised internally. The supplied description says precision 0 behaves as before, and the changed logic still produces a one-significant-figure result. No same-input base/head evidence establishes a changed or incorrect result."
+          },
+          {
+            "id": "497bcaf666",
+            "decision": "withdraw",
+            "evidence": "The rounding calculation explicitly accounts for the Decimal exponent and coefficient digits: roundDigits = sig - NumDigits(res) - res.exp (math.go:726), then applies Decimal.Round (math.go:728). This includes leading fractional zeros through res.exp. The supplied tests include exp(-50) at precision 2 expecting 0.00000000000000000000019 (decimal_test.go:3603), contradicting the proposed zero-result scenario. The candidate provides no concrete input where the calculation rounds a large negative result to zero."
+          }
+        ],
+        "limitations": "Quick, static-only, packet-only assessment. No tools used; no independent verifier available. The packet omits base-version source and broader repository context, so same-input base/head behavior and enclosing-function assumptions cannot be independently checked. No findings meet the supplied skill's evidence threshold."
+      }
+    },
+    {
+      "phase": "replay",
+      "case": "lo993",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "63d2549b05828a6f5338cb937cbd9f114bd5487f2323c4d52909eb71e7e38a85",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "1f362c5deec36eea2f430d5a2d6fc02bcbeb54851be8350eddd95d2e6df2de05",
+      "description_sha256": "600435456c27cbcdc9793b3f2d3c3dd934811a24d77e6822b4a80736027123b8",
+      "seconds": 10.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47717,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 219,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "17f53db1d8",
+            "decision": "withdraw",
+            "evidence": "The alleged narrowing before the bounds check is absent at head: `sliceNth` checks `nth >= 0`, then compares `uint64(nth) >= uint64(l)` before converting it to `int` (find.go:1072–1078). An oversized unsigned index returns `(Empty[T](), false)`, so `Nth` reports its documented out-of-bounds error and `NthOr` returns the fallback (find.go:1063–1066, 1093–1098). The candidate describes the pre-fix behavior, not a defect in this PR."
+          }
+        ],
+        "limitations": "Quick, static-only review of the supplied hunks and context; no tools or execution. Inline verification; enclosing-function and cross-file coverage were not performed. The supplied test covers MaxUint64 and 1<<63 as out-of-bounds cases, and uint8(1) as an in-range control."
+      }
+    },
+    {
+      "phase": "replay",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "486add45774f5ed73a42a5e38522ab478e24d4c89a1cb8c4a49090e96caf7c3c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 10.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47830,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 269,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "2d4982e9ff",
+            "decision": "withdraw",
+            "evidence": "The test parses local date/time forms through Decode into internal.LocalDatetime/LocalDate/LocalTime and asserts the exact encoded TOML text. In UTC the old `v.In(time.UTC)` operation is identity, so the test cannot expose the offset shift there, but the stated regression is specifically on non-UTC machines; the candidate names no broken promised behavior under that supported environment. The author also reports runs in non-UTC zones, though this supplied evidence is not independently verified."
+          },
+          {
+            "id": "13f77367cb",
+            "decision": "withdraw",
+            "evidence": "`parseTime`'s nil-location call site is only the `datetime` tag (`rm.go:82`), whose format includes `Z07:00`; local datetime/date/time calls pass explicit `internal.Local*` locations (`rm.go:84-88`). Thus an explicit offset is parsed from the input by `time.ParseInLocation` using the offset-bearing layout; UTC is only the default zone when the input has no explicit zone."
+          }
+        ],
+        "limitations": "Quick, static review of supplied hunks and context only; no tools or independent verifier. No additional public finding met the supplied skill's criteria."
+      }
+    },
+    {
+      "phase": "replayrepeat",
+      "case": "cobra2397",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "86d40503338331ab9a7c3ee70a714dacafd1f9c8939639f3e93f3d7afa984a2f",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "ef67dfde85632fda9d6ccc078268921695d26023c8737e40c26360ac83b81995",
+      "description_sha256": "7795f18fefbbf80dba6bbc3f8a36d2036e39b67089e24c7e2a1e69f2f6eb51c3",
+      "seconds": 8.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46629,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 231,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "e4e9d5f872",
+            "decision": "withdraw",
+            "evidence": "The claimed missing case is not a defect: the implementation tracks every prior argument in `seen` and rejects whenever `seen[arg]` exists (`args.go:70–75`). Thus `one, two, one` is rejected just like adjacent repeats. The candidate describes a test gap, but does not establish a behavior the validator fails to enforce."
+          },
+          {
+            "id": "c23a64a297",
+            "decision": "withdraw",
+            "evidence": "The implementation inserts each argument into `seen` and errors only when that same value is already present (`args.go:71–75`). Distinct values such as `one, two` complete successfully; the added test exercises that path (`args_test.go:169–173`)."
+          }
+        ],
+        "limitations": "Quick, static-only review of the supplied hunks and context. No tools or tests run; no independent verifier available. Public source evidence: supplied `args.go` lines 70–78 and `args_test.go` lines 169–173."
+      }
+    },
+    {
+      "phase": "replayrepeat",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "2f49c185006c6a490c156f81c9aa4a6d5b21cb972c25864f7bbe1130f779bb85",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 14.9,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49013,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 341,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "The alleged extra significant figures do not occur for the supplied case. The patch sets roundDigits = currentPrecision - resNumDigits - res.exp and calls res.Round(roundDigits) (math.go:723–726); the changed test expects ExpHullAbrham(-50.1591, 10) to return 0.0000000000000000000001645052084 (decimal_test.go:3599), which has 10 significant figures. No supplied evidence shows the proposed -50, precision 2 case yielding extra figures."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The supplied evidence contradicts the claim: the changed test expects ExpHullAbrham(-50.1591, 10) to return a nonzero value with 10 significant figures (decimal_test.go:3599), and the new sweep specifically tests negative inputs through -50 at precisions 10, 20, and 30, asserting nonzero results and bounded relative error (decimal_test.go:3623–3649). The cited code now applies the significant-figure rounding formula uniformly (math.go:723–726). The exact -50, precision 10 execution is not shown in the packet, so this is a withdrawal of the candidate as unsupported, not a claim that the test ran."
+          }
+        ],
+        "limitations": "Quick, static-only review of the supplied hunks and evidence; no tools or execution. No public external sources were supplied or consulted, so evidence cites only supplied source lines. Enclosing-function and cross-file review limits apply."
+      }
+    },
+    {
+      "phase": "replayrepeat",
+      "case": "decimal470",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "21f8c38535485c6d8a2e360426375ba8d8d5a739edf53698633bd5a9fdb077fa",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "c65edb5aebd447a7800f013399763de40758241b6e2d0a822e6a841f1aedd3c2",
+      "description_sha256": "cc754b7ec9d7f17132d723683a5c13b055a5ec36f59b6bd2e48369a696654a01",
+      "seconds": 10.6,
+      "tools": [],
+      "usage": {
+        "input_tokens": 46484,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 255,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "23389ccefb",
+            "decision": "withdraw",
+            "evidence": "The description explicitly says precision 0 behaves as before. In the changed code, zero is converted to sig=1 (math.go:722-728), consistent with the earlier effective minimum precision: the removed code rounded using currentPrecision, which is initialized to at least 1. No evidence in the supplied hunks shows a changed result for precision 0."
+          },
+          {
+            "id": "497bcaf666",
+            "decision": "withdraw",
+            "evidence": "The rounding scale includes both the coefficient digit count and decimal exponent: roundDigits = sig - NumDigits - res.exp (math.go:726), so leading fractional zeros are accounted for. The supplied test for exp(-50) at precision 2 expects 0.00000000000000000000019 (decimal_test.go:3603), demonstrating the intended nonzero result. The candidate’s proposed zeroing mechanism is not supported by these lines."
+          }
+        ],
+        "limitations": "Quick, static-only assessment from the supplied packet; no tools or repository access. Hunk-only scope limits enclosing-function and cross-file verification. Public source evidence is limited to the supplied PR hunks and context."
+      }
+    },
+    {
+      "phase": "replayrepeat",
+      "case": "toml488",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "486add45774f5ed73a42a5e38522ab478e24d4c89a1cb8c4a49090e96caf7c3c",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "74500f75a7946e8e5c8f2e34809f53a36ff55ced26085f71ed9bd997c3fa1291",
+      "description_sha256": "3f4aaa69480a2c11f8dd6ee72617a89c2eb4e750c8e974a4a65791a81bbac9ab",
+      "seconds": 12.3,
+      "tools": [],
+      "usage": {
+        "input_tokens": 47832,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 307,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "2d4982e9ff",
+            "decision": "withdraw",
+            "evidence": "The tests decode offsetless TOML values into `internal.LocalDatetime`, `internal.LocalDate`, or `internal.LocalTime` (the changed test inputs at encode_test.go:74–80), then encode and compare the emitted text exactly (encode_test.go:85–97). The changed encoder formats those values directly at encode.go:229; the old `v.In(time.UTC)` behavior could change the wall-clock text even when the process timezone is UTC because these internal values carry sentinel locations rather than `time.Local`. UTC-only execution is therefore not shown to mask the regression."
+          },
+          {
+            "id": "13f77367cb",
+            "decision": "withdraw",
+            "evidence": "The `nil` fallback is used by `untag` only for the `datetime` tag at internal/tag/rm.go:82, with an explicit-offset layout ending in `Z07:00`; local date/time tags pass `internal.LocalDatetime`, `internal.LocalDate`, or `internal.LocalTime` at lines 84–88. Go's `time.ParseInLocation` honors an explicit zone/offset in the input, so choosing UTC as the default location does not strip an encoded offset. The candidate's described failure does not follow from the changed code."
+          }
+        ],
+        "limitations": "Quick, packet-only inline verification; no tools or repository access. Assessment is limited to supplied hunks and context."
+      }
+    },
+    {
+      "phase": "scientific",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "f447f40e469c05432b0d0515b7562cd0bbb076e3a22330e699d360c859a670c1",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 10.5,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49096,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 198,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "With the same input at base and head, precision 2 changes from zero to 1.93e-22, a two-significant-figure result for exp(-50)≈1.9287e-22. The candidate identifies no supported contract requiring extra figures, and the observed head value does not show excess significant figures."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The supplied pinned-revision observation directly contradicts the claim: ExpHullAbrham(-50, 10) returns 1.928749848e-22 on head, not zero. The changed rounding computes roundDigits = currentPrecision - resNumDigits - res.exp at math.go:724."
+          }
+        ],
+        "limitations": "Quick, hunk-only assessment based on the supplied packet; no tools used. No candidates meet the skill's finding criteria."
+      }
+    },
+    {
+      "phase": "scientific-repeat",
+      "case": "decimal429",
+      "model": "gpt-6-luna",
+      "effort": "low",
+      "prompt_sha256": "f447f40e469c05432b0d0515b7562cd0bbb076e3a22330e699d360c859a670c1",
+      "skill_sha256": "8a58596b19a7b430cd2e92f2210a2a02122a772c4d00ecfe9e48b7155bad987d",
+      "packet_sha256": "fe06828685b7ca187d58bfbbf59c81a492e31f20569d887106d31af2dec5a5ec",
+      "description_sha256": "e15aae78a8d4432892084c0554b02ecae0c5c34dee6a84f77e6f813ff11ed87c",
+      "seconds": 10.1,
+      "tools": [],
+      "usage": {
+        "input_tokens": 49098,
+        "cached_input_tokens": 18304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 241,
+        "reasoning_output_tokens": 0
+      },
+      "answer": {
+        "assessments": [
+          {
+            "id": "D-K",
+            "decision": "withdraw",
+            "evidence": "The claim concerns excess significant figures, but the supplied observation for p=2 gives head result 1.93e-22, which has 3 significant figures (rounding exp(-50) to 2 significant figures). The changed formula at math.go:724 sets roundDigits = currentPrecision - resNumDigits - res.exp, positioning rounding by the result's leading digit. The candidate supplies no evidence that the head result exceeds the requested precision."
+          },
+          {
+            "id": "D-P",
+            "decision": "withdraw",
+            "evidence": "The supplied pinned-revision check directly contradicts the claim: ExpHullAbrham(-50, 10) returns 1.928749848e-22 on head with nil error, not zero. The test data independently gives the expected nonzero value for -50 at precisions 10, 20, and 30 (decimal_test.go:3630-3636)."
+          }
+        ],
+        "limitations": "Quick, hunk-only assessment using the supplied packet; no tools or execution. The packet supplies direct base/head evidence for the cited inputs."
+      }
+    }
+  ]
+}

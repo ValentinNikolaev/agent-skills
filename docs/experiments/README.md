@@ -1,5 +1,9 @@
 # Skill experiments
 
+The [Luna counterexample experiment](code-review-luna-counterexamples/README.md) tests an additional review pass on historical misses and ten new PRs, including four held back for the final comparison.
+
+The [v40 follow-up on eight new Go and Python PRs](code-review-v40-new-prs/README.md) compares Sol and Luna and traces missed Go findings through repeated reviews, candidate verification, and executable checks.
+
 The [v40 code-review study](code-review-real-pr-v40/README.md) tracks seven revisions and checks the selected skill on real Python and Go PRs, the original 18 comments, and two additional PRs.
 
 The [real-PR comparison of code-review v38.2.0 and v39.0.0](code-review-real-pr-v39/README.md) scores false comments across 48 reviews of Python and Go changes by GPT-6.2 Sol and GPT-6 Luna.
