@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "SessionStart": [{
+      "matcher": "^startup$",
+      "hooks": [{
+        "type": "command",
+        "command": "python3",
+        "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/hooks/release_notice.py", "claude"],
+        "timeout": 7
+      }]
+    }]
+  }
+}

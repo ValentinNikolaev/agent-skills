@@ -1,5 +1,16 @@
 # External source sync
 
+## 2026-12-01 · v42.0.0 · scheduled
+
+The latest published release was [v41.0.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v41.0.0). All seven plugins were enabled in the session at `41.0.0+codex.20261201185356`. A GitHub default-branch lookup across the 39 recorded repositories returned the v39 heads for 37 sources, including the retired entry. The notices and education comparisons added no new source. OpenDashboard remains an excluded search result.
+
+| Source | Reviewed delta and decision |
+| --- | --- |
+| fastapi/fastapi | Sponsor metadata, README, sponsor banner and a release-note entry changed. The relevant API and testing guidance stayed at the prior baseline. [44e5d86 → 7249dc2](https://github.com/fastapi/fastapi/compare/44e5d86b663b7e94b25575f3acf64ea991aee913...7249dc22a18a6292dc784876fd2d9853cead2cf7) |
+| sergebulaev/linkedin-skills | The bundle moves personal voice and story records outside its replaceable installation and centralizes its operating rules. Local writing skills consume supplied evidence and the memory skills already use project-owned storage. The new publishing and analytics machinery serves upstream's connected accounts. No local change proposed. [87cc8eb → c6a9c41](https://github.com/sergebulaev/linkedin-skills/compare/87cc8eb8e825e18845285adcb8d14947e371d706...c6a9c4183d6d9d3136e7b887e485361f0406a27b) |
+
+Neither delta changed the relevant licenses or introduced a proposed capability expansion. The health delta covered `code-review` and its 12 routing neighbours. The counterexample pass retains the existing review depth and verification threshold. The numeric helper checks supplied observations. The healthcheck returned zero findings.
+
 ## 2026-12-01 · v39.0.0 · scheduled
 
 The published baseline was [v38.2.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v38.2.0), commit `444df8aae53139cded674c54a8ceb60a80e27e40`. Both release archives downloaded with their published SHA-256 digests. The CLI reported all seven local plugins enabled at `38.2.0+codex.20261201170150`; their 407 package files matched the Codex archive after newline normalization.

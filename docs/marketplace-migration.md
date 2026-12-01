@@ -25,6 +25,18 @@ claude plugin install architecture@valentin-agent-plugins
 
 To preserve the full v37 inventory, run the matching command for each of the six new owners. For a fresh install use the same commands for all seven, including `agent-plugins`. Reload plugins in Claude Code or start a fresh Codex session after changing the profile.
 
+## Session update notices
+
+Starting with v42, each installed plugin checks for a newer stable GitHub release at the start of a fresh session. Upgrade an older installation once using the commands above to receive the hook. If you install from an extracted archive, download and register the newer archive when you want to upgrade. A notice includes the installed version, available version and release link. Applying an update is a separate action.
+
+- **Codex CLI** runs the hook when the first turn starts. Review the installed plugin's SessionStart hook in `/hooks`. Codex can request another review when a plugin changes. The hook uses `python3` on macOS and Linux and `python` on Windows.
+- **Orca** uses the hook in the active Codex or Claude Code account. For Codex, approve it in the same profile. Terminal sessions use the provider's notice. In native chats the hook requests a desktop notification on Windows, macOS or Linux (via `notify-send`). On a headless, SSH or WSL host, or if the notification command fails, it asks the assistant to include the notice in its first reply. Desktop notification permissions and focus settings control whether a banner is visible.
+- **Claude Code** shows the notice even when marketplace auto-update is off. The hook requires `python3` on PATH. Customers who want automatic installation can enable it under `/plugin` → **Marketplaces** → **valentin-agent-plugins** for a Git-backed install. After an update, use `/reload-plugins` or start a fresh session.
+
+The check requires Python 3 and a client that supports plugin SessionStart hooks. It makes one anonymous request to the repository's public GitHub Releases API per active profile every six hours, with a 1.5-second network budget. On failure it retries at a subsequent startup after 15 minutes. All installed plugins share one small SQLite file under the profile's `cache/valentin-agent-plugins/` directory and show each newer version once. The request sends no project paths, prompts, account IDs or installed versions.
+
+Set `VALENTIN_SKILLS_UPDATE_CHECK=0` in the environment of the client (or the Orca host) to disable the check before it accesses the network or cache. On restricted customer machines, GitHub's **Watch → Custom → Releases** subscription also works independently of the client.
+
 ## Roll back to v37.0.0
 
 Record the currently enabled plugin IDs and any project-local scopes. In the affected profile, remove each enabled thematic plugin including review with `codex plugin remove ID@valentin-agent-plugins` or `claude plugin uninstall ID@valentin-agent-plugins`. Remove the marketplace registration with `codex plugin marketplace remove valentin-agent-plugins` or `claude plugin marketplace remove valentin-agent-plugins`.

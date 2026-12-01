@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,8 @@ class GeneratorRegressionTests(unittest.TestCase):
                 (root / doc).write_text("Fixture", encoding="utf-8")
             layout = {"agent-plugins": {"description": "Review", "skills": ["code-review"]}}
             (root / "agent-plugins/marketplace-layout.json").write_text(json.dumps(layout))
+            shutil.copytree(REPO_ROOT / "agent-plugins/hooks", root / "agent-plugins/hooks",
+                            ignore=shutil.ignore_patterns("__pycache__"))
             args = ["--repo-root", str(root), "--quiet", "code-review"]
             self.assertEqual(generator.run(args), 0)
             installed = root / "plugins/agent-plugins/skills/code-review/SKILL.md"

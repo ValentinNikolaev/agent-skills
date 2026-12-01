@@ -1040,6 +1040,10 @@ def render_repo_readme(repo_root: Path, skills: Sequence[SourceSkill]) -> str:
         + skill_catalog
         + "\n\n"
         "## Updating\n\n"
+        "Installed plugins check for new GitHub releases at the start of a new session. "
+        "In Codex, review the plugin hook in `/hooks`. Orca uses the active provider profile. "
+        "See [session notices](docs/marketplace-migration.md#session-update-notices) for runtime requirements, "
+        "offline use, disabling the check and Claude Code auto-update.\n\n"
         "Refresh the marketplace once per profile. The second command updates the review plugin. "
         "Repeat it for each other plugin installed in that profile. These examples follow `master`.\n\n"
         "### Codex\n\n"

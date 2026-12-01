@@ -32,14 +32,14 @@
     "yaml_outlier_fraction": 0.1
   },
   "last_check": {
-    "version": "39.0.0",
-    "major": 39,
-    "commit": "444df8aae53139cded674c54a8ceb60a80e27e40",
+    "version": "42.0.0",
+    "major": 42,
+    "commit": "046a7cbd1e9d0a6ca5da10dee648abf60ca63675",
     "dirty": true,
     "date": "2026-12-01",
     "kind": "delta-review",
-    "reference": "docs/upstream-sync.md (scheduled v39 source sync and health delta)",
-    "notes": "Reviewed 19 changed skills and 13 neighbours. Three descriptive metadata notices checked against current summaries. Prior size and path items rechecked. Model comparison in docs/experiments/code-review-v39."
+    "reference": "docs/upstream-sync.md (scheduled v42 source sync and health delta)",
+    "notes": "Reviewed code-review changes and 12 routing neighbours. No health findings or proposed capability expansions."
   },
   "baseline": {
     "skills": {
@@ -93,7 +93,7 @@
         "readme_summary_hash": "220dd2cb2daa"
       },
       "code-review": {
-        "body_words": 4008,
+        "body_words": 4158,
         "description_chars": 165,
         "description_hash": "e0c51e1b36ac",
         "short_description_hash": "520a5ed6412b",
@@ -505,7 +505,17 @@
       "kind": "delta-review",
       "reference": "v36 local preparation: small review-fix deltas, comparison since 13389fa02b77",
       "notes": "Checked changed review, writing, memory and education routes and their neighbours. The delta-small scope is opt-in, with a separate evidence contract. Routing uses 9637 of 10000 characters."
+    },
+    {
+      "version": "39.0.0",
+      "major": 39,
+      "commit": "444df8aae53139cded674c54a8ceb60a80e27e40",
+      "dirty": true,
+      "date": "2026-12-01",
+      "kind": "delta-review",
+      "reference": "docs/upstream-sync.md (scheduled v39 source sync and health delta)",
+      "notes": "Reviewed 19 changed skills and 13 neighbours. Three descriptive metadata notices checked against current summaries. Prior size and path items rechecked. Model comparison in docs/experiments/code-review-v39."
     }
   ],
-  "last_upstream_sync_major": 39
+  "last_upstream_sync_major": 42
 }

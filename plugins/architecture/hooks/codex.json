@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "SessionStart": [{
+      "matcher": "^startup$",
+      "hooks": [{
+        "type": "command",
+        "command": "python3 -I -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'release_notice.py'), run_name='__main__')\" codex",
+        "commandWindows": "python -I -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'release_notice.py'), run_name='__main__')\" codex",
+        "timeout": 7
+      }]
+    }]
+  }
+}

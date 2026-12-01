@@ -122,7 +122,11 @@ def copy_plugin(repo, plugin, spec, skills, documents, dependencies, destination
     manifest = {"name": plugin,
                 "description": spec["description"], "skills": "./skills/"}
     write_json(root / ".claude-plugin/plugin.json", {**manifest, "author": owner, "version": versions["claude"]})
-    write_json(root / ".codex-plugin/plugin.json", {**manifest, "version": versions["codex"]})
+    write_json(root / ".codex-plugin/plugin.json",
+               {**manifest, "version": versions["codex"], "hooks": "./hooks/codex.json"})
+    (root / "hooks").mkdir()
+    for filename in ("hooks.json", "codex.json", "release_notice.py"):
+        wrappers.copy_resource_file(repo / "agent-plugins/hooks" / filename, root / "hooks" / filename)
 
 
 def write_json(path, data):
