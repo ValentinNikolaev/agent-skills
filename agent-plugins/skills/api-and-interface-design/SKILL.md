@@ -18,7 +18,7 @@ Design an interface consumers can use, validate, and evolve. Adapted from Addy O
 1. Read repository instructions, existing versioned contracts, callers, serializers, tests, and deployment constraints. Name the consumers and what they need to accomplish.
 2. Define inputs, outputs, types or schema, errors, side effects, ordering, defaults, and lifecycle. Separate transport validation from trusted internal invariants. Treat external responses as untrusted data.
 3. For a changed interface, inventory observable old behavior and compatibility obligations. Prefer additive evolution when consumers may be deployed independently; document intentional breaks and migration requirements.
-4. Address pagination, partial updates, idempotency, duplicate in-flight requests, timeouts, retries, and authorization only when the operation needs them. Specify the outcome of each relevant edge case rather than importing a generic pattern.
+4. Address pagination, partial updates, idempotency, duplicate in-flight requests, timeouts, retries, and authorization when relevant. For keyed retries, specify which inputs identify the original operation, what a matching replay returns, and what the caller sees if it reuses the key with different inputs.
 5. Compare at least one simpler contract that meets the same requirements. Identify naming or versioning choices that create ambiguity for consumers.
 
 ## Compare alternative interfaces when the decision warrants it

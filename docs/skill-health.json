@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "last_upstream_sync_major": 38,
   "settings": {
     "interval_majors": 3,
     "body_word_ceiling": null,

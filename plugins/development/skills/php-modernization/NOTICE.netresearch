@@ -2,6 +2,7 @@ PHP modernization content adaptation
 
 Source: https://github.com/netresearch/php-modernization-skill
 Revision: 8df68546e8d9fa00e4530e9c26e73adcc3322834
+Additional revision: d0abb6c66fdf00768ddbdec22a11387b207101f4 (public interface consumers, rewritten in references/compatibility-and-tools.md)
 Copyright (c) 2025-2026 Netresearch DTT GmbH
 License: Creative Commons Attribution-ShareAlike 4.0 International
 License URL: https://creativecommons.org/licenses/by-sa/4.0/

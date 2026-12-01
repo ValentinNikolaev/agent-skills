@@ -117,6 +117,9 @@ def load_ledger(path: Path) -> dict[str, Any]:
     interval = ledger["settings"]["interval_majors"]
     if not isinstance(interval, int) or isinstance(interval, bool) or interval < 1:
         raise HealthError(f"{path}: settings.interval_majors must be a positive integer")
+    sync_major = ledger.get("last_upstream_sync_major")
+    if sync_major is not None and (type(sync_major) is not int or sync_major < 0):
+        raise HealthError(f"{path}: last_upstream_sync_major must be a nonnegative integer")
     return ledger
 
 
@@ -245,6 +248,7 @@ def due_state(repo_root: Path, ledger: dict[str, Any], *, project: bool = True) 
         last_major = last["major"]
     interval = ledger["settings"]["interval_majors"]
     due, reason = decide_due(next_major, last_major, interval)
+    last_sync = ledger.get("last_upstream_sync_major")
     return {
         "committed_version": committed,
         "working_tree_version": working,
@@ -256,6 +260,11 @@ def due_state(repo_root: Path, ledger: dict[str, Any], *, project: bool = True) 
         "next_major": next_major,
         "last_check": last if isinstance(last, dict) else None,
         "last_check_major": last_major,
+        "last_upstream_sync_major": last_sync,
+        "upstream_sync_due": None if next_major is None or projection_error else (
+            next_major > 0 and next_major % 3 == 0
+            and (last_sync is None or last_sync < next_major)
+        ),
         "interval_majors": interval,
         "due": due,
         "reason": reason,
@@ -288,6 +297,8 @@ def render_due(state: dict[str, Any]) -> str:
         f"Interval:               every {state['interval_majors']} major versions",
         f"Healthcheck:            {'DUE' if state['due'] else 'NOT DUE'} ({state['reason']})",
     ]
+    sync_status = {True: "DUE", False: "NOT DUE", None: "UNKNOWN"}[state["upstream_sync_due"]]
+    lines.append(f"Upstream sync:          {sync_status} (once at each positive multiple of 3)")
     if state["due"] and not last:
         lines.append(
             "Next step:              run `check`, handle the findings, then `record`."

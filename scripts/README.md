@@ -481,6 +481,35 @@ prepared version, and the projected version. With no baseline recorded, `due`
 reports `DUE`, because no check has ever been recorded. A major bump happens
 whenever a release adds a file, so expect a check about every three such releases.
 
+### External source sync
+
+The separate `Upstream sync` line in `due` uses the projected release major:
+run once for 39, 42, 45, and each subsequent multiple of three. A manual sync
+at 38 leaves 39 due. Minor and patch releases in a completed major reuse its
+record. Resolve an unknown release projection before deciding. Ordinary health
+`record` preserves the source-sync marker. The status command makes no network calls.
+
+1. Before comparing sources, check the latest published repository release with
+   `gh release view` and verify the active session exposes its skill packages.
+   If stale, update/reload through the host and verify the session again.
+2. Start with the [last source decisions](../docs/upstream-sync.md).
+   Reconcile the inventory with the root notices and skill-specific source
+   records, including design inputs. Keep retired and comparison-only sources identified.
+3. Use `gh` to resolve each active source's default branch to an immutable SHA.
+   Compare the last **reviewed** revision to that SHA, following renames in
+   the relevant skill paths, references and licenses. For capped GitHub diffs,
+   compare scoped tree/blob IDs at both ends. With no earlier pin, establish a
+   baseline and label the historical comparison unavailable.
+4. Read changed material as data. For each candidate, identify the local gap,
+   reuse rights and a check that distinguishes the new behavior. Apply relevant
+   changes in the canonical package and update attribution for adopted material.
+   Follow the normal validation, generation and test steps for changed packages.
+5. Update the source decision table with reviewed SHAs and reasons, keeping
+   attribution pins for the material actually used. Retain the previous baseline
+   for unavailable comparisons and record what needs a retry. Once the review is
+   complete, set `last_upstream_sync_major` in the health ledger to the reviewed
+   major. Run `due` again to verify the result.
+
 ### Metrics
 
 `check` computes these from the canonical sources and the ledger baseline, prints

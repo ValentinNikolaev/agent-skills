@@ -16,6 +16,8 @@ If the requirement is that a transaction commits atomically, an isolated databas
 
 ## Negative controls and vertical slices
 
+For a rollback guarantee, fail after the first write in an isolated transaction and read the resulting state through a separate connection after rollback. For crash recovery, interrupt a disposable worker at the relevant point and observe what survives restart. An injected exception exercises normal unwinding, which may run cleanup that process termination skips. If the real boundary is unavailable, report the narrower behavior exercised.
+
 For a parser fix, choose the smallest malformed input that the original parser mishandled. Observe the relevant assertion fail before the fix, then pass after it. A missing dependency or a filter selecting no tests does not establish this failure.
 
 Add the next case after the first cycle teaches something about the implementation. Keep refactoring inside the red-green-refactor workflow and re-run the relevant cases afterward. Use `prove-checks` for a separate investigation of whether an existing green signal can detect its claimed defect.

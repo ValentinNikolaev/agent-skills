@@ -12,6 +12,7 @@ Adapted and substantially rewritten from Netresearch DTT GmbH's PHP modernizatio
 - Changing loose `switch` comparisons to strict `match`, adding scalar types, or introducing `strict_types` can change behavior. Trace inputs and callers and use discriminating tests before calling the change equivalent.
 - Check constructor promotion against validation, initialization order, inheritance, reflection, and framework hydration. Do not remove meaningful generic or array-shape PHPDoc when native types cannot express it.
 - Named arguments, serialized properties, enum backing values, and exception types can be public contracts even when no interface file changes. Account for the project's actual consumers and stored data.
+- For a published interface change, check a downstream call, an independent implementation, and any type information consumed by static analysis. Adding a method can leave every existing call valid while preventing a consumer's implementation from loading. Use a representative consumer fixture when the package suite exercises only its own implementations.
 
 ## Framework and object boundaries
 

@@ -28,6 +28,10 @@ Choose the public response type independently from internal persistence objects.
 
 `RootModel` remains a Pydantic API. Prefer a direct validated annotation where it expresses the FastAPI boundary simply; retain a wrapper when it supplies a needed public abstraction or behavior. This is not permission to rewrite working consumers.
 
+When a changed OpenAPI schema feeds a repository-owned client, run its configured generator and check the affected caller with the regenerated types. Preserve the project's generator settings and generation boundary.
+
+For a request-size contract, verify the installed framework's support for a total body limit and where it takes effect. Count received bytes, including multipart overhead. Test the configured boundary and a body just over it. If middleware consumes the body before routing, verify which limit applies there. File counts and per-field limits protect different resources.
+
 ## Ownership and streaming
 
 For a `yield` dependency, mark acquisition, handler execution, serialization, stream consumption and release. Confirm the installed version's default and explicit scopes. A file/session closed before iteration is a defect; retaining it until a slow client completes can exhaust a pool. Choose ownership according to the actual resource use.

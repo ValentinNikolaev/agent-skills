@@ -569,6 +569,28 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(state["next_release_version"], "31.0.0")
         self.assertTrue(state["due"])
 
+    def test_upstream_sync_uses_fixed_majors_independently_of_health(self) -> None:
+        ledger = {**health.empty_ledger(), "last_check": {"major": 38}}
+        for version, last_sync, expected in (
+            ("38.2.0", None, False), ("39.0.0", None, True),
+            ("39.0.0", 38, True), ("39.5.1", 39, False),
+            ("40.0.0", 39, False), ("42.0.0", 40, True),
+        ):
+            with self.subTest(version=version, last_sync=last_sync):
+                write_manifests(self.root, version)
+                state = health.due_state(
+                    self.root, {**ledger, "last_upstream_sync_major": last_sync}, project=False
+                )
+                self.assertIs(state["upstream_sync_due"], expected)
+
+    def test_upstream_sync_uses_projected_major_before_generation(self) -> None:
+        write_manifests(self.root, "38.1.0")
+        code, out, _err = run_cli(self.root, "due", "--format", "json")
+        self.assertEqual(code, 0)
+        state = json.loads(out)
+        self.assertEqual(state["next_release_version"], "39.0.0")
+        self.assertIs(state["upstream_sync_due"], True)
+
     def test_invalid_dates_are_reported(self) -> None:
         code, _out, err = run_cli(self.root, "check", "--today", "yesterday")
         self.assertEqual(code, 1)

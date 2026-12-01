@@ -4,6 +4,13 @@ Except where noted below, original content in this repository is distributed
 under the [MIT License](LICENSE). Third-party material remains subject to its
 respective terms; the repository license does not relicense that material.
 
+## December 2026 source updates
+
+- `api-and-interface-design` and `test-driven-development` adapt the keyed retry and crash/rollback examples from [Addy Osmani's API design](https://github.com/addyosmani/agent-skills/blob/e997ac5b9a74eab332d5e9793bb38a38c8cfdd74/skills/api-and-interface-design/SKILL.md) and [TDD guidance](https://github.com/addyosmani/agent-skills/blob/e997ac5b9a74eab332d5e9793bb38a38c8cfdd74/skills/test-driven-development/SKILL.md). Both retain `LICENSE.addyosmani-agent-skills` (MIT).
+- `fastapi-development` and the FastAPI reference in `code-review` adapt generated-client and request-size checks from the [official FastAPI skill](https://github.com/fastapi/fastapi/blob/44e5d86b663b7e94b25575f3acf64ea991aee913/fastapi/.agents/skills/fastapi/SKILL.md), under the bundled `LICENSE.fastapi` (MIT).
+- `console-ux-design` adapts configuration persistence checks from [spf13's Viper reference](https://github.com/spf13/go-skills/blob/383c2f8916313b7f1260a6d15d92a468e4ecc89e/cobra-viper/references/viper-config.md), under the bundled `LICENSE.spf13-go-skills` (MIT).
+- `php-modernization` rewrites the consumer compatibility check from [Netresearch's public API inventory](https://github.com/netresearch/php-modernization-skill/blob/d0abb6c66fdf00768ddbdec22a11387b207101f4/skills/php-modernization/references/public-api-inventory.md). The reference retains CC-BY-SA-4.0 and the package includes `LICENSE.netresearch-content` and the updated `NOTICE.netresearch`.
+
 ## Pairwise judging and state-space coverage
 
 `review-retrospective` adapts the swapped-order comparisons and judge controls

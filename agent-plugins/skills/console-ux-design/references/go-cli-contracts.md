@@ -15,6 +15,7 @@ Apply only to an identified Cobra/Viper project. These libraries are optional im
 - With Viper struct unmarshaling, register keys through defaults or explicit bindings as needed. `AutomaticEnv` alone does not make every environment-only struct field discoverable.
 - Prefer isolated Viper instances for independent runs/tests. If hot reload exists, validate the new configuration and its publication to concurrent readers; do not mutate shared state without an ownership/synchronization contract.
 - Keep secrets out of help defaults, echoed arguments, config dumps, and diagnostic output.
+- Specify when the command may persist configuration. A read-only invocation with a flag override should leave the file byte-for-byte intact. For an explicit save, define the destination, whether it may replace an existing file, and which settings may be written. Serializing merged settings can persist temporary overrides and discard the user's comments.
 
 ## Acceptance evidence
 
