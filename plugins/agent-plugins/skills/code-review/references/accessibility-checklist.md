@@ -8,6 +8,7 @@ Quick reference for reviewing web UI accessibility. The upstream snapshot target
 ## Table of Contents
 
 - [Essential Checks](#essential-checks)
+- [Adjacent hit areas](#adjacent-hit-areas)
 - [Operator workflow and control state](#operator-workflow-and-control-state)
 - [Common HTML Patterns](#common-html-patterns)
 - [Testing Tools](#testing-tools)
@@ -57,6 +58,10 @@ Quick reference for reviewing web UI accessibility. The upstream snapshot target
 - [ ] Links distinguish from surrounding text (not by color alone)
 - [ ] Touch targets ≥ 44x44px on mobile
 - [ ] Meaningful empty states (not blank screens)
+
+## Adjacent hit areas
+
+For each new or enlarged control whose hit area grows through minimum height/width, padding or an overlay (including a shared component's pseudo-element), inspect adjacent targets in its row and column in states where both appear. On the project's static stand, render the actual components with their CSS and parent layout at 320, 375 and 576 CSS px. Measure the edge-to-edge gaps between effective hit areas and hit-test any intersection to identify which control receives the press. Report the width, state and affected neighbor. Without rendered evidence, mark a concrete overlap risk unverified, request the measurement and defer any layout fix.
 
 ## Operator workflow and control state
 

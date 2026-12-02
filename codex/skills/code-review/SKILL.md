@@ -79,7 +79,7 @@ Perform the useful bounded review before asking about optional, token-intensive 
 4. Search callers, implementations, guards, configuration, and nearby tests before claiming missing use, broken contracts, or absent coverage.
 5. Exclude generated artifacts as findings targets unless the source change generated them incorrectly.
 6. Trace one normal scenario and the highest-risk edge scenario through non-trivial logic. Skip traces for mechanical changes and say why.
-7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. These are part of the baseline review within the selected scope.
+7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. Trace [numeric limits](references/conditional-checks.md#numeric-limits) and [inserted processing stages](references/conditional-checks.md#inserted-processing-stages) in scope.
 
 At every depth, complete the [per-rule, test/comment and contract passes](references/project-review-assets.md#apply-the-checklist). Quick includes their consumer and rule evidence. Apply them to features, fields, config keys and files added in a delta. A comment budget covers every changed file type that carries comments, such as `.proto`, not only the main language. List the extensions checked.
 
@@ -110,7 +110,7 @@ Load detailed references only when the changed paths make them relevant and loca
 - [testing-patterns.md](references/testing-patterns.md) for JavaScript or TypeScript tests when its Jest, React Testing Library, Supertest, or Playwright examples match the repository's actual tools; otherwise use the local runner and the TypeScript review reference;
 - [security-checklist.md](references/security-checklist.md) for web trust boundaries, authentication, authorization, input handling, dependency security, or LLM features;
 - [performance-checklist.md](references/performance-checklist.md) for web performance, database, API, rendering, or resource-bound concerns;
-- [accessibility-checklist.md](references/accessibility-checklist.md) for user-interface semantics and interaction changes, including validation feedback, truthful control states, and operator-visible list ordering (required for UI behavior diffs at every depth, within the selected scope);
+- [accessibility-checklist.md](references/accessibility-checklist.md) for UI behavior diffs at every depth. For each new interactive control, follow shared component styles and record the [adjacent hit-area check](references/accessibility-checklist.md#adjacent-hit-areas) in coverage;
 - [observability-checklist.md](references/observability-checklist.md) for production logs, metrics, traces, alerts, and telemetry verification;
 - [definition-of-done.md](references/definition-of-done.md) only when the repository defines a completion gate or the user asks for merge readiness.
 

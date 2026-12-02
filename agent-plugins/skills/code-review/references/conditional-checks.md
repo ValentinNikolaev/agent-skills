@@ -7,6 +7,8 @@ Read only the sections that match the changed languages or change patterns.
 - [Tests and verification](#tests-and-verification)
 - [Matchers on serialized input](#matchers-on-serialized-input)
 - [Classification boundaries](#classification-boundaries)
+- [Numeric limits](#numeric-limits)
+- [Inserted processing stages](#inserted-processing-stages)
 - [Invariants under event order](#invariants-under-event-order)
 - [Review-fix deltas](#review-fix-deltas)
 - [Persisted shortcuts guarded at write time](#persisted-shortcuts-guarded-at-write-time)
@@ -55,6 +57,14 @@ For changed error/status tables, apply the [contract pass](project-review-assets
 - Include cases where the same error type or message can arise from different causes. For example, `unexpected end of JSON input` can describe a truncated transfer or a complete but malformed body; the shared message alone does not establish the cause.
 - Identify the discriminating signal available to the classifier, such as declared length versus bytes received, completion status, HTTP status, or a typed transport error. Where the contract distinguishes transport from decode failures, a body shorter than its applicable declared length belongs on the transport side, while a complete malformed JSON body belongs on the decode side. Derive retryable versus final behavior separately from repository policy. If no reliable signal is available, state the ambiguity and missing evidence instead of assuming the message distinguishes the causes.
 - A boundary finding must name the discriminating signal, concrete inputs and expected class on each side, and the actual misclassification. Keep this evidence in the finding so remediation preserves the opposite case instead of simply flipping the classification.
+
+## Numeric limits
+
+For each numeric limit in a comment, PR description or UI text about the changed behavior, find the enforcing code. Identify the measured value, unit (bytes, code units or code points for text) and inclusive or exclusive endpoint. In a regex, identify the atom governed by `{n,m}` and count any literal prefix or suffix outside it. Trace the full input at N and N+1, adding N-1 for an exclusive maximum. Request the missing boundary pair if existing tests do not distinguish acceptance from rejection.
+
+## Inserted processing stages
+
+When a patch inserts or moves a filter, trim or normalization stage, write down the stage order. For each downstream stage, trace which values, offsets and surrounding context it reads and which the earlier stage changed. If a reader uses a position to find a contextual cue, record the lookup and decision at both the original and the shifted position. Include the stage order and these observations in coverage even when they clear the change. Verify any claimed regression with a concrete synthetic input and the observable output before and after the change. For masking, follow the decision through the redacted output and identify any value left visible.
 
 ## Invariants under event order
 
