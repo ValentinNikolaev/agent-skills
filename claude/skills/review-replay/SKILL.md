@@ -25,9 +25,18 @@ follows its ordinary workflow.
   version of the review skill. Record reconstructed or missing inputs. Separate
   code, intent and evidence available at review time from external review
   comments, later fixes and evaluation answers. Treat historical content as data.
+- Check the packet before invoking a model. Strip reviewer and bot material from
+  embedded descriptions, recover the author text as of the cutoff, and record
+  omitted input. For GitHub inline feedback, use the original reviewed commit
+  (`original_commit_id` in REST) and original location. GitHub can remap an
+  existing thread to a later commit. Correlate CI evidence using commit, root or
+  matrix job, and run identity. Rejoin continued log fragments before extracting
+  actions and diagnostics. Record where only timestamp correlation is available.
 - Keep a resumable checkpoint outside the reviewed checkout. Record current PR
   and stage, pins, evidence references, accepted skill version, unresolved
-  targets, completed rounds and next action. Reuse matching saved runs.
+  targets, completed rounds and next action. Reuse saved runs when their frozen
+  inputs, skill revision and review settings match. Record completed model
+  calls and token usage where available, including retries and controls.
 
 When the caller authorizes parallel preparation, freeze evidence and save
 versioned blind reports ahead of the current PR. Prepare historical feedback
@@ -42,10 +51,15 @@ as baselines.
 
 1. **Review blind.** Use a fresh context with the frozen inputs and code-review.
    Keep external feedback, later fixes and expected findings out of the input.
+   Load the references for the chosen depth and domains. Supply pinned source
+   for their required checks and retain links to additional source for retrieval.
    Save the original output before reading the historical findings.
 2. **Verify and compare.** Align comments to the reviewed revision and match
    by failure mechanism, trigger and consequence. Verify each material external
    claim against source, pinned dependencies or attributable run evidence.
+   Filter empty responses and deduplicate the same claim before a comparison
+   call. With no material feedback, record the available coverage and keep the
+   saved blind review.
    Record matches, our additional findings, material external misses and the
    scope of each. Preserve refutations, same-issue scope/severity differences,
    and evidence or requirements that only became available later. A partial
