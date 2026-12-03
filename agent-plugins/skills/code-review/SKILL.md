@@ -1,13 +1,13 @@
 ---
 name: code-review
-description: Review local or PR diffs for defects, including UI/UX and accessibility failures, and test gaps without edits. Route standalone plans, specs, and feedback elsewhere.
+description: Review local or PR diffs for defects and test gaps without edits, including UI/UX, accessibility, and Terraform/OpenTofu. Route standalone plans, specs, and feedback elsewhere.
 ---
 
 # Code Review
 
-Review the requested changes as an independent engineer. Discover failure scenarios first, then independently verify them. Report confirmed defects and plausible risks with explicit evidence and verification verdicts.
+Discover failure scenarios, then independently verify them. Report confirmed defects and plausible risks with evidence and verification verdicts.
 
-Approve changes that preserve or improve overall code health without blocking on personal preference or unrelated pre-existing debt.
+Approve changes that preserve or improve code health. Personal preference and unrelated debt do not block approval.
 
 ## Keep execution read-only
 
@@ -96,9 +96,10 @@ Load only the language references needed by changed behavior and its tests:
 - Python: [references/review-python.md](references/review-python.md).
 - FastAPI endpoints, dependencies, response models, or streaming changes: also read [references/review-fastapi.md](references/review-fastapi.md) after establishing the installed FastAPI/Pydantic versions.
 - PHP or PHP-backed templates: [references/review-php.md](references/review-php.md).
+- Terraform/OpenTofu configuration, provider locks, module sources, or CI that selects, plans or applies affected stacks: [references/review-terraform.md](references/review-terraform.md). HCL for another tool does not trigger this guidance.
 - Makefiles (`Makefile`, `makefile`, `GNUmakefile`, `*.mk`), shell scripts, hook commands, or CI steps: [references/review-shell.md](references/review-shell.md), including inline commands in configuration files. For CI configuration changes, also apply the conditional CI checks above.
 
-Select language references by executed behavior, including inline programs in shell, CI, containers, and templates, rather than file extensions alone. In a mixed-language change, apply each reference to the relevant code and trace cross-language contracts once. These references refine the same evidence and severity rules; they are not separate verdicts or a request to apply one language's conventions to another. Language presence alone does not authorize a framework audit, dependency installation, formatter fix, or migration.
+Select references by executed behavior, including inline programs in shell, CI, containers, and templates. Apply each reference to its code and trace cross-language contracts once. Use shared evidence and severity rules and one verdict. Language presence alone does not authorize an audit, dependency installation, formatting fixes, or migration.
 
 Load detailed references only when the changed paths make them relevant and local repository guidance does not already answer the question:
 

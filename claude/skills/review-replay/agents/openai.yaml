@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Replay"
+  short_description: "Replay PR reviews and validate skill improvements"
+  default_prompt: "Use $review-replay to replay this historical PR range one by one and validate each review improvement before advancing."

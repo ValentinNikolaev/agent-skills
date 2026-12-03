@@ -7,6 +7,7 @@
       "monitor-ci",
       "plan-review",
       "prove-checks",
+      "review-replay",
       "review-retrospective",
       "review-spec",
       "verify-impl",

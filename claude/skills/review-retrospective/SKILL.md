@@ -18,6 +18,8 @@ future cost. A useful outcome can be that no change is justified.
 
 - Use for previous review runs, later feedback, repeated review friction, or
   review cost. A historical report is sufficient; a new diff is not required.
+- Use `review-replay` when the request is to replay
+  historical PRs and iteratively improve the reviewer against verified feedback.
 - Use `code-review` for a fresh diff, `plan-review` for an ordered plan,
   `review-spec` for a proposed specification, and `review-arch` for system
   boundaries. Do not repeat those reviews here.
