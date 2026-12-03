@@ -29,6 +29,11 @@ Use bounded scratch probes with harmless marker names and an argv-recording stub
 
 ## Check partial failures and unrelated work
 
+- For storage growth across multiple commands, convert requested sizes to the
+  same unit and distinguish a partition end offset from filesystem capacity.
+  Trace an already larger volume and a repeated run. Verify that a grow-only
+  path avoids shrink requests and that a failed resize blocks a success claim.
+
 For `tool_a "$@" && tool_b "$@" && tool_c "$@"`, trace a failure on one input in a batch. Does it suppress formatting, checks, or cleanup for unrelated files? Check per-file chains and separate recipe lines too: Make normally stops a target at the first failed recipe, and `set -e` can stop a script even after `&&` is removed.
 
 Establish the intended contract before flagging. Fail-fast is correct when later work requires the failed output. It is a candidate when independent tools/files must still run and one bad file prevents that work. Name the failed tool/input and the skipped unrelated work. A repair must both attempt required independent work and preserve an aggregate failure status; replacing `&&` with `;` or adding `|| true` alone can hide failures. Probe with a stub that fails for one input and records every attempted tool/file pair.

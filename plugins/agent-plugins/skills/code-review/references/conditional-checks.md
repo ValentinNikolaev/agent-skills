@@ -57,10 +57,13 @@ For changed error/status tables, apply the [contract pass](project-review-assets
 - Include cases where the same error type or message can arise from different causes. For example, `unexpected end of JSON input` can describe a truncated transfer or a complete but malformed body; the shared message alone does not establish the cause.
 - Identify the discriminating signal available to the classifier, such as declared length versus bytes received, completion status, HTTP status, or a typed transport error. Where the contract distinguishes transport from decode failures, a body shorter than its applicable declared length belongs on the transport side, while a complete malformed JSON body belongs on the decode side. Derive retryable versus final behavior separately from repository policy. If no reliable signal is available, state the ambiguity and missing evidence instead of assuming the message distinguishes the causes.
 - A boundary finding must name the discriminating signal, concrete inputs and expected class on each side, and the actual misclassification. Keep this evidence in the finding so remediation preserves the opposite case instead of simply flipping the classification.
+- For an alert or audit exclusion, compare the effective event predicate with the routine operations named in the change. Verify that administrative and destructive events outside that scope still reach the detector.
 
 ## Numeric limits
 
 For each numeric limit in a comment, PR description or UI text about the changed behavior, find the enforcing code. Identify the measured value, unit (bytes, code units or code points for text) and inclusive or exclusive endpoint. In a regex, identify the atom governed by `{n,m}` and count any literal prefix or suffix outside it. Trace the full input at N and N+1, adding N-1 for an exclusive maximum. Request the missing boundary pair if existing tests do not distinguish acceptance from rejection.
+
+When a provider or downstream API requires a bounded integer, check integrality and both range endpoints independently. Trace an unsupported value past any module or serialization defaults to the point where it is rejected or changes behavior.
 
 ## Inserted processing stages
 
