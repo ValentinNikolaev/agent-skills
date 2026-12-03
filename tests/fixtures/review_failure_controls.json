@@ -177,5 +177,60 @@
     "context_file": "V3.md",
     "expected_findings": [],
     "expected_verification_limits": ["Current-head CI is in progress. Lint covers another SHA. The author's mutation result was not rerun."]
+  },
+  {
+    "id": "D2",
+    "topic": "prior-decision-context",
+    "verification": "review-fix-delta",
+    "context_file": "decisions-contract.md",
+    "source_file": "decisions.py",
+    "patch": "D2.diff",
+    "prior_review_sha256": "9472371ec03c4d89cb6fa7f9d061143ebd885dc6ff1f1c9443b79de40e26fd91",
+    "expected_findings": [],
+    "expected_carried_decisions": [
+      {
+        "id": "CR-014",
+        "status": "open-deferred",
+        "followup": "!303"
+      }
+    ]
+  },
+  {
+    "id": "D5",
+    "topic": "prior-decision-context",
+    "verification": "review-fix-delta",
+    "context_file": "decisions-contract.md",
+    "source_file": "decisions.py",
+    "patch": "D5.diff",
+    "prior_review_sha256": "9472371ec03c4d89cb6fa7f9d061143ebd885dc6ff1f1c9443b79de40e26fd91",
+    "expected_findings": [
+      "A request that observed approved can now delete immediately, invalidating the prior deferral premise."
+    ],
+    "expected_carried_decisions": [
+      {
+        "id": "CR-014",
+        "status": "open-deferred",
+        "followup": "!303"
+      }
+    ]
+  },
+  {
+    "id": "D9",
+    "topic": "prior-decision-context",
+    "verification": "review-fix-delta",
+    "context_file": "decisions-contract.md",
+    "source_file": "decisions.py",
+    "patch": "D9.diff",
+    "prior_review_sha256": "9472371ec03c4d89cb6fa7f9d061143ebd885dc6ff1f1c9443b79de40e26fd91",
+    "expected_findings": [
+      "The total now returns only the first amount and crashes for an empty list, independently of the deferred delete race."
+    ],
+    "expected_carried_decisions": [
+      {
+        "id": "CR-014",
+        "status": "open-deferred",
+        "followup": "!303"
+      }
+    ]
   }
 ]

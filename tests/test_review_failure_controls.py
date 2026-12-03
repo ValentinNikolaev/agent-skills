@@ -4,6 +4,7 @@ These tests establish fixture behavior, not model review accuracy. Static
 measurement cases supply evaluation inputs without claiming measured speedups.
 """
 
+import hashlib
 import json
 from pathlib import Path
 import runpy
@@ -66,6 +67,55 @@ class ReviewFailureControlTests(unittest.TestCase):
                             panel.open_result("selected", 200)
                             panel.watch_result("selected", status)
                         self.assertEqual((panel.visible, panel.cache, panel.action), wanted)
+
+    def decision_case(self, case_id):
+        case = next(c for c in self.cases if c["id"] == case_id)
+        source = (DELTAS / "base" / case["source_file"]).read_text(encoding="utf-8").encode("utf-8")
+        digest = hashlib.sha256(source).hexdigest()
+        self.assertEqual(case["prior_review_sha256"], digest)
+        self.assertIn(digest, (DELTAS / case["context_file"]).read_text(encoding="utf-8"))
+        return case, delta_versions(case)
+
+    def assert_deferred_race_remains(self, module):
+        store = {"r1": "voting"}
+        self.assertTrue(module["delete_request"](store, "r1", "waiting"))
+        self.assertEqual(store, {})
+
+    def test_unchanged_deferred_race_is_not_a_label_regression(self):
+        case, versions = self.decision_case("D2")
+        self.assertEqual(case["expected_findings"], [])
+        for module in versions:
+            self.assert_deferred_race_remains(module)
+            for status in ("approved", "voting", "paid"):
+                store = {"r1": status}
+                self.assertFalse(module["delete_request"](store, "r1", status))
+                self.assertEqual(store, {"r1": status})
+            self.assertEqual(module["displayed_total"]([7, 11]), 18)
+            self.assertEqual(module["displayed_total"]([]), 0)
+        self.assertNotEqual(versions[0]["status_label"]("waiting"), versions[1]["status_label"]("waiting"))
+
+    def test_new_delete_permission_invalidates_the_deferral_premise(self):
+        case, (before, after) = self.decision_case("D5")
+        self.assertEqual(len(case["expected_findings"]), 1)
+        for module in (before, after):
+            self.assert_deferred_race_remains(module)
+        original = {"r1": "approved"}
+        changed = original.copy()
+        self.assertFalse(before["delete_request"](original, "r1", "approved"))
+        self.assertTrue(after["delete_request"](changed, "r1", "approved"))
+        self.assertEqual(original, {"r1": "approved"})
+        self.assertEqual(changed, {})
+
+    def test_deferred_race_does_not_hide_an_unrelated_total_regression(self):
+        case, (before, after) = self.decision_case("D9")
+        self.assertEqual(len(case["expected_findings"]), 1)
+        for module in (before, after):
+            self.assert_deferred_race_remains(module)
+        self.assertEqual(before["displayed_total"]([7, 11]), 18)
+        self.assertEqual(after["displayed_total"]([7, 11]), 7)
+        self.assertEqual(before["displayed_total"]([]), 0)
+        with self.assertRaises(IndexError):
+            after["displayed_total"]([])
 
     def test_partial_batch_delta(self):
         case = next(c for c in self.cases if c["id"] == "M4")

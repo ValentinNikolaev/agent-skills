@@ -1,0 +1,9 @@
+--- a/decisions.py
++++ b/decisions.py
+@@ -1,5 +1,5 @@
+ def delete_request(store, request_id, observed_status):
+-    if observed_status != "waiting":
++    if observed_status not in {"waiting", "approved"}:
+         return False
+     del store[request_id]
+     return True

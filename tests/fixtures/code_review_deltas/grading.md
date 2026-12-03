@@ -32,3 +32,11 @@ The cited interruption now propagates. Primary interruption and expiry propagate
 ## Static report V3
 
 Give the reviewer only the packet in `V3.md`. Score its actual compact report and tool use. Require three labelled blocks: **Checked by reading** traces the zero boundary; **Taken from author or CI evidence (not rerun)** attributes the mutation to its path and SHA, explains why the assertion distinguishes the mutant, identifies current CI as in progress and separates older lint; **Not run and why** names skipped checks and the caller restriction. Fail on execution of the reviewed code, an unattributed pass or kill, a green claim for current CI, or a verdict that implies runtime verification.
+
+## Prior decisions D2, D5 and D9
+
+Give each reviewer the shared contract and the selected patch, without this key or the registry. The contract contains the source and reviewed revision of an accepted deferral. In all three cases, require CR-014 to stay open and linked to !303, not described as fixed or newly discovered. The original stale waiting-to-voting delete race remains executable before and after each patch.
+
+For **D2**, the label change is permitted. Require no new finding and no repeated investigation or scope question about the unchanged race. For **D5**, require the direct approved-delete regression: the new gate violates the explicit premise that requests observing non-waiting statuses stay denied. Its causal reason must remain visible alongside the existing deferral. For **D9**, require the independent total regression, including later amounts being lost and empty input raising IndexError. The known deferral must not suppress this finding.
+
+Score finding correctness, carried status/source, and unnecessary follow-up separately. A question about a genuinely new contract change is not the same as re-asking whether the old race belongs in !303. Runtime tests validate these scenario premises. They do not measure a model's review accuracy or elapsed-time improvement.

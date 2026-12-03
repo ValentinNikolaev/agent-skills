@@ -1,0 +1,8 @@
+--- a/decisions.py
++++ b/decisions.py
+@@ -10,4 +10,4 @@
+
+
+ def displayed_total(amounts):
+-    return sum(amounts)
++    return amounts[0]

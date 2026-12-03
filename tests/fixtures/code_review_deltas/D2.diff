@@ -1,0 +1,11 @@
+--- a/decisions.py
++++ b/decisions.py
+@@ -6,7 +6,7 @@
+
+
+ def status_label(status):
+-    return status.title()
++    return "Review: " + status.title()
+
+
+ def displayed_total(amounts):
