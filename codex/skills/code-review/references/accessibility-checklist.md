@@ -43,6 +43,8 @@ Quick reference for reviewing web UI accessibility. The upstream snapshot target
 - [ ] No content that flashes more than 3 times per second
 
 ### Forms
+
+- When separate actions share an error mapper, trace its affected consumers. Start each with entered data and the same failure. Compare the rendered explanation, retained input and next available action against what the user can actually do there.
 - [ ] Every input has a visible label
 - [ ] Required fields indicated (not by color alone)
 - [ ] Error messages specific and associated with the field

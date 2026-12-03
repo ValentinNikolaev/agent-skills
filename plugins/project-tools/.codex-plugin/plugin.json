@@ -2,6 +2,6 @@
   "name": "project-tools",
   "description": "Project memory, decisions and skill maintenance",
   "skills": "./skills/",
-  "version": "42.2.0+codex.20261202132612",
+  "version": "42.3.0+codex.20261203102327",
   "hooks": "./hooks/codex.json"
 }

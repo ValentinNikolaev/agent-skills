@@ -33,6 +33,7 @@ Apply these checks only to changed Go behavior and nearby tests. The repository'
 - Follow a transaction through every return and check which operations actually use the transaction rather than the outer pool. Check commit errors, rollback handling, cancellation, and the isolation/locking contract relevant to the changed operation.
 - Check query parameters and driver-specific placeholders rather than assuming one SQL dialect. Trace tenant or authorization scope from trusted identity to the actual query. Do not flag safe SQL fragments solely because concatenation occurs.
 - For changed HTTP services, inspect request/body limits, configured timeouts, streaming behavior, and graceful shutdown against the real deployment. Avoid imposing arbitrary timeout values or a blanket ban on wildcard bind addresses.
+- If authentication consumes the body, follow route registration and middleware to the first read. Identify the deadline actually in force there and when it is cleared. Compare a valid signed request and a sibling route through their respective middleware.
 - For telemetry, inspect context propagation, goroutine ownership, and shutdown/flush behavior. Check metric units and cardinality; do not put raw user input, credentials, or unbounded identifiers into labels or logs.
 
 ## Tests

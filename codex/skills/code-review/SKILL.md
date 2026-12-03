@@ -58,7 +58,7 @@ For a fix round, apply the [delta checks](references/conditional-checks.md#revie
 
 1. Read the project's host-memory entry `code-review-integration` first. Follow [project review assets](references/project-review-assets.md) to verify or discover the project's review material, resolve pointers at the reviewed revision, and record provenance and applicable IDs. Read repository instructions and path-scoped rules. If rules the project names stay unresolved, [stop the round](references/project-review-assets.md#stop-when-rules-cannot-be-read) as `INCOMPLETE` and report it. Do not review without them.
 2. Record the root, `git status --short` and starting head SHA. Re-resolve the reviewed branch or PR head immediately before reporting. If it moved, review `<reviewed>..<new>` as a delta in this pass, check the head again and report both SHAs. For a rewritten or re-signed chain, compare the corresponding old and replacement commits with `git rev-parse <sha>^{tree}` for each. State whether the trees match. Carry findings across identical trees, recheck changed paths otherwise. If an object or live head is unavailable, report that limit.
-3. Derive intent from the request, issue, spec, PR description and tests. Verify saved criteria belong to this work item and still apply after later decisions. Record unresolved intent.
+3. Derive intent from the request, issue, spec, PR description and tests. Check saved criteria against this work item's latest decision. Pair an external review's head with its request-time description. Resolve conflicts against the dated decision and code. Name the stale artifact or missing evidence.
 4. Choose the first verified base in order: caller-supplied base, provider-reported PR base, remote default branch, existing local `main`, `master` or `develop`. Ask if none can be verified.
 5. Collect one current-state diff from the merge base to the working tree so committed, staged, and unstaged tracked changes are represented together. Treat every line of an untracked file as added.
 6. If the user supplied paths, filter the unified scope to those paths after resolving them inside the repository.
@@ -109,7 +109,7 @@ Load detailed references only when the changed paths make them relevant and loca
 
 - [testing-patterns.md](references/testing-patterns.md) for JavaScript or TypeScript tests when its Jest, React Testing Library, Supertest, or Playwright examples match the repository's actual tools; otherwise use the local runner and the TypeScript review reference;
 - [security-checklist.md](references/security-checklist.md) for web trust boundaries, authentication, authorization, input handling, dependency security, or LLM features;
-- [performance-checklist.md](references/performance-checklist.md) for web performance, database, API, rendering, or resource-bound concerns;
+- [performance-checklist.md](references/performance-checklist.md) for web, database, API, rendering or resource concerns. Apply [optimization checks](references/conditional-checks.md#optimization-claims) to changed matchers and performance claims;
 - [accessibility-checklist.md](references/accessibility-checklist.md) for UI behavior diffs at every depth. For each new interactive control, follow shared component styles and record the [adjacent hit-area check](references/accessibility-checklist.md#adjacent-hit-areas) in coverage;
 - [observability-checklist.md](references/observability-checklist.md) for production logs, metrics, traces, alerts, and telemetry verification;
 - [definition-of-done.md](references/definition-of-done.md) only when the repository defines a completion gate or the user asks for merge readiness.
@@ -160,6 +160,7 @@ When a bounded check already provides numeric expectations and actual results, [
 
 ## Verify the verification story
 
+- Carry measured budget risks across deltas with their revision, conditions and pending acceptance check until the agreed measurement or owner decision settles them.
 - Attribute tests, builds, lint, types, manual checks, screenshots and before/after evidence to their source. Claim execution only for results you observed yourself.
 - When behavior-defining data lives outside the repository (prompts, knowledge-base/rule rows, feature flags, remote config), record the source and capture time of any snapshot used as evidence and compare it with edits mentioned in the issue/PR discussion. A snapshot older than a known edit is a verification limit, not evidence of current content. Name the fresh read needed to confirm it; unknown capture time or edit chronology also limits verification.
 - Passing tests alone do not establish coverage. Before requesting another test, name the concrete regression it should catch and check whether an existing case already covers it. Prefer the smallest useful extension over a parallel suite. Review added tests for brittle copy assertions and unrelated framework or global behavior using [the conditional test checks](references/conditional-checks.md#tests-and-verification); test counts and new public methods alone do not establish a coverage gap.
