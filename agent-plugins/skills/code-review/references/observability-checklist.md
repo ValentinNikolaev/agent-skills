@@ -33,6 +33,7 @@ Telemetry without a question is noise. Before instrumenting anything:
 - [ ] No secrets, tokens, passwords, or unredacted PII in any log line
 - [ ] Fields are allowlisted — no whole request/response bodies, no auth headers
 - [ ] External service calls logged with metadata only: endpoint, status, latency, attempt count, sanitized identifiers
+- [ ] Changed fallback and refusal events describe the branch actually taken. If diagnosing a mismatch requires both values, check that the event identifies the observed and applicable expected values within the existing allowlist and redaction rules.
 - [ ] Actual log output spot-checked: structured fields, not `[object Object]`
 
 ## Metrics

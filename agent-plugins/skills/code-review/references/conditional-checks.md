@@ -211,7 +211,7 @@ Regression example: a client deadline expires, then its installed cleanup path i
 - Derive acknowledgement and retry semantics from the actual queue framework and repository policy.
 - Distinguish malformed messages that should be discarded or dead-lettered from transient processing failures that should retry.
 - Check whether a swallowed error can acknowledge incomplete work.
-- Verify idempotency under redelivery and concurrent delivery for the same entity.
+- Verify idempotency under redelivery and concurrent delivery for the same entity. When a changed decision can run again for the same attempt, carry the first delivery's persisted state into the second. Vary any relevant input that can change between deliveries, such as a recovered dependency. Check for repeated decisions or effects on the same attempt and preserve the behavior of a genuinely new attempt.
 - Check retry limits, poison-message handling, visibility or lease renewal, and partial side effects.
 
 Do not assume one platform's convention, such as returning `nil` or an error, applies to another worker runtime.
@@ -219,7 +219,7 @@ Do not assume one platform's convention, such as returning `nil` or an error, ap
 ## Multi-system writes
 
 - Trace database, queue, cache, and external API effects in execution order.
-- At every failure boundary, determine whether state rolls back, remains intentionally partial, or converges through an idempotent retry. After committed effects, treat the hand-off, compensation, or escalation itself as fallible: trace its error branch through the caller. Logging and returning a handled/stop result can abandon incomplete work; verify that failure reaches a retrying or alerting path.
+- At every failure boundary, determine whether state rolls back, remains intentionally partial, or converges through an idempotent retry. After a committed effect, step through each subsequent failure separately. Record the surviving local and external state, skipped effects, caller result, and the actual worker or process that can recover the original operation. Verify that its next read or claim selects that state and that recovery preserves already completed effects. Treat the hand-off, compensation, or escalation itself as fallible: trace its error branch through the caller and verify that failure reaches a retrying or alerting path.
 - Trace every refusal or early return, including a disabled feature flag, validation failure, conflict, or 503/409 response, and list side effects already committed before it. Irreversible request effects, including identity pins, external calls, and durable inserts, must follow every refusal decision for that request. A refusal after committing such an effect is a defect; identify both, distinguishing unrelated audit records from the requested effect.
 - On resume/retry paths, trace every operation argument sent to an external call to the persisted record. New request values must not replace the recorded subject, owner, destination, or other operation input; a stale entry handle can now identify a different entity. If an argument is derived, prove the derivation uses the persisted record.
 - An optional or side path placed before the primary call on a request path must preserve the caller's deadline for the primary operation. Trace its maximum wait, retries, and cancellation/cleanup; a best-effort label or swallowed error does not bound how much of the caller's budget it consumes.
