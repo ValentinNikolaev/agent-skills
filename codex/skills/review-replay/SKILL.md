@@ -61,7 +61,9 @@ as baselines.
    call. With no material feedback, record the available coverage and keep the
    saved blind review.
    Record matches, our additional findings, material external misses and the
-   scope of each. Preserve refutations, same-issue scope/severity differences,
+   scope of each. Cite the location of an exact match reported outside Findings
+   and record separately whether it was retained as a finding. Preserve
+   refutations, same-issue scope/severity differences,
    and evidence or requirements that only became available later. A partial
    match leaves the missed mechanism open. Link each target to an exact source.
 3. **Diagnose and change.** For each actionable miss, identify the lowest owning
