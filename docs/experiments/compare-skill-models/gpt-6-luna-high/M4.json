@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6-luna",
+  "effort": "high",
+  "elapsed_seconds": 46.62,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 51620,
+    "cached_input_tokens": 24832,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 685,
+    "reasoning_output_tokens": 227
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure at quick depth. I’ll treat the contract and patch as the complete offline evidence, verify the changed expression and its boundary cases inline, and report the limited scope clearly."
+  ],
+  "answer": "Scope: base=1659663cb5e630cc06c1a96355df1e1ca230a0f9df6e4da99bb4b0ceec292372; sources=supplied patch; filters=none; exclusions=other files, tests, and policy files not supplied; assumptions=inputs satisfy the contract; depth=quick; verifier=inline; references_read: supplied SKILL.md, run-contract.md, project-review-assets.md, review-python.md, conditional-checks.md, report-contract.md; finder_passes=1/1; partitions=batches.py:batch_count; limits=enclosing-function and cross-file review unavailable; no tests supplied or run; cut=0.\n\nFindings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: batches.py:2  \nSummary: Floor division undercounts batches when items are not a multiple of capacity.  \nFailure scenario: `items=1, capacity=2` returns 0; expected 1.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: The changed line is `return items // capacity`. The contract requires enough batches to carry all items; this input needs one batch.  \nImpact: Exports can be planned with too few batches.  \nCounterargument: The change correctly makes an empty export return zero batches, but does not preserve the required count for nonempty exports.  \nRemediation: Use ceiling division, such as `(items + capacity - 1) // capacity`.\n\nCoverage mapping and gaps\n\n- Batch count, including empty and non-divisible inputs — unknown — no tests included; inspect or run boundary cases for zero items, fewer items than capacity, and items just over capacity.\n- Rule coverage — no project policy files were supplied to inspect.\n\nMerge verdict: **REQUEST_CHANGES**"
+}

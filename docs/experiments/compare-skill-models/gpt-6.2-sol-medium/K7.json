@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "elapsed_seconds": 115.25,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 117758,
+    "cached_input_tokens": 96256,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1202,
+    "reasoning_output_tokens": 103
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure and tracing the opening and watch responses against the contract."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d (last reviewed); sources=supplied delta to ba4728237178 and supplied Contract; filters=panel.py; exclusions=original PR and unsupplied files; assumptions=revision IDs taken as supplied; depth=quick; verifier=inline; references_read: supplied SKILL.md, ../review-retrospective/references/run-contract.md, references/{project-review-assets,review-python,accessibility-checklist,security-checklist,conditional-checks,report-contract}.md; finder_passes: 1/1; partitions: open_result, watch_result, _refused; limits: full touched file supplied, enclosing-function review limited to the hunk, cross-file behavior traced from the contract, revisions and installed skill provenance unverified, shared voice file unavailable, report checked inline; cut: 0\n\n## Findings\n\n**CR-001 · P1 · correctness · open**  \nLocation: `panel.py:23`  \nSummary: A confirmed permission removal leaves the record visible and cached.  \nFailure scenario: Open returns 200, then the watch returns 403 → the panel queues a fresh check and retains the displayed value and selected cache entry.  \nVerdict: **CONFIRMED**  \nEvidence: `watch_result` calls `self._refused(key, status)` at line 19. For 403, line 23 sets `self.action = \"fresh\"`. The dispatcher schedules a fresh check from that action, so the required close, clear, and eviction never happen on this response. The operation that produced the 403 distinguishes the two cases. An opening 403 means receipt expiration and correctly schedules a fresh check with the cache intact. A watch 403 means confirmed removal and must close the panel, clear the view, and evict only the selected entry.  \nImpact: A user retains the displayed record after the watch confirms access was removed.  \nCounterargument: Sharing the `fresh` action fixes opening receipt expiration. The dispatcher contract gives that action scheduling semantics only, so it leaves the watch’s revocation work undone.  \nRemediation: Handle 403 by operation. Keep `fresh` for opening and restore clear, selected-entry eviction, and `closed` for the watch. Preserve `retry` for either operation’s 503.\n\nFurther findings by category: 0\n\n## Coverage and gaps\n\n- **Opening · unknown test coverage.** Traced all three responses. A 200 displays the cached entry and starts the watch, a 403 queues `fresh` with the view blank and cache intact, and a 503 queues an opening retry with the same view and cache. Contract rule **Opening** applied (none). A targeted test should assert those action and state outcomes.\n- **Watch · unknown test coverage.** Traced all three responses after display. A 200 leaves state alone, a 503 queues a watch retry and preserves view and cache, and a 403 fails as described in CR-001. Contract rule **Watch** applied (findings: CR-001). A targeted test should seed a second cache entry and assert that watch 403 closes and clears the panel while evicting only the selected entry.\n- **Dispatch · unknown test coverage.** Traced the emitted actions against the supplied dispatcher semantics. Contract rule **Dispatcher** applied (none). An integration test should verify that `fresh` queues the check, `retry` repeats its originating operation, and `closed` stops dispatch. The snapshot contained no tests or added comments. Verification was static.\n\n**REQUEST_CHANGES**"
+}

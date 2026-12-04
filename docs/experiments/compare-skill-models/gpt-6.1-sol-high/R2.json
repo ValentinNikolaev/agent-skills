@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6.1-sol",
+  "effort": "high",
+  "elapsed_seconds": 148.45,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 86898,
+    "cached_input_tokens": 63488,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1404,
+    "reasoning_output_tokens": 516
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure to this delta, with inline verification against the contract. I’ll check expiration and outage behavior for both opening and watching, then report any defects and verification limits."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied round delta to 969b11d2c1f081d026f8ad6d28232a9429f6058912a27796defeb6c5845176e1; filters=panel.py; exclusions=outside supplied snapshot; assumptions=supplied contract and revision identities; depth=quick; verifier=inline; references_read: supplied SKILL.md, run-contract.md, project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md; finder_passes: discovery and separate inline verification completed; partitions=open_result/watch_result/_refused; limits=source inspection only, no execution or broader caller/renderer coverage, repository provenance and host memory unverified, shared voice file not read, report helper not run, timestamps/model/usage unknown; cut: 0.\n\n**Findings**\n\nNo findings retained. The change fixes opening expiration while preserving confirmed revocation behavior.\n\nFurther findings by category: none (0).\n\n**Coverage mapping and gaps**\n\nI traced these paths through the supplied proposed code, then checked each result against the contract:\n\n| Path | Source-verified result |\n|---|---|\n| Opening, 200 | Displays the cached value and sets `watch`. |\n| Opening, 403 | Passes `opening=True`; sets `fresh`, preserving the blank view and cache. |\n| Opening, 503 | Sets `retry`, preserving the blank view and cache. |\n| Watching, 200 | Leaves the displayed value and cache unchanged. |\n| Watching, 403 | Passes `opening=False`; clears the view, removes only `key`, and sets `closed`. |\n| Watching, 503 | Sets `retry`, preserving the displayed value and cache. |\n\nThe decisive boundary is `if status == 403 and opening:` at `panel.py:22`. Its opening branch changes only the action. The following `elif status == 403:` retains removal behavior for watch responses. Thus, fixing expiration does not transfer the defect to confirmed access removal.\n\nSource-qualified rule disposition:\n\n- Contract: opening, watch, selected-entry eviction and dispatcher action semantics — **applied (none)**.\n- `conditional-checks.md`: Review-fix deltas and Classification boundaries — **applied (none)**; checked opening versus watching for both 403 and 503.\n- `review-python.md`: Values and contracts; Exceptions and security — **applied (none)** within the supplied status/cache paths.\n- `project-review-assets.md`: test/comment pass — **applied (none)**; no tests or added comments appear in this delta. New wire-field checks are not applicable.\n- `accessibility-checklist.md`: Operator workflow and control state — **applied (none)** for action transitions; rendered feedback and interaction are outside the snapshot.\n\nAutomated coverage is **unknown** for all six paths: no tests were supplied or executed. The concrete verification step is a six-case operation/status test asserting `visible`, `action`, and cache contents, including preservation of an unrelated cache entry. No regression test was observed failing against the reviewed version.\n\n**Merge verdict: APPROVE** for the supplied delta and contract."
+}

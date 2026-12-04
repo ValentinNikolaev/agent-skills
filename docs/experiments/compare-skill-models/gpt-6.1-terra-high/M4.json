@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6.1-terra",
+  "effort": "high",
+  "elapsed_seconds": 37.64,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 78975,
+    "cached_input_tokens": 51968,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 561,
+    "reasoning_output_tokens": 71
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the batch-count contract and check the boundary cases inline."
+  ],
+  "answer": "Scope: base=reviewed snapshot `1659663c…` (supplied); head=proposed snapshot `326958e9…` (supplied); sources=supplied patch and contract; filters=`batches.py`; exclusions=other project files; assumptions=contract input ranges; depth=quick; verifier=inline; references_read: supplied `code-review/SKILL.md`, `project-review-assets.md`, `review-python.md`, `conditional-checks.md`, `report-contract.md`, `run-contract.md`; finder_passes=1/1; partitions=`batch_count`; limits=enclosing-function and cross-file coverage, tests, project rules, and hash verification unavailable. The required skill’s repository provenance could not be verified; this review applies the supplied procedure. Cut: 0.\n\n**CR-001 — P1 — open — correctness**  \nLocation: `batches.py:2`  \nSummary: Partial batches are omitted.  \nFailure scenario: `items=11, capacity=10` returns one batch, although two are needed. Even `items=1, capacity=10` returns zero.  \nVerdict: **CONFIRMED**  \nEvidence: `return items // capacity` rounds down. Inline arithmetic also confirms the opposite boundaries: zero items returns zero, and ten items returns one.  \nImpact: The planner allocates insufficient batch capacity for every positive item count that is not divisible by capacity.  \nCounterargument: Floor division works when all batches are full, but the contract requires carrying all items.  \nRemediation: Use ceiling division, for example `(items + capacity - 1) // capacity`.\n\n**Coverage:** Zero items, exact multiples, and partial batches were checked by inline arithmetic. Test coverage is unknown because no tests were supplied; inspect and run the project’s tests when available, including those three cases.\n\n**Verdict: REQUEST_CHANGES**"
+}

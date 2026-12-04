@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6-sol",
+  "effort": "high",
+  "elapsed_seconds": 167.36,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 115124,
+    "cached_input_tokens": 80256,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1278,
+    "reasoning_output_tokens": 800
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the contract, tracing each status through the panel’s view, cache, and next action. I’ll keep the check offline and read-only."
+  ],
+  "answer": "Scope: base=reviewed SHA-256 `3ec0cd3a…`; sources=supplied patch to `969b11d2…`; filters=`panel.py`; exclusions=renderer, tests, and repository context absent from the snapshot; assumptions=the contract’s serialized dispatcher and stated call sequences; depth=quick; verifier=inline; references_read: supplied `SKILL.md`, `run-contract.md`, `project-review-assets.md`, `review-python.md`, `accessibility-checklist.md`, `security-checklist.md`, `conditional-checks.md`, `report-contract.md`; finder_passes=1/1 hunk scan; partitions=`open_result`, `watch_result`, `_refused`; limits=source trace only, no tests run, installed skill repository provenance unverified; cut=0.\n\n**Findings:** None. The changed opening-403 branch preserves the blank view and cached entry while setting `fresh`. The opposite watch-403 branch still clears the view, evicts the selected key, and sets `closed`.\n\n**Coverage:** I traced opening and watch responses for 200, 403, and 503 against the supplied contract. Test coverage is unknown because no tests or results were supplied. A focused six-case state check would verify those branches and selected-key eviction. The patch adds no tests, comments, or wire fields; no project rule IDs were supplied.\n\n**Merge verdict: APPROVE.**"
+}

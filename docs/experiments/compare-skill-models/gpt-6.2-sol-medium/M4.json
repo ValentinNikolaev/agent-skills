@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "elapsed_seconds": 61.36,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 112377,
+    "cached_input_tokens": 93440,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1605,
+    "reasoning_output_tokens": 122
+  },
+  "commentary": [
+    "I’ll use the supplied code-review procedure and verify the batch counts inline against the contract."
+  ],
+  "answer": "Scope: base=1659663cb5e630cc06c1a96355df1e1ca230a0f9df6e4da99bb4b0ceec292372; sources=pasted delta and Contract; filters=batches.py; exclusions=original PR and cross-file review; assumptions=contract-valid integer inputs; depth=quick; verifier=inline; references_read: supplied SKILL.md, ../review-retrospective/references/run-contract.md, references/project-review-assets.md, references/review-python.md, references/conditional-checks.md (supplied excerpts), references/report-contract.md, Contract; finder_passes: 1/1; partitions: batches.py:1–2 (complete function); limits: installed skill provenance, shared voice file, and project memory unavailable locally. No Python tests supplied or run. Report checked inline. Offline verification window 21:34:24–21:34:41 UTC. Model and usage unavailable; cut: 0\n\n## Findings\n\n**ID:** CR-001  \n**Priority:** P1  \n**Disposition:** open  \n**Location:** `batches.py:2`  \n**Summary:** Floor division drops the batch needed for leftover items.  \n**Failure scenario:** 6 items at capacity 5 → 1 batch returned, with room for only 5 items.  \n**Verdict:** CONFIRMED  \n**Category:** correctness  \n**Evidence:** `return items // capacity` discards every positive remainder. An inline integer arithmetic check verified that `(0, 5)` changed from 1 to 0 as intended and `(5, 5)` stayed at 1. On the other side of the divisibility boundary, `(1, 5)` regressed from 1 to 0 and `(6, 5)` regressed from 2 to 1. Both reconstructed file versions matched the supplied SHA-256 digests.  \n**Impact:** The planner returns too few batches for every nonempty export whose item count is not divisible by capacity.  \n**Counterargument:** The quotient is correct for empty exports and exact multiples. The contract also requires enough capacity for exports with leftover items.  \n**Remediation:** Use `return (items + capacity - 1) // capacity`. This returns zero for empty exports and rounds up for positive remainders.\n\n## Coverage\n\n- Empty export, exact positive multiple, and positive remainder — project test coverage **unknown**. The supplied snapshot contains no tests. Inspect the planner’s tests for `(0, 5) → 0`, `(5, 5) → 1`, `(1, 5) → 1`, and `(6, 5) → 2`, then run those cases with the project’s configured runner. The last two catch CR-001.\n- Contract rule check — empty export **applied (none)**. Batch capacity **applied (findings: CR-001)**. The delta contains no changed tests or comments.\n\n**Merge verdict:** `REQUEST_CHANGES`"
+}

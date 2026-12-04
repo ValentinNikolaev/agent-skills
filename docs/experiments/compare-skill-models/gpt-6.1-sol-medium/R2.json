@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6.1-sol",
+  "effort": "medium",
+  "elapsed_seconds": 83.8,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 86121,
+    "cached_input_tokens": 65408,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1127,
+    "reasoning_output_tokens": 317
+  },
+  "commentary": [
+    "I’ll apply the supplied code-review procedure to this delta, then verify the opening and watch outcomes inline against the contract. I’ll keep the review offline and read-only."
+  ],
+  "answer": "Scope: base=reviewed SHA-256 3ec0cd3… → proposed 969b11d… (supplied identifiers, not recomputed); sources=pasted review-fix delta; filters=panel.py; exclusions=original PR and external files; assumptions=contract’s serialized calls and initial state; depth=quick; verifier=inline; references_read: supplied code-review/SKILL.md, references/{project-review-assets,review-python,accessibility-checklist,security-checklist,conditional-checks,report-contract}.md, review-retrospective/references/run-contract.md; finder_passes=1/1 scoped discovery followed by separate verification; partitions=open_result/watch_result/_refused; limits=source inspection only, no cross-file coverage, host memory/local voice file and installed skill repository provenance unavailable; cut=0.\n\n**Findings**\n\nNone retained after inline verification.\n\nThe opening-expiration fix addresses the reported failure: `panel.py:22–23` selects `self.action = \"fresh\"` without clearing the view or evicting the cache. Under the contract’s blank opening state, the entry remains undisplayed pending the fresh check.\n\nI separately checked the opposite boundary: `watch_result` passes `opening=False`, so a watch 403 still reaches the branch that clears the displayed value, removes the selected cache entry and closes the panel.\n\nFurther findings by category: 0.\n\n**Coverage mapping and gaps**\n\nAll six contractual outcomes were manually traced through the supplied code:\n\n| Contract path | Source-traced result |\n|---|---|\n| Opening 200 | Displays the cached entry; schedules watch |\n| Opening 403 | Schedules fresh check; preserves blank view and cache |\n| Opening 503 | Schedules opening retry; preserves blank view and cache |\n| Watch 200 | Preserves current view and cache |\n| Watch 403 | Clears view; evicts only `key`; closes |\n| Watch 503 | Schedules watch retry; preserves view and cache |\n\nSource-qualified rule disposition:\n\n- **Contract — opening outcomes, watch outcomes, selected-entry eviction and dispatcher semantics:** applied (none).\n- **conditional-checks.md — Review-fix deltas / Classification boundaries:** applied (none). Compared opening expiration with confirmed watch removal, and each with its 503 outage case; the explicit `opening` flag preserves their different meanings.\n- **project-review-assets.md — test/comment pass:** applied (none); no added tests or comments.\n- **project-review-assets.md — contract/wire pass:** no new wire fields or status values; both internal `_refused` callers supply the required keyword argument.\n- **accessibility-checklist.md — operator recovery:** checked only the contract’s action transitions; renderer, feedback and keyboard behavior were unavailable.\n\nAutomated coverage is **unknown**: no tests or runner configuration were supplied, and no commands or tests were executed. To establish it, run the project’s configured tests for the six outcomes above, including a second cache key to verify selective eviction. Report-contract checks were applied inline; the helper script was unavailable.\n\n**Merge verdict: APPROVE** within the supplied contract and snapshot."
+}

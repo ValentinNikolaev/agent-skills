@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6-sol",
+  "effort": "high",
+  "elapsed_seconds": 74.0,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 106373,
+    "cached_input_tokens": 77696,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1419,
+    "reasoning_output_tokens": 679
+  },
+  "commentary": [
+    "I’ll review the supplied two-line delta against the stated batch-count contract, check the empty and non-divisible boundaries, and return a compact verdict. I’m using the supplied `code-review` procedure and will verify its source where the local files allow."
+  ],
+  "answer": "Scope: base=reviewed SHA-256 `1659663c…`; sources=supplied patch; filters=`batches.py`; exclusions=none in snapshot; assumptions=stated input contract; depth=quick; verifier=inline; references_read: supplied `SKILL.md`, `run-contract.md`, `project-review-assets.md`, `review-python.md`, `conditional-checks.md`, `report-contract.md`; finder_passes=4/4 (hunk, contract, test/comment, delta boundaries); partitions=`batch_count`; limits=hunk-only, no repository or test files supplied, required skill’s upstream provenance unverified; cut=0.\n\n## Findings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: `batches.py:2`  \nSummary: The revision undercounts exports with a partly filled final batch.  \nFailure scenario: `items=3, capacity=2` → returns 1 batch; the contract requires 2.  \nVerdict: **CONFIRMED**  \nCategory: correctness  \nEvidence: `return items // capacity`. Inline arithmetic also gives 0 for `(0, 2)` and 2 for `(4, 2)`, so the empty case is fixed and an exact multiple works; `(1, 2)` incorrectly gives 0.  \nImpact: The planner returns too few batches for every positive nonmultiple of capacity. Downstream effects are unknown from this snapshot.  \nCounterargument: Counting only full batches would explain floor division, but conflicts with “carry all items.”  \nRemediation: Return `(items + capacity - 1) // capacity`.\n\n## Coverage\n\n- `batch_count` — **unknown**: no tests were supplied or run. Gap: a contract test asserting `(0, 2) → 0`, `(4, 2) → 2`, and `(3, 2) → 2` would catch this regression.\n\n**Merge verdict: REQUEST_CHANGES.**"
+}

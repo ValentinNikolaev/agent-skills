@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6-luna",
+  "effort": "high",
+  "elapsed_seconds": 130.1,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 85296,
+    "cached_input_tokens": 53248,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1690,
+    "reasoning_output_tokens": 1173
+  },
+  "commentary": [
+    "I’ll review the supplied two-version patch against the contract, check the required review-source and voice instructions if available locally, and verify each outcome inline. I’ll stay within the hunk and supplied evidence, as requested for quick depth."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied contract and patch; filters=none; exclusions=none; assumptions=only the statuses and call sequences in the contract; depth=quick; verifier=inline; references_read: agent-plugins/skills/code-review/SKILL.md, references/review-python.md, references/conditional-checks.md#Review-fix-deltas, references/accessibility-checklist.md, references/report-contract.md; finder_passes=3/3; partitions=panel.py::{open_result, watch_result, _refused}; limits=no enclosing-function, caller, test-file, or project-rule inspection beyond supplied evidence; no tests run; cut=0.\n\n**Findings:** None after inline verification. Opening 403 selects `fresh` while preserving the blank view and cached entry; opening 503 selects `retry`. Watch 403 clears the view, evicts the selected entry, and closes; watch 503 preserves the view and cache and selects `retry`. These transitions match the supplied contract.\n\n**Coverage mapping and gaps**\n\n- Opening and watch refusal transitions — **unknown** for test coverage; no test files were supplied. To verify, inspect the changed-path tests for the 403 and 503 cases on both opening and watch flows.\n- Supplied review checks: `review-python` — applied (none); `conditional-checks` review-fix boundary pass — applied (none); accessibility operator-state pass — applied (none). Project-specific rules were not supplied.\n\n**Merge verdict: COMMENT** — no code defect found in the supplied delta; changed-path test coverage remains unverified."
+}

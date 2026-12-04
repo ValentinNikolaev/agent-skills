@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compare Skill Models"
+  short_description: "Compare model performance on matched skill trials"
+  default_prompt: "Use $compare-skill-models to compare two models on the same skill and grade their first answers."

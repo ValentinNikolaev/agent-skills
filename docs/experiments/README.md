@@ -1,5 +1,7 @@
 # Skill experiments
 
+The [matched model comparison](compare-skill-models/README.md) runs the pinned review skill on K7, R2 and M4 and grades each model against the original key.
+
 The [Luna counterexample experiment](code-review-luna-counterexamples/README.md) tests an additional review pass on historical misses and ten new PRs, including four held back for the final comparison.
 
 The [v40 follow-up on eight new Go and Python PRs](code-review-v40-new-prs/README.md) compares Sol and Luna and traces missed Go findings through repeated reviews, candidate verification, and executable checks.

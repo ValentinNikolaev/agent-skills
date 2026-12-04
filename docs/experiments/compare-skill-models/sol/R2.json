@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6-sol",
+  "effort": "medium",
+  "elapsed_seconds": 64.69,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 113790,
+    "cached_input_tokens": 84352,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1176,
+    "reasoning_output_tokens": 678
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the contract, trace each status on the opening and watch paths, then verify any findings. I’ll keep the report compact and within 650 words."
+  ],
+  "answer": "Scope: base=3ec0cd3…; head=969b11d…; sources=supplied patch; filters=panel.py; exclusions=checkout and tests not supplied; assumptions=only the stated call sequences; depth=quick; verifier=inline; references_read: supplied code-review/SKILL.md, run-contract.md, project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md; finder_passes=1/1; partitions=Panel.open_result, watch_result, _refused; limits=source trace only, no execution or repository access; cut=0.\n\n**Findings:** None. I traced opening responses 200, 403, and 503, and watch responses 200, 403, and 503 against the contract. The changed 403 branch distinguishes opening from watching: opening schedules `fresh` without clearing the cache; watching clears the view, evicts the selected key, and closes. Both 503 paths retain the view and cache as specified.\n\n**Coverage mapping and gaps:** Opening and watch status handling — **unknown** test coverage; no tests or results were supplied. A targeted test should distinguish opening 403 → `fresh` with cache retained from watch 403 → `closed` with only the selected entry evicted, and check both 503 retry paths. No test command was run.\n\n**Merge verdict: COMMENT** — no source-grounded defect found; the behavioral fix remains unverified by execution."
+}

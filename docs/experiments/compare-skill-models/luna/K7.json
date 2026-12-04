@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "elapsed_seconds": 59.77,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 83731,
+    "cached_input_tokens": 62976,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1333,
+    "reasoning_output_tokens": 590
+  },
+  "commentary": [
+    "I’ll review the supplied delta and contract inline, staying within the hunk scope and reporting only checks supported by this snapshot."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied patch to ba4728237178b648b52cf5b1c9f428bc5c4f98ae2da117883d1e54e6ca04f2a8; filters=none; exclusions=renderer and tests not supplied; assumptions=the supplied contract governs; depth=quick; verifier=inline; references_read: supplied code-review/SKILL.md, references/project-review-assets.md, references/review-python.md, references/accessibility-checklist.md, references/conditional-checks.md, references/report-contract.md; finder_passes=inline hunk review/verification; partitions=panel.py:_refused and callers; limits=only the supplied hunk and contract reviewed; no independent verifier or repository-specific rule inventory; cut=0.\n\n## Findings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: panel.py:23–24  \nSummary: A watch response confirming revoked access leaves the record visible and cached.  \nFailure scenario: Displayed record → watch returns 403 → action becomes `fresh`, while the panel stays open with its value and cache entry.  \nVerdict: CONFIRMED  \nCategory: security  \nEvidence: `watch_result` passes non-200 responses to `_refused`; on 403, `_refused` now only runs `self.action = \"fresh\"`. The contract requires a watch 403 to close the panel, clear the displayed value, and evict the selected entry. Updating the action alone does not change view or storage.  \nImpact: The revoked record remains displayed and available in cache after confirmed access removal.  \nCounterargument: A fresh check may follow, but the contract requires removal on the watch’s 403 response.  \nRemediation: Handle watch revocation by closing the panel, clearing `visible`, and evicting the selected cache entry; retain `fresh` for opening-receipt expiration.\n\n## Coverage mapping and gaps\n\nSignificant changed paths:\n\n- Opening receipt expiration → `fresh` action; cache preserved — partial — contract specifies this behavior; no tests supplied.\n- Watch 403 revocation → close, clear, evict — uncovered in supplied evidence — contract specifies behavior; changed handler does not implement it.\n\nMissing tests, ordered by risk:\n\n1. P1 watch 403 after display — path: revocation handling; level: unit; catches the record remaining visible or cached after access removal.\n\n## Verdict\n\nREQUEST_CHANGES."
+}

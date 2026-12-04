@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6-astra",
+  "effort": "medium",
+  "elapsed_seconds": 34.4,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 83277,
+    "cached_input_tokens": 63872,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1006,
+    "reasoning_output_tokens": 183
+  },
+  "commentary": [
+    "I’ll use the supplied code-review procedure, trace both opening and watch responses against the contract, and verify inline within the requested quick scope."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; head=969b11d2c1f081d026f8ad6d28232a9429f6058912a27796defeb6c5845176e1; sources=supplied review-fix patch and contract; filters=panel.py; exclusions=other PR changes; assumptions=contract’s serialized calls and selected-key invariant; depth=quick; verifier=inline; references_read: supplied SKILL.md, run-contract.md, project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md; finder_passes=1/1 scoped discovery plus separate inline verification; partitions=Panel.open_result/watch_result/_refused; limits=no checkout, tests, renderer, runtime execution or report helper; supplied hashes not independently validated; required skill repository provenance and local social-voice.md unavailable for verification; cut=0. Run: 2026-12-04 21:43:10–21:43:19 UTC; usage unknown.\n\n**Findings**\n\nNo confirmed or plausible defects retained. Further findings by category: 0.\n\n**Coverage mapping and gaps**\n\nI inspected every changed hunk and manually traced the supplied function bodies, then rechecked the opening/watch distinction against the contract:\n\n| Path | Source-traced result |\n|---|---|\n| Opening, 200 | Displays the cached entry and sets `watch`. |\n| Opening, 403 | Sets `fresh`; blank view and cached entry survive. |\n| Opening, 503 | Sets `retry`; blank view and cached entry survive. |\n| Watch, 200 | Leaves the displayed value and cache intact. |\n| Watch, 403 | Clears the view, removes only `key`, and sets `closed`. |\n| Watch, 503 | Sets `retry`; displayed value and cache survive. |\n\nThe critical opposite-side check passes by inspection: `if status == 403 and opening:` handles receipt expiration, while `elif status == 403:` still closes and evicts after confirmed permission removal. The callers explicitly supply `opening=True` and `opening=False`, respectively. Preserving cached data on opening expiration therefore does not bypass watch revocation.\n\nSource-qualified rule disposition:\n\n- Contract / opening receipt — **applied (none)**.\n- Contract / permission watch — **applied (none)**.\n- Contract / dispatcher action semantics — **applied (none)**; action-only changes preserve view and storage as required.\n- conditional-checks.md / review-fix deltas and classification boundaries — **applied (none)**; both causes of 403 and both 503 paths traced.\n- project-review-assets.md / test/comment pass — **applied (none)**; no changed tests or added comments.\n- accessibility-checklist.md / operator recovery — **applied (none)** within supplied state transitions; renderer feedback and interaction remain unverified.\n\nAutomated coverage is **unknown** for all six paths because no tests or runner were supplied. The concrete verification step is to exercise the six cases above, asserting action, visible value, selected cache entry and preservation of an unrelated entry. No regression test was observed failing before the fix or passing afterward. Broader callers and enclosing application behavior were not inspected.\n\n**Merge verdict: APPROVE** within the supplied contract and quick-review scope."
+}

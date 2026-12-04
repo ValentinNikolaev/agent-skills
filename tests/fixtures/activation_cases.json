@@ -1,4 +1,10 @@
 [
+  {"id":"compare-models-direct","skill":"compare-skill-models","category":"direct","prompt":"Use compare-skill-models to run two models on the same three fixtures.","expected_skills":["compare-skill-models"]},
+  {"id":"compare-models-indirect","skill":"compare-skill-models","category":"indirect","prompt":"Can the smaller model handle our deployment skill? Score both models on the same cases and compare latency.","expected_skills":["compare-skill-models"]},
+  {"id":"compare-models-incomplete","skill":"compare-skill-models","category":"incomplete","prompt":"Compare these two models on my triage skill. I have sample inputs but no scoring key yet.","expected_skills":["compare-skill-models"]},
+  {"id":"compare-models-negative","skill":"compare-skill-models","category":"negative","prompt":"Review this patch for regressions and report confirmed findings.","expected_skills":["code-review"]},
+  {"id":"compare-models-overlap","skill":"compare-skill-models","category":"overlap","prompt":"Keep our review procedure fixed and test which of two model profiles detects the same historical misses.","expected_skills":["compare-skill-models"]},
+  {"id":"review-model-routing","skill":"code-review","category":"overlap","prompt":"Review this fix on the economy route. Have the control session select the reviewer before dispatch.","expected_skills":["code-review"]},
   {"id":"education-learning-science-direct","skill":"education-learning-science","category":"direct","prompt":"Use education-learning-science. Compare retrieval and rereading for a delayed exam.","expected_skills":["education-learning-science"]},
   {"id":"education-learning-science-indirect","skill":"education-learning-science","category":"indirect","prompt":"Which evidence supports fading prompts for a novice?","expected_skills":["education-learning-science"]},
   {"id":"education-learning-science-incomplete","skill":"education-learning-science","category":"incomplete","prompt":"I have only an abstract. Appraise this teaching claim.","expected_skills":["education-learning-science"]},

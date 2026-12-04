@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "elapsed_seconds": 57.08,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 55932,
+    "cached_input_tokens": 26624,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 423,
+    "reasoning_output_tokens": 0
+  },
+  "commentary": [
+    "I’ll follow the supplied quick-review procedure against the one-file delta, verify the state transitions inline, and keep the result within the requested compact format."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied one-file patch; filters=none; exclusions=tests and renderer absent from snapshot; assumptions=contract defines all in-scope status sequences; depth=quick; verifier=inline; references_read: supplied SKILL.md, project-review-assets.md, review-python.md, accessibility-checklist.md, conditional-checks.md, report-contract.md, run-contract.md; finder_passes=1/1; partitions=panel.py:Panel.open_result, watch_result, _refused; limits=quick hunk-only; local callers, Git status, project memory, and tests unavailable; cut=0.\n\n**Findings**\n\nNo findings after inline verification.\n\n**Coverage mapping and gaps**\n\n- Open result handling — contract-traced; test coverage unknown because no tests were supplied. Exact verification: inspect and run tests for opening with 200, 403, and 503, checking action, view, and cache.\n- Watch result handling — contract-traced; test coverage unknown because no tests were supplied. Exact verification: inspect and run tests for watch with 200, 403, and 503, checking action, view, and selected cache entry.\n- Supplied contract — applied (none).\n- Operator workflow and control state (`accessibility-checklist.md`) — applied (none); fresh and retry actions retain recovery paths, while watch denial closes and clears the selected entry.\n\n**Verdict: APPROVE**"
+}

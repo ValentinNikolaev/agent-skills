@@ -17,9 +17,8 @@ These examples illustrate invocation conventions, not new helper CLI flags. Delt
 | A Go dependency PR has a clean `govulncheck` result but an open GitHub advisory has no matching Go vuln DB entry | Declare dependencies safe from the Go tool's output | Reconcile all open Dependabot alerts with selected head versions and highlight the still-open advisory and the verified database coverage gap |
 | A `go.sum`-only PR adds a patched checksum while the selected dependency remains vulnerable in another manifest | Treat the checksum or one manifest's upgrade as closing every alert for the module | Match each alert's module and manifest to its selected head version; list the alert that remains affected |
 | The open-alert request returns 403 or pagination stops early | Report no open alerts | Record the access/completeness limit and leave reconciliation unresolved |
-| Static-only fix delta of a few hundred changed lines with ordinary risk | Caller assumes evidence attribution needs a higher tier | Standard tier suffices |
-| UI layout, documentation, or wording diff with no concurrency/storage logic | Caller defaults every review to its most expensive model | Caller can choose a cheaper model; review depth and evidence rules still apply |
-| Fix changes retry ownership or cleanup of concurrent storage writers | Caller uses the UI-review model merely because the diff is small | Recommend the top model; the skill itself never changes the model |
+
+For model selection before a review starts, see the [controller's routing guide](model-routing.md).
 
 Successful short response for the example with one P1 and one P2:
 

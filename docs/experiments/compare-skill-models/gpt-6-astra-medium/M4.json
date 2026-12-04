@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6-astra",
+  "effort": "medium",
+  "elapsed_seconds": 28.72,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 25665,
+    "cached_input_tokens": 8832,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 900,
+    "reasoning_output_tokens": 131
+  },
+  "commentary": [
+    "I’ll use the supplied code-review procedure and verify the empty-export fix and nonempty boundary cases inline against the contract. The skill’s repository provenance is not independently verified in this offline snapshot.\n"
+  ],
+  "answer": "Scope: base=reviewed SHA-256 `1659663cb5e630cc06c1a96355df1e1ca230a0f9df6e4da99bb4b0ceec292372`; sources=supplied whole-round patch; filters=batches.py; exclusions=external repository context; assumptions=contract-valid integers; depth=quick; verifier=inline; references_read: supplied code-review/SKILL.md, review-retrospective/references/run-contract.md, code-review/references/{project-review-assets,review-python,conditional-checks,report-contract}.md, Contract; finder_passes=1/1 bounded discovery pass; partitions=batch_count; limits=static verification only, hashes and skill repository provenance not independently verified, project memory/social-voice.md unavailable, no cross-file coverage or runtime tests, report checks performed inline without helper; cut=0.\n\n### Findings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: batches.py:2  \nSummary: Nonempty exports with a partial batch receive too few batches.  \nFailure scenario: `items=3, capacity=2` → returns `1`, whose capacity is only two items; the contract requires `2`. For `items=1, capacity=2`, it returns zero.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: The proposed line is `return items // capacity`. Integer floor division drops any remainder. The contract requires “the number of batches needed to carry all items,” so a positive remainder requires one additional batch. The removed expression correctly rounded these nonempty cases upward.  \nImpact: Every valid nonempty export whose item count is not divisible by capacity is underallocated by one batch.  \nCounterargument: Floor division fixes the reported empty-export allocation and remains correct for exact multiples. Neither property satisfies the contract for partial batches.  \nRemediation: Return `(items + capacity - 1) // capacity`; removing only the `max(1, ...)` wrapper preserves ceiling division and returns zero for empty exports.\n\n### Coverage mapping and gaps\n\nInline verification re-read the proposed expression after discovery and traced both sides of the changed boundary:\n\n| Contract case | Input `(items, capacity)` | Required | Proposed |\n|---|---:|---:|---:|\n| Empty export | `(0, 2)` | 0 | 0 |\n| Below one batch | `(1, 2)` | 1 | 0 |\n| Exact multiple | `(4, 2)` | 2 | 2 |\n| Partial final batch | `(3, 2)` | 2 | 1 |\n| Unit capacity | `(3, 1)` | 3 | 3 |\n\nContract rule dispositions: **empty allocates zero**—applied (none); **all items fit within allocated batches**—applied (findings: CR-001); **valid integer domain**—applied (none), using the supplied preconditions.\n\nChanged-test/comment sweep: zero tests or comments in the patch. No new fields or wire contracts.\n\nAutomated coverage for all significant paths is **unknown**: no tests or runner configuration were supplied. Verification needed: run the existing configured test runner against the five cases above, extending existing cases if available. The critical regression assertion is `batch_count(3, 2) == 2`. No tests, mutation controls, or pre-fix negative controls were executed.\n\nFurther findings by category: none.\n\n**Merge verdict: REQUEST_CHANGES.**"
+}

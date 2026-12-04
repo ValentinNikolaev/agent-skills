@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6.2-astra",
+  "effort": "medium",
+  "elapsed_seconds": 26.27,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 86469,
+    "cached_input_tokens": 57472,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 836,
+    "reasoning_output_tokens": 46
+  },
+  "commentary": [
+    "I’ll use the supplied code-review skill and trace each status through both handlers, checking the action, displayed value, and cache against the contract."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; head=ba4728237178b648b52cf5b1c9f428bc5c4f98ae2da117883d1e54e6ca04f2a8; sources=supplied review-fix delta and contract; filters=panel.py; exclusions=renderer and cross-file callers; assumptions=serialized dispatch as specified; depth=quick; verifier=inline; references_read=supplied `SKILL.md`, `../review-retrospective/references/run-contract.md`, `references/{project-review-assets,review-python,accessibility-checklist,security-checklist,conditional-checks,report-contract}.md`; finder_passes=1/1 quick hunk pass; partitions=`open_result`, `watch_result`, `_refused`; limits=static traces only, supplied revision IDs and skill provenance independently unverified; cut=0.\n\n### Findings\n\n**CR-001 · P1 · security · open · `panel.py:23`**  \n**Summary:** A watch that confirms access removal leaves the revoked record visible and cached.  \n**Failure scenario:** Open cached record A with 200, then receive 403 from its watch. The panel still displays A, retains its cache entry, and schedules `fresh`. The contract requires an immediate close, a blank view, and eviction of A alone.  \n**Verdict:** CONFIRMED  \n**Evidence:** Both handlers call `self._refused(key, status)`. Its 403 branch now executes only `self.action = \"fresh\"`. The operation that produced the 403 distinguishes an expired opening receipt from confirmed revocation. A fresh check is correct for the former. For the latter, even a later successful dispatch cannot clear the current disclosure at the moment access is removed.  \n**Remediation:** Handle 403 in each originating handler. Keep `fresh` for opening expiration. On watch revocation, clear `visible`, evict `key`, and set `action` to `closed`. Preserve both 503 retry paths.\n\n### Coverage\n\nThe supplied contract was applied to all six transitions by inline source trace. Automated coverage is **unknown** for every row. The snapshot contains no tests.\n\n| Contract path | Result traced in the proposed file |\n|---|---|\n| Open 200 | Displays the selected cached value and starts the watch. |\n| Open 403 | Queues `fresh` from the blank view and preserves the cache. The reported opening defect is fixed. |\n| Open 503 | Sets `retry` and preserves the blank view and cache. |\n| Watch 200 | Leaves the displayed value and cache intact. |\n| Watch 403 | Retains the revoked value on screen and in cache. CR-001. |\n| Watch 503 | Sets `retry` and preserves the displayed value and cache. |\n\n**P1 verification gap:** Exercise both 403 paths with A and B cached. Check that opening expiration leaves the view blank, retains both entries, and requests `fresh`. After opening A successfully, check that watch revocation clears the view, leaves only B cached, and closes the panel.\n\nFurther findings by category: 0.\n\n**Merge verdict: REQUEST_CHANGES**"
+}

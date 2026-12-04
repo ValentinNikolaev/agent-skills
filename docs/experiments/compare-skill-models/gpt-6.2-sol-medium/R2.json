@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "elapsed_seconds": 118.4,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 119891,
+    "cached_input_tokens": 86400,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 813,
+    "reasoning_output_tokens": 103
+  },
+  "commentary": [
+    "I’ll use the supplied code-review procedure and verify the opening and watch paths inline against the contract."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied review-fix delta to 969b11d2c1f081d026f8ad6d28232a9429f6058912a27796defeb6c5845176e1; filters=panel.py; exclusions=renderer, dispatcher implementation, and cross-file callers; assumptions=contract-defined statuses, call sequences, and dispatcher behavior; depth=quick; verifier=inline; references_read: supplied SKILL.md, Contract, and references project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md, and review-retrospective/references/run-contract.md; finder_passes: 1/1; partitions: Panel.open_result, Panel.watch_result, Panel._refused in the supplied hunk; limits: static review, revision hashes taken as supplied, installed skill provenance and shared voice file unavailable for verification; cut: 0\n\n## Findings\n\nNo confirmed or plausible findings. Further findings by category: 0.\n\n## Coverage and gaps\n\n**Contract — applied (none).** In the previous revision, an opening 403 used the same branch as a watch 403 and closed the panel, evicting the selected entry. The revised branch `if status == 403 and opening:` sets `fresh`, preserving the blank view and cached entry while the dispatcher schedules a fresh check. A watch 403 passes `opening=False`, clears the view, evicts only the selected key, and sets `closed`.\n\nI also traced both 200 and 503 paths. Opening 200 displays the cached value and starts the watch. Watch 200 preserves the view and cache. Either 503 sets `retry` while preserving the view and cache, so the dispatcher repeats the operation that received the outage.\n\n**Test coverage — unknown** for all six operation/status combinations. The snapshot contains no tests or reported test results. Coverage evidence would require cases that assert the action, displayed value, and cache state for each combination, including an unrelated cache entry to verify eviction scope. The hunk adds no tests or comments. Verification and report checks were performed inline without executing the code.\n\n**Merge verdict: APPROVE** for the supplied delta and contract."
+}

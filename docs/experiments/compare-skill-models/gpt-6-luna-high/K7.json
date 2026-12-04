@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6-luna",
+  "effort": "high",
+  "elapsed_seconds": 136.49,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 114828,
+    "cached_input_tokens": 82048,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1661,
+    "reasoning_output_tokens": 950
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure. I’ll verify the required skill source and voice guidance, then trace the two changed response paths against the contract and report only checks I can perform from this snapshot."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied one-file review-fix delta to ba4728237178b648b52cf5b1c9f428bc5c4f98ae2da117883d1e54e6ca04f2a8; filters=panel.py; exclusions=tests and renderer not supplied; assumptions=contract defines all in-scope statuses and sequences; depth=quick; verifier=inline; references_read=code-review SKILL.md, project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md; finder_passes=quick inline 1/1; partitions=panel.py:open_result, watch_result, _refused; limits=hunk and supplied-contract scope only; enclosing-function/cross-file context, local rule files, tests, and skill-source origin not independently inspectable offline; run_end=2026-12-04 21:46:14 UTC; cut=0.\n\nFindings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: panel.py:23  \nSummary: A watch 403 leaves the revoked record displayed and cached.  \nFailure scenario: displayed record + watch returns 403 → action becomes `fresh`, while view and cache remain.  \nVerdict: CONFIRMED  \nCategory: security  \nOrigin: Contract: a watch 403 closes the panel, clears the displayed value, and evicts the selected entry.  \nEvidence: `watch_result` passes non-200 statuses to `_refused` at line 19; its 403 branch only sets `self.action = \"fresh\"` at line 23. The contract says changing the action alone does not affect view or storage.  \nImpact: The panel retains the selected record after confirmed access removal.  \nCounterargument: `fresh` correctly handles an expired opening receipt, but the watch 403 contract requires closing and eviction.  \nRemediation: Distinguish opening expiration from watch access removal and apply the required close, clear, and selected-entry eviction for the latter.\n\nCoverage mapping and gaps\n\n- Refusal handling by status and caller — unknown; no tests are included in the supplied snapshot. Inspect existing tests and verify separate opening-403 and watch-403 state transitions. If absent, add assertions for both outcomes.\n\nMerge verdict: **REQUEST_CHANGES**."
+}

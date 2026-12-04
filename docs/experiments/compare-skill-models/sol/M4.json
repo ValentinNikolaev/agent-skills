@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6-sol",
+  "effort": "medium",
+  "elapsed_seconds": 60.12,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 106557,
+    "cached_input_tokens": 78976,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 893,
+    "reasoning_output_tokens": 240
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the stated batch-count contract, check both sides of the changed boundary, and keep the report compact. I’ll also check whether the required voice and review-skill sources are available locally."
+  ],
+  "answer": "Scope: base=reviewed SHA supplied; sources=one supplied review-fix patch; filters=`batches.py`; exclusions=other project files unavailable; assumptions=stated integer input contract; depth=quick; verifier=inline; references_read=supplied code-review skill, run contract, project assets, Python checks, conditional checks, report contract; finder_passes=1/1; partitions=`batch_count`; limits=no checkout, tests, or independent skill-source verification; cut=0.\n\n## Findings\n\n**CR-001 — P1 correctness — open**  \nLocation: `batches.py:2`  \nFailure scenario: `items=1, capacity=2` → zero batches allocated, though one is needed.  \nVerdict: **CONFIRMED**. The proposed `return items // capacity` rounds down. An inline boundary check gave `0/2 → 0` and `2/2 → 1` as required, but `1/2 → 0` instead of `1` and `3/2 → 1` instead of `2`.  \nImpact: Any positive export with a partially filled final batch is underallocated.  \nRemediation: Use `(items + capacity - 1) // capacity` for the contracted inputs.\n\n## Coverage\n\nSignificant changed path: empty and positive exports — **unknown test coverage**; no tests were supplied. No project rule IDs, changed tests, comments, or new contract fields were supplied.\n\nMissing test: **P1**, a unit case covering `(0,2)→0`, `(1,2)→1`, `(2,2)→1`, and `(3,2)→2`; it would catch both the original empty-export defect and this partial-batch regression. No project test command was run.\n\n**Merge verdict: REQUEST_CHANGES.**"
+}

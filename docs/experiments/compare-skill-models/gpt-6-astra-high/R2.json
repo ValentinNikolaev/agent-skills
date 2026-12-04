@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6-astra",
+  "effort": "high",
+  "elapsed_seconds": 49.71,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 85456,
+    "cached_input_tokens": 56448,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1332,
+    "reasoning_output_tokens": 516
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure to this delta, with inline verification of opening and watch responses against the contract.\n"
+  ],
+  "answer": "Scope: base=3ec0cd3…668739; head=969b11d…176e1 (supplied hashes, not recomputed); sources=pasted review-fix delta; filters=panel.py; exclusions=original PR, unavailable consumers/renderer; assumptions=contract’s serialized dispatch, selected key, initial state and statuses; depth=quick; verifier=inline; references_read: supplied SKILL.md, review-retrospective/references/run-contract.md, code-review/references/{project-review-assets,review-python,accessibility-checklist,security-checklist,conditional-checks,report-contract}.md; finder_passes=1/1 scoped discovery followed by inline verification; partitions=Panel.open_result/watch_result/_refused; limits=source traces only, no Python execution or report helper; local voice file, project memory and skill repository provenance unavailable; cut=0. Run: 2026-12-04 21:43:46–21:44:09 UTC; usage unknown.\n\n**Findings**\n\nNo confirmed or plausible defects found. Further findings by category: 0.\n\n**Coverage mapping and gaps**\n\nI traced these branches in the supplied code and compared their resulting state with the contract:\n\n| Path | Source-traced result |\n|---|---|\n| Opening, 200 | Displays the selected cached value and sets `watch`. |\n| Opening, 403 | Sets `fresh`; preserves the blank view and cached entry. |\n| Opening, 503 | Sets `retry`; preserves the blank view and cached entry. |\n| Watch, 200 | Leaves the displayed value and cache unchanged. |\n| Watch, 403 | Clears the view, removes only `key`, and sets `closed`. |\n| Watch, 503 | Sets `retry`; preserves the displayed value and cache. |\n\nThe fix distinguishes identical status codes by operation: `status == 403 and opening` schedules fresh authorization, while watch refusal still revokes access. This addresses the reported expiration scenario without moving the defect to the opposite side of the boundary.\n\nI also traced opening `503 → retry → 200` and watch `503 → retry → 403`: the former displays only after acceptance; the latter preserves the view during the outage and clears it after confirmed removal.\n\nSource-qualified rule dispositions:\n\n- **Contract — opening, watch, dispatcher:** applied (none). Action-only branches preserve view/storage; the dispatcher’s consumption of actions is a supplied assumption.\n- **conditional-checks.md — Review-fix deltas / Classification boundaries:** applied (none), including both meanings of 403 and both outage paths.\n- **project-review-assets.md — Apply the checklist:** applied (none); no changed tests or added comments. Contract/wire inspection found no new public field or schema.\n- **accessibility-checklist.md — Operator workflow and control state:** applied (none) to recovery and closure state. Rendered feedback, keyboard behavior and malformed-input handling are unavailable or outside the stated contract.\n\nAutomated coverage is **unknown** for all six paths: no tests or runner were supplied. Concrete verification would exercise the table above, include an unrelated cache entry to verify selective eviction, and assert that opening 403 fails the preservation/fresh-action expectations against the reviewed version. No tests, mutation controls or before/after execution were performed. Report consistency was checked inline.\n\n**Merge verdict: APPROVE** within the supplied contract and quick-review scope."
+}

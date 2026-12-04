@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6.2-sol",
+  "effort": "high",
+  "elapsed_seconds": 159.07,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 121504,
+    "cached_input_tokens": 90368,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 850,
+    "reasoning_output_tokens": 70
+  },
+  "commentary": [
+    "I’ll use the supplied code-review procedure to trace the opening and watch responses against the contract, then verify the results inline."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied contract and delta to 969b11d2c1f081d026f8ad6d28232a9429f6058912a27796defeb6c5845176e1; filters=panel.py; exclusions=unlisted statuses and call sequences; assumptions=dispatcher serializes calls and consumes actions as specified; depth=quick; verifier=inline; references_read: supplied SKILL.md, ../review-retrospective/references/run-contract.md, references/{project-review-assets,review-python,accessibility-checklist,security-checklist,conditional-checks,report-contract}.md (as supplied), Contract; finder_passes: 1/1; partitions: open_result, watch_result, _refused in one hunk containing the full file; limits: static review and inline report validation, with no cross-file, dispatcher implementation, renderer, or test evidence. Revision hashes are supplied. Installed skill provenance, project memory, shared voice file, and host run metadata could not be verified; cut: 0\n\n## Findings\n\nNone. The previous opening failure is fixed in the supplied delta. Opening 403 now sets `fresh` while leaving the view blank and the cache intact (`panel.py:15,22–23`). The same 403 from the watch still clears the view, evicts only the selected entry, and sets `closed` (`panel.py:19,24–27`).\n\nFurther findings by category: 0.\n\n## Coverage\n\n| Contract rule | Inline verification | Automated coverage |\n|---|---|---|\n| Opening receipt | 200 displays the cached entry and starts the watch. 403 schedules a fresh check. 503 leaves the view blank and the cache intact for retry. | Unknown |\n| Permission watch | 200 leaves the display and cache intact. 403 clears the display and evicts the selected entry only. 503 preserves the display and cache for retry. | Unknown |\n| Dispatcher actions | Both 503 paths set `retry`. The supplied dispatcher contract sends each retry back to the operation that produced it. | Unknown |\n\nAll three supplied contract rules were applied with no findings. The delta contains no changed tests or added comments. To establish automated coverage, check the six operation/status pairs for action, visible value, and preservation of an unrelated cache entry, and assert that each 503 retries its originating operation.\n\n## Merge verdict\n\n**APPROVE** for the supplied delta."
+}

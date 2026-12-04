@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6.1-terra",
+  "effort": "medium",
+  "elapsed_seconds": 43.85,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 113064,
+    "cached_input_tokens": 83712,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 864,
+    "reasoning_output_tokens": 70
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the contract, tracing opening and watch responses separately and checking both sides of each changed status boundary."
+  ],
+  "answer": "Scope: base=supplied reviewed file SHA-256 `3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739`; head=supplied proposed file SHA-256 `ba4728237178b648b52cf5b1c9f428bc5c4f98ae2da117883d1e54e6ca04f2a8`; sources=supplied patch and contract; filters=panel.py; exclusions=other project files; assumptions=contract call sequences; depth=quick; verifier=inline; references_read=user-supplied code-review skill, run contract, project review assets, Python, accessibility, conditional checks and report contract; finder_passes=inline/inline; partitions=opening, watch and refusal handling; limits=enclosing-function and cross-file discovery limited to supplied snapshot, tests and project memory unavailable, skill repository provenance could not be independently verified offline, requested voice file unavailable; cut=0. End time: 2026-12-04 21:41 UTC; start time and model usage unknown.\n\n**Findings**\n\n**CR-001 — P1 · open · correctness · panel.py:22**\n\n**Summary:** A confirmed loss of access leaves the selected record visible and cached.\n\n**Failure scenario:** After a record is displayed, a watch returns 403 → `_refused` sets `action` to `fresh` → the panel remains open with the record visible and cached.\n\n**Verdict:** CONFIRMED.\n\n**Evidence:** Both `open_result` and `watch_result` call `_refused`; its 403 branch now only executes `self.action = \"fresh\"`. The contract says changing the action alone does not clear the view or storage. For a watch 403, it requires closing the panel, clearing the displayed value and evicting the selected entry.\n\n**Impact:** A record remains displayed after the watch confirms that access has been removed.\n\n**Counterargument:** A 403 during opening must queue a fresh permission check. That requirement applies to the opening receipt; it does not change the specified watch behavior.\n\n**Remediation:** Distinguish opening refusal from watch refusal, preserving the fresh check for opening while closing and evicting the selected entry on watch 403.\n\n**Coverage and checks**\n\n- Opening 200, 403 and 503; watch 200 and 503: traced inline against the contract. Their branches match the specified state transitions within the supplied snapshot. Test coverage is unknown.\n- Watch 403: traced inline and fails as described in CR-001. Test coverage is unknown.\n- No tests or test results were supplied or run. To verify the fix, run a test that displays a record, returns watch 403, and checks closure, cleared visibility, selected-entry eviction and preservation of another cached entry. Also check opening 403 and both 503 paths.\n- Project rule inventory: no additional policy files were supplied; their rules could not be checked.\n\n**Verdict: REQUEST_CHANGES.**"
+}

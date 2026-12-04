@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6-sol",
+  "effort": "medium",
+  "elapsed_seconds": 63.13,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 114072,
+    "cached_input_tokens": 84480,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1053,
+    "reasoning_output_tokens": 343
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure to the single patch. I’ll check the opening and watch outcomes against the contract, then report only findings I can verify from those inputs."
+  ],
+  "answer": "Scope: base=3ec0cd3a; head=ba472823; sources=supplied patch and contract; filters=panel.py; exclusions=repository and tests unavailable; assumptions=contract is authoritative, revision hashes unverified; depth=quick; verifier=inline; references_read: supplied code-review SKILL.md, run-contract.md, project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md; finder_passes=1/1; partitions=Panel.open_result, watch_result, _refused; limits=hunks and supplied contract only, no independent verifier or executable tests, skill repository provenance unverified; cut=0.\n\n## Findings\n\n**CR-001 — P1 · security · open · CONFIRMED**  \nLocation: `panel.py:22`  \nSummary: A confirmed loss of access leaves the record visible and cached.  \nFailure scenario: opening returns 200 and displays the entry → the watch returns 403 → `_refused` sets `action = \"fresh\"` without clearing `visible` or evicting the selected cache entry. The dispatcher schedules a fresh check instead of closing the panel.  \nEvidence: `watch_result` calls `_refused` for 403; the new 403 branch contains only `self.action = \"fresh\"`. The contract requires watch 403 to close, clear the view, and evict the selected entry.  \nCounterargument: `fresh` is correct for an *opening* 403; the shared handler also receives watch results.  \nRemediation: distinguish opening from watch refusals. Preserve the cache and schedule `fresh` for opening 403; clear the view, evict the selected key, and set `closed` for watch 403.\n\n## Coverage\n\n- Opening 200, 403, and 503; watch 200, 403, and 503: traced against the supplied contract. The opening 403 now takes the intended `fresh` branch. Both 503 paths retain `retry`.\n- Tests: **unknown**; none were supplied or run. A focused unit test should open successfully, then deliver watch 403 and assert `closed`, a blank view, eviction of only the selected entry, and preservation of other cache entries. This catches CR-001.\n- Project rule IDs: none supplied; no repository checklist was checked.\n\n**Merge verdict: REQUEST_CHANGES.**"
+}

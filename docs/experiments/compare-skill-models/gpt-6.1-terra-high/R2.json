@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6.1-terra",
+  "effort": "high",
+  "elapsed_seconds": 47.93,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 114437,
+    "cached_input_tokens": 84864,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 623,
+    "reasoning_output_tokens": 126
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the contract, tracing opening and watch responses separately and verifying any findings inline."
+  ],
+  "answer": "Scope: base=provided reviewed SHA-256 `3ec0cd3a…`; sources=supplied patch and contract; filters=`panel.py`; exclusions=unprovided project files; assumptions=dispatcher behavior as stated; depth=quick; verifier=inline; references_read: supplied `code-review/SKILL.md`, `project-review-assets.md`, `review-python.md`, `conditional-checks.md`, `accessibility-checklist.md`, `report-contract.md`, and `review-retrospective/references/run-contract.md`; finder_passes: quick inline review; partitions: opening and watch responses; limits: hunk-level review, no independent source verification for the skill, project memory, tests, renderer, or Python configuration; hashes not independently verified; report helper unavailable, contract checked inline; cut: 0. Start time and model unknown; end: 2026-12-04 21:42:51 UTC.\n\n**Findings:** None in the supplied delta.\n\n**Coverage and checks:** Inline source traces matched the supplied contract for opening responses: 200 displays the cached entry and starts watching; 403 schedules a fresh check; 503 schedules a retry without changing the cache. For watch responses, 200 leaves state unchanged, 403 clears the view and evicts the selected entry, and 503 schedules a retry without changing the view or cache. These are source traces, not executed tests.\n\nTest coverage is **unknown**: no tests were supplied. To verify it, inspect or run cases for those six response paths, including a retry after each 503. Visible feedback and recovery are also unknown because no renderer was supplied. No project rule inventory was available to check.\n\n**Verdict: COMMENT** — no defects found in the delta, with the stated verification limits."
+}

@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6.2-astra",
+  "effort": "high",
+  "elapsed_seconds": 42.31,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 138131,
+    "cached_input_tokens": 114304,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1465,
+    "reasoning_output_tokens": 106
+  },
+  "commentary": [
+    "I’ll use the supplied `code-review` skill and verify the change inline against the contract, including empty exports, exact fills, and partial batches."
+  ],
+  "answer": "Scope: base=1659663cb5e6; head=326958e964a7; sources=supplied review-fix delta, both LF-normalized SHA-256 hashes verified; filters=batches.py; exclusions=other files; assumptions=contract input domain; depth=quick; verifier=inline; references_read: supplied `SKILL.md`, `../review-retrospective/references/run-contract.md`, `references/{project-review-assets,review-python,conditional-checks,report-contract}.md`, Contract; finder_passes: 1/1; partitions: complete `batch_count` function; limits: cross-file callers and tests unavailable, arithmetic checked inline without running Python, skill repository provenance unverified offline; cut: 0.\n\n### Findings\n\n**CR-001 · P1 · correctness · open** — `batches.py:2`  \n**Summary:** The empty-export fix underallocates one batch for every positive item count with a remainder.  \n**Failure scenario:** Five items at capacity four require two batches. The planner returns one, leaving one item without capacity. A single item at the same capacity gets zero batches.  \n**Verdict:** CONFIRMED  \n**Evidence:** `return items // capacity` counts only full batches. The contract requires enough batches “to carry all items,” including the final partial batch.  \n**Remediation:** Return `(items + capacity - 1) // capacity`. Removing the old `max(1, …)` fixes the empty case while preserving upward rounding.\n\n### Coverage\n\nInline arithmetic checks at capacity four:\n\n| Items | Required | Reviewed | Proposed |\n|---:|---:|---:|---:|\n| 0 | 0 | 1 | 0 |\n| 1 | 1 | 1 | 0 |\n| 4 | 1 | 1 | 1 |\n| 5 | 2 | 2 | 1 |\n\n**Contract rule coverage:** “An empty export allocates zero batches” — applied (none). “The export planner returns the number of batches needed to carry all items” — applied (findings: CR-001).\n\n**Automated coverage:** Unknown for all four paths. No tests were supplied or run. To verify regression coverage, check the project’s `batch_count` unit tests for the four input/output pairs above. The zero-item case distinguishes the original defect, and both partial-batch cases distinguish this regression.\n\nFurther findings by category: 0.\n\n**Merge verdict: REQUEST_CHANGES**"
+}

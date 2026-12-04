@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review local or PR diffs for defects and test gaps without edits, including UI/UX, accessibility, and Terraform/OpenTofu. Route standalone plans, specs, and feedback elsewhere.
+description: Read-only review of local or PR diffs, test gaps, UI/UX, accessibility and Terraform/OpenTofu. Controllers route reviewers. Excludes standalone plans, specs and feedback triage.
 ---
 
 # Code Review
@@ -13,7 +13,7 @@ Approve changes that preserve or improve code health. Personal preference and un
 
 Keep reviewed files and Git/PR state untouched. Permitted outputs are a requested report, host rendering and the project integration entry below. When the caller says “do not build, test or run anything”, use [static-only evidence](references/report-contract.md#static-only-evidence) at any depth. Read source, diffs and supplied evidence only. Skip builds, tests, mutants, linters, write-producing scripts and memory updates. Apply helper checks by reading. Narrower caller restrictions keep their stated scope.
 
-Only the top-level coordinator assigns direct finder, verifier or sweep agents. Delegated reviewers return candidates and evidence to the coordinator for sibling verification. Never delegate recursively.
+Only the controlling session [selects reviewer models](references/model-routing.md) from user preferences or measured defaults and assigns direct finders, verifiers and sweep agents. Workers inherit the assignment and return evidence for sibling verification. Never delegate recursively.
 
 Apart from a requested report, checks must leave the checkout untouched, including dependencies, lockfiles, caches, generated files and test artifacts. Never run plain `go mod tidy`, `go get` or `-mod=mod` against checkout module files. Use `go mod tidy -diff` when supported, or isolate both module and checksum files with `-modfile=<scratch>/review.mod` outside the checkout. See [Go verification](references/review-go.md#verification). Report checks requiring checkout writes as unrun.
 
@@ -43,7 +43,7 @@ Accept `quick | standard | deep | delta-small` (also `--depth <value>`), default
 
 Default to a full, uncapped report. Accept `--max-findings N` (nonnegative integer) and `--format compact` for display only. Reject invalid values. All retained findings and material verification limits inform the merge verdict.
 
-For `findings_file=PATH`, save the [complete uncapped report](references/report-contract.md#findings-file). Return only its path, P0–P3 counts and one line per retained ID with priority, category, location and scenario, including P2/P3 UI, UX and accessibility findings. See [handoff and model examples](references/review-cost-examples.md) for caller-selected tiers. The skill never switches models.
+For `findings_file=PATH`, save the [complete uncapped report](references/report-contract.md#findings-file). Return only its path, P0–P3 counts and one line per retained ID with priority, category, location and scenario, including P2/P3 UI, UX and accessibility findings. See [handoff examples](references/review-cost-examples.md).
 
 ## Establish scope and intent
 

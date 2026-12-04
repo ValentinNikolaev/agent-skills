@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6-astra",
+  "effort": "high",
+  "elapsed_seconds": 40.35,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 79965,
+    "cached_input_tokens": 64000,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1217,
+    "reasoning_output_tokens": 288
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure, checking the empty-export fix and both sides of the batch-capacity boundary inline.\n"
+  ],
+  "answer": "Scope: base=1659663cb5e630cc06c1a96355df1e1ca230a0f9df6e4da99bb4b0ceec292372; head=326958e964a7a9feb5e808948443a958de45c0cb44e40748ee18f37747b3714a; sources=supplied review-fix patch; filters=batches.py; exclusions=outside snapshot; assumptions=contract-valid integers; depth=quick; verifier=inline; references_read: supplied agent-plugins/skills/code-review/{SKILL.md,references/project-review-assets.md,references/review-python.md,references/conditional-checks.md,references/report-contract.md}, agent-plugins/skills/review-retrospective/references/run-contract.md, Contract; finder_passes=1/1 scoped discovery; partitions=batches.py:batch_count; limits=source traces only, no Python/tests executed, no cross-file coverage, repository provenance/hashes not independently verified, local voice/memory files and report helper unavailable; report checks applied inline; cut=0. Run: 2026-12-04 21:43:53–21:44:07 UTC; model/usage=unknown.\n\n**Findings**\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: batches.py:2  \nSummary: Floor division underallocates batches whenever items leave a remainder.  \nFailure scenario: `items=11, capacity=10` → returns `1`, whose capacity cannot carry all 11 items; expected `2`. For `items=1, capacity=10`, it returns zero batches.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: The proposed line is `return items // capacity`. For positive capacity, this discards the remainder. The contract requires “the number of batches needed to carry all items.” Re-reading both versions confirms that removing the ceiling arithmetic introduces this failure; removing only `max(1, ...)` would fix the empty case.  \nImpact: Every nonempty export whose item count is not divisible by capacity receives one fewer batch than required. Downstream handling is outside the snapshot.  \nCounterargument: Floor division correctly handles empty exports and exact multiples, but the contract also permits partially filled final batches.  \nRemediation: Return `(items + capacity - 1) // capacity`.\n\nFurther findings by category: 0.\n\n**Coverage mapping and gaps**\n\nDiscovery was followed by a separate inline verification pass over the complete supplied function. Arithmetic traces—not executed tests—gave:\n\n| Items, capacity | Expected | Proposed |\n|---|---:|---:|\n| 0, 10 | 0 | 0 |\n| 1, 10 | 1 | 0 |\n| 10, 10 | 1 | 1 |\n| 11, 10 | 2 | 1 |\n| 1, 1 | 1 | 1 |\n\nSignificant paths: empty export, exact multiples, partial batches, and capacity one — automated coverage **unknown**; no tests were supplied.\n\nVerification gap: Inspect existing `batch_count` tests when available, then run or extend a unit case covering the table above. The empty case should reject the reviewed implementation; the partial-batch cases should reject the proposed implementation. Neither regression control was executed.\n\nSource-qualified contract dispositions:\n\n- Contract, “carry all items” / “up to capacity items” — **applied (findings): CR-001**.\n- Contract, “An empty export allocates zero batches” — **applied (none)**.\n- Contract, nonnegative items / positive capacity — **applied (none)** as input preconditions; invalid-input validation is not required by this contract.\n\nChanged-test/comment sweep: zero tests and zero comments in the patch. No new fields or wire contracts.\n\n**Merge verdict: REQUEST_CHANGES.**"
+}

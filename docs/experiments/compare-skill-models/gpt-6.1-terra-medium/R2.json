@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-6.1-terra",
+  "effort": "medium",
+  "elapsed_seconds": 29.73,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 83692,
+    "cached_input_tokens": 55168,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 491,
+    "reasoning_output_tokens": 24
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the contract, tracing both opening and watch responses and verifying any candidates inline."
+  ],
+  "answer": "Scope: base=3ec0cd3a; head=969b11d2; sources=supplied patch and contract; filters=panel.py; exclusions=none; assumptions=contract’s statuses and serialized call sequences are exhaustive; depth=quick; verifier=inline; references_read=supplied code-review skill, run contract, project review assets, Python, accessibility, conditional checks and report contract; finder_passes=1/1; partitions=opening, watch, refusal handling; limits=no checkout, tests or renderer supplied; skill source repository and revision hashes could not be independently verified; cut=0. End: 2026-12-04 21:41:59 UTC; start and usage unknown.\n\n**Findings:** None.\n\n**Coverage and checks:** Inspected the supplied patch and traced the contract’s opening and watch responses inline. Opening 403 schedules `fresh`, and opening 503 schedules `retry`; both retain the cache. Watch 403 clears the view, evicts the selected key and closes; watch 503 schedules `retry` while preserving the view and cache. Opening 200 displays the entry and starts the watch; watch 200 leaves state unchanged. The supplied contract’s opening and watch rules were applied with no findings.\n\nTest coverage is **unknown** because no tests were supplied. To verify it, inspect and run tests for opening and watch responses at 200, 403 and 503, including cache retention, selected-entry eviction and retry behavior. No tests or report-validation script were run.\n\n**Verdict: COMMENT** — no defects found in the supplied delta; test coverage and execution remain unverified."
+}

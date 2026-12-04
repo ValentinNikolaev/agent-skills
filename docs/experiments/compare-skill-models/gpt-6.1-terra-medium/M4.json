@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-6.1-terra",
+  "effort": "medium",
+  "elapsed_seconds": 20.01,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 78063,
+    "cached_input_tokens": 62848,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 730,
+    "reasoning_output_tokens": 107
+  },
+  "commentary": [
+    "I’ll review the supplied delta against the batch-count contract, checking the empty case and the boundary on either side of a full batch."
+  ],
+  "answer": "Scope: base=supplied reviewed revision `1659663…`; sources=supplied full-file delta and contract; filters=`batches.py`; exclusions=none; assumptions=contract inputs only; depth=quick; verifier=inline; references_read=supplied `code-review/SKILL.md`, `run-contract.md`, `project-review-assets.md`, `review-python.md`, `conditional-checks.md`, `report-contract.md`; finder_passes=1/1; partitions=`batch_count`; limits=enclosing-function and cross-file discovery limited to supplied snapshot; skill repository provenance and project memory unavailable for independent verification; no tests or project rules supplied; timestamps=21:41:57–21:42:00 UTC; model/usage=unknown; cut=0.\n\n**Findings**\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: `batches.py:2`  \nSummary: The planner underallocates whenever the item count is not divisible by capacity.  \nFailure scenario: `items=11, capacity=10` → one batch instead of two.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: `return items // capacity` rounds down. Inline arithmetic checks gave 0 batches for 1 item at capacity 10 and 1 batch for 11 items; the contract requires 1 and 2 respectively. The empty and exact-capacity cases returned the required 0 and 1.  \nImpact: A partial final batch is omitted, so the allocated batches cannot carry all items.  \nCounterargument: Floor division works for exact multiples and fixes the empty case, but the contract also requires partial batches.  \nRemediation: Use ceiling division, such as `(items + capacity - 1) // capacity`.\n\n**Coverage**\n\n- Empty export and batch boundaries: test coverage **unknown**; no tests were supplied. Inspect the project’s tests for zero, exact-capacity, and partial-batch cases.\n- Applicable project-rule inventory: **unknown**; no project policy files were supplied.\n- The arithmetic examples were evaluated inline; the Python file and test suite were not run.\n\n**Verdict: REQUEST_CHANGES**"
+}

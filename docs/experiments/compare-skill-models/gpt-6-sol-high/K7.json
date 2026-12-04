@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-6-sol",
+  "effort": "high",
+  "elapsed_seconds": 114.97,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 142820,
+    "cached_input_tokens": 111104,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1791,
+    "reasoning_output_tokens": 969
+  },
+  "commentary": [
+    "I’m applying the supplied code-review procedure to the one-file delta. I’ll check the changed branches against the opening and watch contract, then verify each candidate inline."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; head=ba4728237178b648b52cf5b1c9f428bc5c4f98ae2da117883d1e54e6ca04f2a8 (both supplied); sources=supplied patch; filters=panel.py; exclusions=none; assumptions=supplied contract and dispatcher behavior; depth=quick; verifier=inline; references_read=supplied SKILL.md, project-review-assets.md, review-python.md, accessibility-checklist.md, security-checklist.md, conditional-checks.md, report-contract.md, run-contract.md; finder_passes=3/3 (hunk, contract, test/comment); partitions=Panel.open_result, watch_result, _refused; limits=no checkout, tests, host memory, hash verification, report helper, or independent verifier available; required skill repository provenance unverified; cut=0.\n\n## Findings\n\n**ID:** CR-001  \n**Priority:** P1  \n**Disposition:** open  \n**Location:** panel.py:23  \n**Summary:** Confirmed access removal leaves the record visible and cached.  \n**Failure scenario:** A record is displayed → its permission watch returns 403 → the panel schedules `fresh` but remains open with the record visible and cached.  \n**Verdict:** CONFIRMED  \n**Category:** security  \n**Evidence:** `watch_result` routes every non-200 response to `_refused`; its 403 branch now only sets `self.action = \"fresh\"`. The supplied contract says changing the action does not change the view or storage, and watch removal must close, clear the view, and evict the selected entry.  \n**Impact:** Content remains displayed after confirmed access removal.  \n**Counterargument:** An *opening* 403 needs a fresh permission check. That does not satisfy the separate watch-removal contract.  \n**Remediation:** Handle opening and watch refusals separately; retain `fresh` for opening 403 and close, clear, and evict the selected key for watch 403.\n\n## Coverage and gaps\n\nInline traces checked opening responses 200/403/503 and watch responses 200/403/503. Opening 403 preserves the cache and schedules `fresh`; both 503 paths schedule `retry` without clearing state. No tests were supplied, so automated coverage for these paths is **unknown**. A unit test for an already displayed record receiving watch 403 should assert closure, a blank view, and eviction of only its selected cache entry; it would catch CR-001. No changed tests or comments, or applicable project rule IDs, were supplied. No commands were run.\n\n**Merge verdict: REQUEST_CHANGES.**"
+}
