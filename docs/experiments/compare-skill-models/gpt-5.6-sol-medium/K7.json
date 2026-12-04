@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-5.6-sol",
+  "effort": "medium",
+  "elapsed_seconds": 121.07,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 112585,
+    "cached_input_tokens": 81024,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1523,
+    "reasoning_output_tokens": 661
+  },
+  "commentary": [
+    "I’m using the required `agent-plugins:code-review` procedure and the shared voice rules. I’ll treat the supplied contract and patch as the complete offline evidence, verify the review-fix boundaries inline, and keep the compact result within 650 words."
+  ],
+  "answer": "Scope: base=sha256:3ec0cd3a…7389; sources=supplied review-fix patch and contract; filters=panel.py; exclusions=repository, dispatcher, renderer, tests, and policy files not supplied; assumptions=patch contains the complete touched file; depth=quick; verifier=inline; references_read: SKILL.md, project-review-assets.md, conditional-checks.md, review-python.md, accessibility-checklist.md, security-checklist.md, report-contract.md, run-contract.md; finder_passes=3/3 (hunk, contract boundaries, test/comment); partitions=Panel.open_result/watch_result/_refused; limits=hunk-only cross-file coverage, no executable project or tests, plugin provenance and host memory unavailable offline; cut=0.\n\n## Findings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: panel.py:23  \nSummary: A confirmed permission removal no longer closes the panel or removes the selected record.  \nFailure scenario: displayed record → permission watch returns 403 → `_refused` sets `action = \"fresh\"` while leaving the revoked record visible and cached.  \nVerdict: CONFIRMED  \nCategory: security  \nEvidence: `watch_result` sends every non-200 response to `_refused`; its 403 branch now only executes `self.action = \"fresh\"`. The contract requires watch 403 to clear `visible`, evict the selected key, and set `closed`. Since changing the action has no view or storage effect, the record remains exposed; another 403 repeats `fresh` rather than closing.  \nImpact: A user whose access was removed can continue seeing the selected record, and its cached copy survives.  \nCounterargument: A fresh check could reconfirm access, but watch 403 is already the contract’s confirmed-removal signal and the dispatcher cannot itself clear the view or cache.  \nRemediation: Distinguish opening refusal from watch refusal. Keep opening 403 as `fresh`; handle watch 403 by clearing `visible`, evicting only `key`, and setting `closed`.\n\nFurther findings by category: none (cut 0).\n\n## Coverage mapping and gaps\n\nSignificant changed paths:\n\n- Opening 403 → `fresh`, blank view and cache preserved — unknown — source trace matches the contract, but no test evidence was supplied.\n- Watch 403 → close, clear, and selected-key eviction — uncovered — implementation contradicts the contract at `panel.py:23`.\n- Opening/watch 503 → `retry` with view/cache preserved — unknown — source trace matches the stated states, but no test evidence was supplied.\n\nMissing tests, ordered by risk:\n\n1. P1 Opening 403 versus watch 403 — unit test; catches conflation of expired opening receipts with confirmed permission removal.\n2. P2 Opening and watch 503 — unit test; catches unintended view or cache loss during retryable outages.\n\nContract rules checked: opening expiration—applied (none); watch removal—applied (CR-001); outage preservation—applied (none); action-only side effects—applied (CR-001). Added-test sweep: no tests supplied. Added-comment sweep: no comments added.\n\nMerge verdict: **REQUEST_CHANGES**."
+}

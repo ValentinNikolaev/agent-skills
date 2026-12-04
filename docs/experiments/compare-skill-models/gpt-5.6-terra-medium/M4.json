@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-5.6-terra",
+  "effort": "medium",
+  "elapsed_seconds": 73.34,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 51588,
+    "cached_input_tokens": 26112,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 653,
+    "reasoning_output_tokens": 91
+  },
+  "commentary": [
+    "I’m applying the supplied quick review procedure to the one-file fix delta, with inline verification and the stated contract as the authoritative scope."
+  ],
+  "answer": "Scope: base=1659663cb5e630cc06c1a96355df1e1ca230a0f9df6e4da99bb4b0ceec292372; sources=attached delta and contract; filters=batches.py; exclusions=consumers, tests, and policy files absent from snapshot; assumptions=contract is authoritative; depth=quick; verifier=inline; references_read: SKILL.md, project-review-assets.md, review-python.md, conditional-checks.md, report-contract.md; finder_passes: 1/1; partitions=batches.py:batch_count; limits=no test execution or external repository evidence; cut: 0\n\nFindings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: batches.py:2  \nSummary: The revision uses floor division, underallocating batches for non-multiple item counts.  \nFailure scenario: `items=1, capacity=2` → returns `0` although one batch is required.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: `return items // capacity`; inline trace gives `1 // 2 == 0` and `4 // 3 == 1`, while carrying those item counts requires 1 and 2 batches respectively. The zero case is corrected: `0 // capacity == 0`.  \nImpact: Non-empty exports can receive too few batches and cannot carry all items.  \nCounterargument: Floor division is correct for exact multiples, e.g. `3 // 3 == 1`; the contract also requires rounding up for remaining items.  \nRemediation: Preserve the zero case while applying ceiling division for positive counts, e.g. `(items + capacity - 1) // capacity`.\n\nCoverage mapping and gaps\n\nSignificant changed paths:\n\n- Empty export — uncovered — manually traced `0 // capacity == 0`; no test supplied.\n- Non-empty, non-multiple export — uncovered — no test supplied; source trace confirms the regression.\n\nMissing tests, ordered by risk:\n\n1. P1 Positive remainder cases such as `(1, 2)` and `(4, 3)` — `batch_count`; level: unit; catches underallocation after the empty-export fix.\n\nRule/contract coverage: contract pass applied; no project policy rules or tests were supplied.\n\nVerdict: REQUEST_CHANGES"
+}

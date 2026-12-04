@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-5.6-luna",
+  "effort": "medium",
+  "elapsed_seconds": 126.78,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 104802,
+    "cached_input_tokens": 62976,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1167,
+    "reasoning_output_tokens": 696
+  },
+  "commentary": [
+    "I’m applying the required `agent-plugins:code-review` procedure in quick, inline-verification mode. I’ll keep the review read-only, use only the supplied contract and patch, and check the authored-response voice rules before reporting."
+  ],
+  "answer": "Scope: base=3ec0cd3; sources=supplied patch (proposed 969b11d2); filters=panel.py; exclusions=renderer, tests, dispatcher implementation; assumptions=contract defines all in-scope sequences; depth=quick; verifier=inline; references_read: supplied code-review SKILL.md, conditional-checks.md, project-review-assets.md, accessibility-checklist.md, contract and patch; finder_passes=1/1; partitions=Panel.open_result, watch_result, _refused; limits=no independent verifier or command/test execution; cut=0.\n\nFindings: None. Inline traces confirmed the revised opening 403 path preserves cache and queues `fresh`; opening/watch 503 paths select `retry`; watch 403 clears the view, evicts only the selected key, and closes.\n\nSignificant changed paths:\n\n- Opening and watch status transitions — unknown — no tests or dispatcher/renderer implementation supplied.\n\nMissing tests, ordered by risk:\n\n1. P3 opening 403/503 and watch 403/503 state transitions — path: `panel.py`; level: unit; catches regression in `fresh`, `retry`, cache preservation, and selected-entry eviction.\n\nMerge verdict: COMMENT — no code defect found; test and cross-file behavior evidence were not supplied."
+}

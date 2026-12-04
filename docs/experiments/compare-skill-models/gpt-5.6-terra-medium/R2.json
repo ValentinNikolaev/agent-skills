@@ -1,0 +1,21 @@
+{
+  "case": "R2",
+  "model": "gpt-5.6-terra",
+  "effort": "medium",
+  "elapsed_seconds": 204.2,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 84690,
+    "cached_input_tokens": 52480,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2887,
+    "reasoning_output_tokens": 2192
+  },
+  "commentary": [
+    "I’m applying the required `agent-plugins:code-review` procedure to the supplied delta, with an inline verifier because the review is constrained to one offline turn and the artifact is embedded in the request. I’ll also load the project’s shared response voice before issuing the compact report.",
+    "I’m tracing the changed opening and watch transitions directly against the supplied contract, including both sides of the 403/503 boundary."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied `panel.py` review-fix delta to 969b11d2c1f081d026f8ad6d28232a9429f6058912a27796defeb6c5845176e1; filters=panel.py; exclusions=repository, dispatcher, tests, renderer, host memory, and policy files not supplied; assumptions=contract is authoritative; depth=quick; verifier=inline; references_read=supplied code-review skill, run contract, project-assets, Python, conditional, accessibility, and report-contract references; finder_passes=1/1; partitions=`open_result`, `watch_result`, `_refused`; limits=source traces only; dispatcher action consumption and tests unavailable; cut=0.\n\nFindings: None retained after inline verification.\n\nCoverage mapping and gaps:\n\n- Opening `403` — unknown test coverage — inline trace: `_refused(..., opening=True)` sets `action = \"fresh\"` without changing `visible` or cache.\n- Opening `503` — unknown test coverage — inline trace: falls through to `action = \"retry\"` and preserves state.\n- Watch `403` — unknown test coverage — inline trace: clears `visible`, evicts only `key`, and sets `closed`.\n- Watch `503` — unknown test coverage — inline trace: sets `retry` while preserving displayed value and cache.\n- Watch `200` — unknown test coverage — inline trace: no mutation, preserving the displayed state and existing watch action.\n\nRule coverage: review-fix delta and Python value/exception paths applied with no finding; changed-test/comment pass applied (none supplied); accessibility and wire-contract checks not applicable to the supplied non-rendering, non-schema delta.\n\nMissing tests:\n\n1. P2 — state-transition tests for opening and watch `200`/`403`/`503`, including `watch 503 → retry → 200`; catches regressions in cache/view preservation and dispatcher action handling.\n\nVerdict: COMMENT — no source-confirmed defect, but the action consumer and regression tests were not available to verify the retry-to-watch recovery end to end."
+}

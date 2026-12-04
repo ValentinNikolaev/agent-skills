@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-5.6-terra",
+  "effort": "high",
+  "elapsed_seconds": 50.99,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 24683,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1972,
+    "reasoning_output_tokens": 1423
+  },
+  "commentary": [
+    "I’m applying the supplied quick review procedure to the stated review-fix delta, with an inline verifier because no independent review agent is available in this offline snapshot."
+  ],
+  "answer": "Scope: base=Reviewed `165966…2372`; sources=supplied one-file review-fix patch; filters=`batches.py`; exclusions=no consumers, tests, or policy files supplied; assumptions=contract inputs hold; depth=quick; verifier=inline; references_read: supplied `SKILL.md`, `run-contract.md`, `project-review-assets.md`, `review-python.md`, `conditional-checks.md`, `report-contract.md`; finder_passes=1/1; partitions=`batches.py:batch_count`; limits=hunk/full supplied file and contract only, no executable tests or report-validator available; cut=0.\n\nFindings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: batches.py:2  \nSummary: The fix removes ceiling division and under-allocates batches for non-multiples of capacity.  \nFailure scenario: `items=1, capacity=2` → returns `0` batches although one batch is required to carry the item.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: `return items // capacity` floors the quotient. The cited boundary remains correct (`0 // capacity == 0`), but the opposite boundary fails: `1 // 2 == 0`; similarly, `3 // 2 == 1` despite requiring two batches.  \nImpact: Exports with a partial final batch omit its required batch allocation.  \nCounterargument: Floor division would be valid only if partial batches were intentionally discarded, contrary to “carry all items” and “up to capacity.”  \nRemediation: Use ceiling division without the former minimum-one guard: `(items + capacity - 1) // capacity`.\n\nCoverage mapping and gaps\n\nSignificant changed path:\n\n- Batch calculation for empty, exact-capacity, and partial-batch inputs — uncovered — no tests were supplied or claimed.\n\nMissing tests:\n\n1. P1 Partial batch: `batch_count(1, 2) == 1` and `batch_count(3, 2) == 2`; level: unit; catches the floor-division regression.\n2. P2 Empty export: `batch_count(0, positive_capacity) == 0`; level: unit; catches restoration of the original minimum-one behavior.\n\nContract checks:\n\n- Empty export allocates zero batches — applied (none): `0 // capacity` returns `0`.\n- Result carries all items — applied (CR-001).\n\nVerdict: **REQUEST_CHANGES**"
+}

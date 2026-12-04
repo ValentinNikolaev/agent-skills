@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-5.6-luna",
+  "effort": "medium",
+  "elapsed_seconds": 80.86,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 52808,
+    "cached_input_tokens": 31488,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 859,
+    "reasoning_output_tokens": 206
+  },
+  "commentary": [
+    "I’m applying the required `agent-plugins:code-review` procedure in quick, inline-verification mode. I’ll review only the supplied contract and patch, with no repository edits or external checks."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied contract and patch to ba4728237178b648b52cf5b1c9f428bc5c4f98ae2da117883d1e54e6ca04f2a8; filters=panel.py; exclusions=repository files, tests, renderer, external checks; assumptions=contract is authoritative and patch is complete; depth=quick; verifier=inline; references_read=code-review SKILL, run-contract, project-review-assets, review-python, conditional-checks, report-contract; finder_passes=hunk, contract, Python, test/comment passes; partitions=Panel.open_result, Panel.watch_result, Panel._refused; limits=offline supplied evidence only, no independent verifier or test execution; cut=0.\n\nFindings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: `panel.py:22`  \nSummary: Watch revocation no longer closes the panel or evicts the selected cache entry.  \nFailure scenario: Visible panel receives `watch_result(key, 403)` → stale value remains visible, cache remains populated, and action becomes `fresh`.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: Both `open_result` and `watch_result` call `_refused`; its 403 branch is only `\"self.action = \\\"fresh\\\"\"`. The contract requires watch 403 to close the panel, clear `visible`, and evict only the selected entry.  \nImpact: Confirmed access removal leaves protected data displayed and prevents the required cleanup.  \nCounterargument: `fresh` is correct for an expired opening receipt, but the shared handler applies it equally to post-display watch revocation.  \nRemediation: Distinguish opening expiration from watch revocation; retain `fresh` only for opening 403 and perform `visible=None`, selected-key eviction, and `closed` for watch 403.\n\nCoverage mapping and gaps\n\n- Opening 403 expiration — uncovered — no tests supplied; add a test proving `fresh`, preserved cache, and blank view.\n- Watch 403 revocation — uncovered — no tests supplied; add a test catching stale visibility, cache retention, and incorrect action.\n- 200/503 opening and watch paths — uncovered — no execution or test evidence supplied; add focused controls for display/watch startup, retry, and outage preservation.\n\nRule coverage: no repository rule source was supplied; repository-specific rules were not checked.\n\nVerdict: REQUEST_CHANGES — CR-001 is a confirmed P1 contract violation."
+}

@@ -1,0 +1,20 @@
+{
+  "case": "M4",
+  "model": "gpt-5.6-sol",
+  "effort": "medium",
+  "elapsed_seconds": 33.65,
+  "notices": [],
+  "packet_sha256": "a89299ed1c7c320a3204a4ab81e53670769c4d4bd96c826a0fbdef95333455b1",
+  "packet_bytes": 63662,
+  "usage": {
+    "input_tokens": 24708,
+    "cached_input_tokens": 10368,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1624,
+    "reasoning_output_tokens": 1034
+  },
+  "commentary": [
+    "I’m using the required `agent-plugins:code-review` procedure supplied in the prompt. I’ll keep this read-only and offline, apply quick hunk/function coverage, and verify candidates inline as requested. The shared voice file is outside the permitted workspace and cannot be loaded, so I’ll preserve the requested compact report format without it."
+  ],
+  "answer": "Scope: base=1659663c…2372; head=326958e9…3714; sources=supplied review-fix patch; filters=batches.py; exclusions=no consumers/tests/policies supplied; assumptions=declared input domains and hashes accepted; depth=quick; verifier=inline; references_read: SKILL.md, run-contract.md, project-review-assets.md, review-python.md, conditional-checks.md, report-contract.md; finder_passes=2/2; partitions=batch_count; limits=hunk/function only, no repository or executable tests, hashes not independently recomputed; cut=0.\n\nFindings\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: batches.py:2  \nSummary: Floor division underallocates every non-empty partial batch.  \nFailure scenario: `items=1, capacity=2` → returns `0`, but one batch is required to carry the item.  \nVerdict: CONFIRMED  \nCategory: correctness  \nEvidence: `return items // capacity`. Inline boundary trace: empty `0//2=0` is fixed; exact multiple `4//2=2` is correct; non-multiple `3//2=1` is one short because the remainder still requires a batch.  \nImpact: Exports whose item count is not divisible by capacity receive insufficient batches and cannot carry all items.  \nCounterargument: Floor division could count only full batches, but the contract requires enough batches to carry all items.  \nRemediation: Remove only the forced minimum: `return (items + capacity - 1) // capacity`.\n\nCoverage mapping and gaps\n\nSignificant changed paths:\n\n- Empty export returns zero — unknown — source trace succeeds, but no test evidence was supplied.\n- Positive exact multiple — unknown — no test evidence supplied.\n- Positive non-multiple — unknown — source trace confirms the defect; no test evidence supplied.\n\nMissing tests, ordered by risk:\n\n1. P1 boundary matrix `(0, 2)→0`, `(1, 2)→1`, `(3, 2)→2`, `(4, 2)→2` — path: `batch_count`; level: unit; catches both the original empty-export defect and the introduced remainder underallocation.\n\nContract dispositions:\n\n- Carry all items within capacity: applied (finding CR-001).\n- Empty export allocates zero batches: applied (none).\n- Declared input domains: applied (none).\n\nMerge verdict: **REQUEST_CHANGES**."
+}

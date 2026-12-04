@@ -38,6 +38,16 @@ class ReviewModelRoutingTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["model"], "gpt-6-sol")
         self.assertEqual(json.loads(result.stdout)["effort"], "high")
 
+    def test_falls_back_to_gpt_5_6_when_no_gpt_6_model_is_offered(self):
+        expected = {"economy": ("gpt-5.6-sol", "medium"), "balanced": ("gpt-5.6-sol", "medium"),
+                    "thorough": ("gpt-5.6-terra", "high")}
+        for level, (model, effort) in expected.items():
+            result = self.run_router("--level", level, "--available",
+                                     "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout),
+                             {"level": level, "model": model, "effort": effort})
+
     def test_release_defaults_have_matching_first_answers_on_all_three_cases(self):
         experiments = ROUTER.parents[4] / "docs" / "experiments"
         lock = json.loads((experiments / "classification-phases" / "lock.json").read_bytes())

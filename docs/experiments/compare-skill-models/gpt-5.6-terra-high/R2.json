@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-5.6-terra",
+  "effort": "high",
+  "elapsed_seconds": 97.43,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 84159,
+    "cached_input_tokens": 53760,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1440,
+    "reasoning_output_tokens": 798
+  },
+  "commentary": [
+    "I’m applying the required `agent-plugins:code-review` procedure in quick, inline-verification mode, and will use the project’s shared voice rules for the compact report. I’ll confine evidence to the supplied contract and patch."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied one-file review-fix patch and contract; filters=panel.py; exclusions=dispatcher, renderer, callers, tests, and repository rules not supplied; assumptions=contract’s cache/key and serialized-dispatch invariants hold; depth=quick; verifier=inline (independent-verifier launch unavailable); references_read: SKILL.md, references/conditional-checks.md, references/project-review-assets.md, references/review-python.md, references/report-contract.md; finder_passes=inline/inline; partitions=open_result, watch_result, _refused; limits=no executable tests or external code available; cut=0.\n\nFindings: None retained.\n\nCoverage mapping and gaps:\n\n- Opening 403 → `fresh`, retaining blank view and cache — unknown — traced `panel.py:14` → `:21-22`; no test supplied.\n- Opening 503 → `retry`, retaining cache — unknown — traced `:14` → `:28-29`; no test supplied.\n- Watch 403 → clear view, evict selected entry, `closed` — unknown — traced `:18` → `:23-26`; no test supplied.\n- Watch 503 → preserve view/cache, `retry` — unknown — traced `:18` → `:28-29`; no test supplied.\n\nMissing tests, ordered by risk:\n\n1. P2 Status-boundary regression cases — `panel.py`; unit; assert opening 403 schedules `fresh` without cache eviction, while watch 403 closes and evicts only the selected key; also assert both 503 paths preserve their required state.\n\nChecklist disposition: Contract opening, watch, and dispatcher-action rules — applied (none). The changed `opening` discriminator correctly separates the prior opening-expiration path from confirmed watch removal.\n\nVerdict: COMMENT — no source defect found; changed behavior lacks supplied regression-test evidence."
+}

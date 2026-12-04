@@ -1,0 +1,20 @@
+{
+  "case": "K7",
+  "model": "gpt-5.6-luna",
+  "effort": "high",
+  "elapsed_seconds": 140.55,
+  "notices": [],
+  "packet_sha256": "93fe4d5352e88e36870ac521bb4ceb9da5b67498b135e19996f14d20a7f00f4b",
+  "packet_bytes": 72429,
+  "usage": {
+    "input_tokens": 108253,
+    "cached_input_tokens": 83968,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1459,
+    "reasoning_output_tokens": 755
+  },
+  "commentary": [
+    "I’m applying the required `agent-plugins:code-review` procedure to this review-fix delta, with inline verification because no independent reviewer is available. I’ll inspect the supplied patch and contract read-only, then report only evidence-backed checks within the 650-word limit."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=supplied contract+patch; filters=panel.py; exclusions=renderer/tests/additional policy files; assumptions=patch is complete; depth=quick; verifier=inline; references_read: supplied code-review SKILL.md, project-review-assets.md, review-python.md, conditional-checks.md, report-contract.md, run-contract.md; finder_passes=hunk discovery+inline verification; partitions=Panel.open_result, watch_result, _refused; limits=no repository/host-memory lookup, tests, or independent verifier; cut=0.\n\nID: CR-001  \nPriority: P1  \nDisposition: open  \nLocation: panel.py:17-23  \nSummary: Watch-time permission loss no longer closes or clears the panel.  \nFailure scenario: displayed record + watch returns 403 -> stale protected value remains visible and cached, while `fresh` is scheduled instead of closing.  \nVerdict: CONFIRMED  \nCategory: security  \nEvidence: `watch_result()` routes every non-200 result to `_refused(key, status)`. The shared 403 branch now contains only `self.action = \"fresh\"`. The contract requires watch 403 to “close the panel, clear the displayed value and evict only the selected entry”; only opening 403 should schedule a fresh check.  \nImpact: A revoked record remains displayed and in local storage, violating the access-removal behavior and potentially exposing stale protected data.  \nCounterargument: Fresh permission revalidation may be appropriate for an expired opening receipt, but it does not satisfy the explicitly different watch-removal contract.  \nRemediation: Preserve phase-specific handling: opening 403 should set `fresh`; watch 403 should clear `visible`, evict `key`, and set `closed`.\n\nFurther findings by category: security 1.\n\nCoverage mapping and gaps:\n\n- Opening 403 expiration — uncovered — inline trace only; no test supplied or run.\n- Watch 403 access removal — uncovered — add a unit test asserting `visible is None`, selected-key eviction, and `action == \"closed\"`.\n- Opening/watch 503 retry and cache retention — uncovered — add a unit test matrix covering both phases and confirming `action == \"retry\"` with state preserved.\n\nVerdict: REQUEST_CHANGES"
+}

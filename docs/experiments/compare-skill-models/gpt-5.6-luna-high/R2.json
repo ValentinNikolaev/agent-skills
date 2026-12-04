@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-5.6-luna",
+  "effort": "high",
+  "elapsed_seconds": 219.33,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 82715,
+    "cached_input_tokens": 60032,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 7843,
+    "reasoning_output_tokens": 7388
+  },
+  "commentary": [
+    "I’m applying the supplied `code-review` procedure in quick, inline-verification mode. I’ll keep this read-only, inspect the delta and the applicable voice/rule sources, then report only evidence-backed checks within 650 words."
+  ],
+  "answer": "Scope: base=3ec0cd3; sources=user-supplied contract + patch; filters=panel.py; exclusions=renderer, tests, other files; assumptions=patch is complete; depth=quick; verifier=inline; references_read: supplied code-review SKILL.md, conditional-checks.md, project-review-assets.md, review-python.md, report-contract.md; finder_passes=hunks, boundary, contract, test/comment=complete/required; partitions=Panel.open_result/watch_result/_refused; limits=no independent verifier, tests or commands run, no cross-file/source-repository verification; cut=0.\n\nFindings: None. The changed branches match the supplied contract.\n\nCoverage mapping and gaps:\n\n- Opening 200/403/503 — covered by inline trace: display/watch; fresh with cache retained; retry with cache retained.\n- Watch 200/403/503 — covered by inline trace: preserve state; close, clear, and evict selected key; retry while preserving view/cache.\n- 403 boundary — covered: `opening=True` selects `fresh`, while `opening=False` selects `closed`.\n- Missing tests:  \n  1. P2 unit regression for the same key/status 403 through both opening and watch paths, asserting action, visible value, and cache.  \n  2. P2 unit coverage for 503 retry behavior in both paths.\n\nMerge verdict: COMMENT — no code defect was verified; regression behavior is statically consistent with the contract, but no test evidence was supplied or run."
+}

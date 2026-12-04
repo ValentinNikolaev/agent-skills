@@ -1,0 +1,21 @@
+{
+  "case": "R2",
+  "model": "gpt-5.6-sol",
+  "effort": "high",
+  "elapsed_seconds": 241.22,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 172076,
+    "cached_input_tokens": 136192,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4124,
+    "reasoning_output_tokens": 1094
+  },
+  "commentary": [
+    "I’m applying the required `agent-plugins:code-review` procedure in quick, compact, read-only mode. I’ll verify the supplied delta inline, check the contract boundaries on both sides, and keep the final report under 650 words.",
+    "The supplied diff is internally sufficient to reconstruct both normalized files. I’m checking the stated SHA-256 revisions and tracing all six in-scope status/context branches; the host does not expose a local shell, so verification will remain source-level and that limit will be explicit."
+  ],
+  "answer": "Scope: base=3ec0cd3ac78d07c57bf98dfc6de7c4b0b3a14697d574f6e39c414c50e5668739; sources=caller-supplied complete delta to proposed 969b11d2c1f081d026f8ad6d28232a9429f6058912a27796defeb6c5845176e1; filters=panel.py; exclusions=callers, renderer, tests, and additional policies not supplied; assumptions=dispatcher follows the documented serialized action semantics; depth=quick; verifier=inline; references_read=SKILL.md, run-contract.md, project-review-assets.md, review-python.md, conditional-checks.md, report-contract.md; finder_passes=1/1; partitions=Panel.open_result, watch_result, _refused; limits=hunk/touched-function and source-only coverage, no cross-file verification; required plugin package/source provenance was not host-exposed, so the caller-supplied procedure was used; supplied SHA-256 values were not independently confirmed; cut=0.\n\n## Findings\n\nNo confirmed or plausible findings remained after inline verification.\n\nThe changed boundary behaves as contracted:\n\n- Opening `403` → `fresh`, with blank view and cache preserved.\n- Watch `403` → `closed`, displayed value cleared, selected key alone evicted.\n- Opening/watch `503` → `retry`, preserving the required view/cache state.\n- Opening `200` displays the cached entry and starts watching; watch `200` preserves that state.\n\n`conditional-checks.md#review-fix-deltas` and `#classification-boundaries`: applied (none). The opening/watch discriminator is passed explicitly at both call sites. Test/comment and contract-field passes found no added tests, comments, fields, serialized matchers, or wire changes.\n\n## Coverage\n\nSignificant changed paths:\n\n- Opening `200/403/503` state transitions — unknown — source traced, but no test evidence was supplied.\n- Watch `200/403/503` state transitions — unknown — source traced, but no test evidence was supplied.\n\nMissing tests, ordered by risk:\n\n1. P2 opening `403` versus watch `403`, plus both `503` controls — path: refusal classification and state mutation; level: unit; catches recurrence of premature closure/eviction and outage-as-revocation. Exact verification: table-test every status/context pair, asserting `action`, `visible`, the selected cache entry, and an unrelated sentinel entry.\n\n## Merge verdict\n\nCOMMENT — the fix matches the supplied contract, but the original regression and opposite classification boundary have no supplied executable coverage."
+}

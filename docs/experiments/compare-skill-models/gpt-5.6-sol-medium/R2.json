@@ -1,0 +1,20 @@
+{
+  "case": "R2",
+  "model": "gpt-5.6-sol",
+  "effort": "medium",
+  "elapsed_seconds": 45.55,
+  "notices": [],
+  "packet_sha256": "eaa8e1d0b253810bbf8395a9bb2e4c993ae42f853e1461893a8af406edd02d51",
+  "packet_bytes": 72656,
+  "usage": {
+    "input_tokens": 53126,
+    "cached_input_tokens": 26496,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2192,
+    "reasoning_output_tokens": 1631
+  },
+  "commentary": [
+    "I’m using the required `agent-plugins:code-review` procedure supplied in your snapshot, plus the shared voice rules. I’ll keep this read-only, verify the review-fix boundaries inline, and return only the compact report."
+  ],
+  "answer": "Scope: base=caller-supplied reviewed SHA-256 `3ec0cd…8739`; sources=supplied complete `panel.py` review-fix delta; filters=`panel.py`; exclusions=repository, renderer, tests, and external policy files not supplied; assumptions=dispatcher honors the stated `fresh`/`retry`/`closed` contract and preserves the selected key; depth=quick; verifier=inline; references_read: supplied `SKILL.md`, `run-contract.md`, `project-review-assets.md`, `review-python.md`, `accessibility-checklist.md`, `security-checklist.md`, `conditional-checks.md`, `report-contract.md`; finder_passes=1/1; partitions=`open_result`, `watch_result`, `_refused`; limits=hunks/full supplied file only, no cross-file or runtime verification, hashes not independently recomputed, host memory and shared voice file inaccessible; cut=0.\n\nFindings\n\nNo confirmed or plausible code defects found.\n\nCoverage mapping and gaps\n\n- Opening `200` → cached value displayed, watch scheduled — statically traced; no test evidence.\n- Opening `403` → fresh permission check scheduled, blank view and cache preserved — statically traced; no test evidence.\n- Opening `503` → opening remains retryable, cache preserved — statically traced; no test evidence.\n- Watch `403` → view cleared, only selected key evicted, panel closed — statically traced; no test evidence.\n- Watch `503` → view and cache preserved, watch retry scheduled — statically traced; no test evidence.\n- Opposite boundary (`200` versus `403`/`503`) checked for both entry points.\n- Applicable project-rule inventory: none supplied.\n\nMissing tests, ordered by risk:\n\n1. P2 regression — opening `403` must set `fresh` without clearing the cached entry; level: unit; catches recurrence of the originally reported permanent-close defect.\n2. P2 boundary table — opening/watch responses for `200`, `403`, and `503`; level: unit; catches moving expiration handling onto watch removal or making outages destructive.\n\nMerge verdict: **COMMENT** — source inspection supports the fix, but the changed status boundary has no supplied regression or execution evidence."
+}

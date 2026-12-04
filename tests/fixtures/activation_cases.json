@@ -1,4 +1,5 @@
 [
+  {"id":"compare-models-catalog","skill":"compare-skill-models","category":"indirect","prompt":"Check whether Codex now lists a successor to the strongest models in our published review matrix and tell me what appeared.","expected_skills":["compare-skill-models"]},
   {"id":"compare-models-direct","skill":"compare-skill-models","category":"direct","prompt":"Use compare-skill-models to run two models on the same three fixtures.","expected_skills":["compare-skill-models"]},
   {"id":"compare-models-indirect","skill":"compare-skill-models","category":"indirect","prompt":"Can the smaller model handle our deployment skill? Score both models on the same cases and compare latency.","expected_skills":["compare-skill-models"]},
   {"id":"compare-models-incomplete","skill":"compare-skill-models","category":"incomplete","prompt":"Compare these two models on my triage skill. I have sample inputs but no scoring key yet.","expected_skills":["compare-skill-models"]},

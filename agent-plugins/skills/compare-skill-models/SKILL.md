@@ -1,11 +1,19 @@
 ---
 name: compare-skill-models
-description: Compare models running one pinned skill on matched cases. Use for model selection and regression trials with a grading key, including cost and latency when measured.
+description: Detect newly listed successors to benchmarked GPT models, or compare models running one pinned skill on matched cases with a grading key, latency and usage measurements.
 ---
 
 # Compare Skill Models
 
 Determine which model can perform a particular skill on the user's workload. Use a single-case review for feedback on a patch. Use a skill revision experiment when the instructions themselves are the variable.
+
+## Check the GPT catalog
+
+Before a GPT comparison, or when asked about new senior models, check the host's listed models once in the controlling session. When the repository's `code-review` skill is installed with catalog support, use `python "<code-review-dir>/scripts/select_review_model.py" --check-catalog`. By default it reads `codex debug models`. Use `--catalog PATH` for a saved snapshot and identify it as such.
+
+With a standalone installation, read the host catalog and the model IDs in the [published GPT trial](https://github.com/ValentinNikolaev/agent-skills/blob/v44.1.0/docs/experiments/compare-skill-models/gpt6-matrix.md) or the user's newer graded cohort. Exclude hidden and already tested candidates. Look for an explicit upgrade target of a tested ID, a higher numeric version within its family, a newer unsuffixed GPT generation, or a Pro tier at or above the highest tested generation. A different display name or a change in menu order supplies no evidence of succession.
+
+Tell the user in the current chat which new candidate IDs appeared, why they qualified and that their review performance is unmeasured. Suggest the matched review cases at medium and high. Group candidates in one notice and skip IDs already announced in this conversation. An empty successful result needs no notice during other work. For a discovery-only request, report the result and finish. If the check fails, report that availability is unknown. A notice leaves the controller's current model assignment in force.
 
 ## Freeze the comparison
 
