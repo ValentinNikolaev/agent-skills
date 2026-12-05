@@ -54,6 +54,15 @@
     ]
   },
   {
+    "id": "compare-models-ablation",
+    "skill": "compare-skill-models",
+    "category": "indirect",
+    "prompt": "Which paragraph of our release-checklist skill actually changes the answers? Run it with one section removed at a time on the same cases and the same model.",
+    "expected_skills": [
+      "compare-skill-models"
+    ]
+  },
+  {
     "id": "review-model-routing",
     "skill": "code-review",
     "category": "overlap",
