@@ -78,7 +78,8 @@ class ReleaseNoticeTests(unittest.TestCase):
             for client in ("codex", "claude"):
                 manifest = json.loads((root / f".{client}-plugin/plugin.json").read_text())
                 hook_file = root / manifest.get("hooks", "./hooks/hooks.json")
-                group, = json.loads(hook_file.read_text())["hooks"]["SessionStart"]
+                group, = [entry for entry in json.loads(hook_file.read_text())["hooks"]["SessionStart"]
+                          if "release_notice.py" in str(entry["hooks"])]
                 self.assertEqual(group["matcher"], "^startup$")
                 self.assertIn("release_notice.py", str(group["hooks"]))
                 if client == "codex":

@@ -1,0 +1,34 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^startup$",
+        "hooks": [{
+          "type": "command",
+          "command": "python3",
+          "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/hooks/release_notice.py", "claude"],
+          "timeout": 7
+        }]
+      },
+      {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [{
+          "type": "command",
+          "command": "python3",
+          "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/hooks/flow_bootstrap.py"],
+          "timeout": 10
+        }]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [{
+          "type": "command",
+          "command": "python3",
+          "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/hooks/flow_bootstrap.py"],
+          "timeout": 10
+        }]
+      }
+    ]
+  }
+}

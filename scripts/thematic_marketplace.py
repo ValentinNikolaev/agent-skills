@@ -142,6 +142,8 @@ def copy_plugin_hooks(repo, plugin, root):
         raise ValueError(f"Hook overlay is a symlink: {overlay}")
     if overlay.is_dir():
         for path in sorted(overlay.iterdir()):
+            if path.name == "__pycache__" or path.suffix == ".pyc":
+                continue
             if path.is_symlink() or not path.is_file():
                 raise ValueError(f"Hook overlay entries must be regular files: {path}")
             wrappers.copy_resource_file(path, root / "hooks" / path.name)

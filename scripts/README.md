@@ -610,7 +610,8 @@ Plugin hooks are generated from `agent-plugins/hooks/`. The common files
 (`hooks.json`, `codex.json`, `release_notice.py`) ship in every plugin. Regular files in
 `agent-plugins/hooks/<plugin>/` replace or add to that set for one plugin only, so a hook
 that must run once per installation has exactly one owning plugin. Nested directories in
-an overlay are rejected.
+an overlay are rejected; `__pycache__` and `.pyc` files are skipped. The `project-tools` overlay carries
+the opt-in session bootstrap described in [the flow bootstrap guide](../docs/agent-flow.md).
 
 ## Custom directory layout
 

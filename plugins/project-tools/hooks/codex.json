@@ -1,14 +1,37 @@
 {
   "hooks": {
-    "SessionStart": [{
-      "matcher": "^startup$",
-      "hooks": [{
-        "type": "command",
-        "async": true,
-        "command": "python3 -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'release_notice.py'), run_name='__main__')\" codex",
-        "commandWindows": "python -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'release_notice.py'), run_name='__main__')\" codex",
-        "timeout": 60
-      }]
-    }]
+    "SessionStart": [
+      {
+        "matcher": "^startup$",
+        "hooks": [{
+          "type": "command",
+          "async": true,
+          "command": "python3 -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'release_notice.py'), run_name='__main__')\" codex",
+          "commandWindows": "python -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'release_notice.py'), run_name='__main__')\" codex",
+          "timeout": 60
+        }]
+      },
+      {
+        "matcher": "^(startup|clear|compact|fork)$",
+        "hooks": [{
+          "type": "command",
+          "async": false,
+          "command": "python3 -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'flow_bootstrap.py'), run_name='__main__')\"",
+          "commandWindows": "python -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'flow_bootstrap.py'), run_name='__main__')\"",
+          "timeout": 15
+        }]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [{
+          "type": "command",
+          "async": false,
+          "command": "python3 -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'flow_bootstrap.py'), run_name='__main__')\"",
+          "commandWindows": "python -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'flow_bootstrap.py'), run_name='__main__')\"",
+          "timeout": 15
+        }]
+      }
+    ]
   }
 }
