@@ -5094,7 +5094,7 @@
     "skill": "end-of-task-report",
     "category": "negative",
     "prompt": "Review this diff for correctness bugs before I merge.",
-    "expected_skills": []
+    "expected_skills": ["code-review"]
   },
   {
     "id": "end-of-task-report-overlap",

@@ -39,6 +39,8 @@ START_SOURCES = {"startup", "clear", "compact", "fork"}
 PROFILE_NAME = "profile.json"
 HANDLED_EVENTS = ("SessionStart", "SubagentStart", "SubagentStop", "SessionEnd")
 MAX_TRANSCRIPT_BYTES = 40 * 1024 * 1024
+SESSION_LOG_SECONDS = 30 * 24 * 3600
+MAX_ERROR_LOG_BYTES = 1024 * 1024
 
 CORE_TEMPLATE = Path(__file__).resolve().with_name("flow_core.txt")
 SUBAGENT_CORE = (
@@ -62,11 +64,19 @@ def project_profile_path(cwd):
     if os.environ.get("AGENT_FLOW_HOME") or not cwd:
         return None
     directory = Path(cwd)
+    own = user_profile_path()
     for parent in (directory, *directory.parents):
         candidate = parent / ".agent-flow" / PROFILE_NAME
-        if candidate.is_file():
+        if candidate.is_file() and not same_file(candidate, own):
             return candidate
     return None
+
+
+def same_file(first, second):
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return False
 
 
 def load_profile(path):
@@ -128,18 +138,38 @@ def first_delivery(key):
         try:
             os.close(os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
         except FileExistsError:
-            if time.time() - marker.stat().st_mtime > DEDUPE_SECONDS:
-                os.utime(marker, None)
+            try:
+                age = time.time() - marker.stat().st_mtime
+            except FileNotFoundError:  # another run is replacing it right now
+                return False
+            if age <= DEDUPE_SECONDS:
+                return False
+            # Claim the stale marker by renaming it; only one run can succeed.
+            retired = marker.with_name(f"{marker.name}.old{os.getpid()}")
+            try:
+                os.replace(marker, retired)
+            except FileNotFoundError:  # a rival run claimed it first
+                return False
+            except PermissionError:  # something else holds the marker: deliver rather than stay silent
                 return True
-            return False
+            try:
+                os.close(os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            except FileExistsError:
+                return False
+            finally:
+                try:
+                    retired.unlink()
+                except OSError:
+                    pass
+            return True
         cleanup(directory)
         return True
     except OSError:
         return True
 
 
-def cleanup(directory):
-    cutoff = time.time() - STALE_MARKER_SECONDS
+def cleanup(directory, max_age=None):
+    cutoff = time.time() - (STALE_MARKER_SECONDS if max_age is None else max_age)
     try:
         paths = list(directory.iterdir())
     except OSError:
@@ -218,7 +248,12 @@ def transcript_usage(path):
 
 
 def write_session_log(payload, event):
-    """Append one line to the session's own file. A file per session never loses a concurrent write."""
+    """Append one line to the file of this session and writer.
+
+    Parallel subagents of one session run in separate processes, and appends to one file
+    from several Windows processes can lose lines, so each subagent writes its own file
+    and `sessions` merges them by session id.
+    """
     session = payload.get("session_id")
     if not session:
         return
@@ -240,8 +275,13 @@ def write_session_log(payload, event):
     line = f"{stamp} | {clean_field(session, 80)} | {event} | {' '.join(parts) or '-'}\n"
     directory = user_home() / "sessions"
     directory.mkdir(parents=True, exist_ok=True)
-    with open(directory / (safe_key("l", session) + ".log"), "a", encoding="utf-8", newline="") as handle:
+    writer = clean_field(payload.get("agent_id") or "main", 24) if event.startswith("Subagent") else "main"
+    target = directory / f"{safe_key('l', session)}.{writer}.log"
+    fresh = not target.exists()
+    with open(target, "a", encoding="utf-8", newline="") as handle:
         handle.write(line)
+    if fresh:
+        cleanup(directory, SESSION_LOG_SECONDS)
 
 
 def decide(payload):
@@ -281,7 +321,11 @@ def log_error(message):
         if not (directory / PROFILE_NAME).is_file():
             return
         directory.mkdir(parents=True, exist_ok=True)
-        with open(directory / "errors.log", "a", encoding="utf-8") as handle:
+        target = directory / "errors.log"
+        mode = "a"
+        if target.exists() and target.stat().st_size > MAX_ERROR_LOG_BYTES:
+            mode = "w"  # keep the log bounded: start over instead of growing without limit
+        with open(target, mode, encoding="utf-8") as handle:
             handle.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {message}\n")
     except OSError:
         pass
@@ -306,11 +350,19 @@ def run_hook():
     return 0
 
 
+def option_value(argv, name):
+    """The value after an option, None when the option is absent. A missing value exits with a message."""
+    if name not in argv:
+        return None
+    index = argv.index(name)
+    if index + 1 >= len(argv):
+        raise SystemExit(f"flow_bootstrap: {name} needs a value")
+    return argv[index + 1]
+
+
 def init(argv):
     home = user_home()
-    alias = "default"
-    if "--alias" in argv:
-        alias = argv[argv.index("--alias") + 1]
+    alias = option_value(argv, "--alias") or "default"
     target = home / PROFILE_NAME
     if target.exists():
         print(f"Profile already exists: {target}")
@@ -323,7 +375,7 @@ def init(argv):
 
 
 def status(argv):
-    cwd = argv[argv.index("--cwd") + 1] if "--cwd" in argv else os.getcwd()
+    cwd = option_value(argv, "--cwd") or os.getcwd()
     if os.environ.get("AGENT_FLOW", "").lower() == "off":
         print("silent: AGENT_FLOW=off")
         return 0
@@ -343,13 +395,15 @@ def sessions(argv):
     """List the recorded sessions: first and last event time, events, and the last session usage line."""
     directory = user_home() / "sessions"
     files = sorted(directory.glob("*.log")) if directory.is_dir() else []
-    rows = []
+    by_session = {}
     for file in files:
-        entries = []
         for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
             fields = line.split(" | ")
             if len(fields) >= 4:
-                entries.append(fields)
+                by_session.setdefault(fields[1], []).append(fields)
+    rows = []
+    for entries in by_session.values():
+        entries.sort(key=lambda fields: fields[0])
         if entries:
             usage = ""
             for entry in reversed(entries):
@@ -371,9 +425,12 @@ def is_prompt(entry, message):
     """A real user prompt starts a turn. Tool results, injected skill text and summaries do not."""
     if entry.get("type") != "user" or entry.get("isSidechain") or entry.get("isMeta") or entry.get("isCompactSummary"):
         return False
+    origin = entry.get("origin")
+    if isinstance(origin, dict) and origin.get("kind") == "task-notification":
+        return False
     content = message.get("content")
     if isinstance(content, str):
-        return not content.lstrip().startswith("<local-command")
+        return not content.lstrip().startswith(("<local-command", "<task-notification"))
     if isinstance(content, list):
         kinds = {block.get("type") for block in content if isinstance(block, dict) and isinstance(block.get("type"), str)}
         return "text" in kinds and "tool_result" not in kinds

@@ -14,9 +14,9 @@ Measure the time a task actually took by writing each stage boundary when it hap
 
 ## Choose the log
 
-Use the folder the user or project names. Otherwise use `~/.agent-flow/tasks/<task-id>`, where the task id is the ticket, branch or short name the user gave, with any `/`, `\` and `..` replaced by `-`. Ask once when no identifier exists. Do not write the log into a repository unless the user names it.
+Use the folder the user or project names. Otherwise use `tasks/<task-id>` under `$AGENT_FLOW_HOME` when that variable is set, else under `~/.agent-flow` (the script expands a leading `~`, so the path may be passed quoted), where the task id is the ticket, branch or short name the user gave, with any `/`, `\` and `..` replaced by `-`. Ask once when no identifier exists. Do not write the log into a repository unless the user names it.
 
-Replace `<skill-dir>` with this skill's folder (the one holding `SKILL.md`). Every command prints the line it wrote and takes the task folder first:
+Replace `<skill-dir>` with this skill's folder (the one holding `SKILL.md`). Every command takes the task folder first, and `start` and `end` print the line they wrote:
 
 ```text
 python -I "<skill-dir>/scripts/flow_log.py" "<task folder>" <command> ...
@@ -33,7 +33,7 @@ A refusal from `end` (no open stage, or several) is a correction to make, not an
 
 ## Report
 
-Run `summary` and report its figures as printed: the span, minutes by type, by session and by stage, and any stage still open. State which open stages are unclosed and that their time is not counted. Do not add estimates, round differently, or compare with a worklog unless asked.
+Run `summary` and report its figures as printed: the span, minutes by type, by session and by stage (every stage is listed), and any stage still open. State which open stages are unclosed and that their time is not counted. Do not add estimates, round differently, or compare with a worklog unless asked.
 
 Read [the log format](references/log-format.md) when a line is malformed, a log comes from another tool, or a person edits the file.
 

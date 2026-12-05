@@ -69,6 +69,13 @@ class SkillReportTests(unittest.TestCase):
         self.assertEqual(rows["council"][:3], ["1", "0", "1"])
         self.assertEqual(rows["council"][-1], "20")
 
+    def test_a_background_task_notification_does_not_start_a_new_turn(self):
+        notice = {"type": "user", "origin": {"kind": "task-notification"},
+                  "message": {"content": "<task-notification>done</task-notification>"}}
+        path = self.transcript([prompt(), assistant("m1", usage(1, 5), skill="a"), notice, assistant("m2", usage(1, 7))])
+        _, rows = self.report(path)
+        self.assertEqual(rows["a"][-1], "12")
+
     def test_two_skills_in_one_turn_are_marked_shared(self):
         path = self.transcript([prompt(), assistant("m1", usage(1, 5), skill="a"), assistant("m2", usage(1, 5), skill="b")])
         _, rows = self.report(path)

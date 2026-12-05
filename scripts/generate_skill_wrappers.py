@@ -175,7 +175,7 @@ README_SKILL_GROUPS = (
     (
         "Skill development",
         {
-            "compare-skill-models": "Compare first answers, errors and measured costs across models running the same skill.",
+            "compare-skill-models": "Compare first answers, errors and measured costs across models running the same skill, or test skill variants with one instruction removed.",
             "wrap-agent-skill": "Inspect, adapt, and validate reusable skills in canonical sources and both platform packages.",
         },
     ),

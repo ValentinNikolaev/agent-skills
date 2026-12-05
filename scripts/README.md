@@ -597,8 +597,8 @@ It writes only the ledger, and `--dry-run` prints the result instead.
   `shared/model-routing/select_review_model.py` is materialized as
   `scripts/select_review_model.py` into both `code-review` and `compare-skill-models`;
   do not add a canonical copy under either skill. Same-plugin references are allowed.
-- **Local paths.** Text files under `agent-plugins/skills/` and `agent-plugins/shared/`
-  may not contain drive-letter paths, `/Users/<name>/`, `/home/<name>/`, or
+- **Local paths.** Text files under `agent-plugins/skills/`, `agent-plugins/shared/` and
+  `agent-plugins/hooks/` may not contain drive-letter paths, `/Users/<name>/`, `/home/<name>/`, or
   `~/.claude`, `~/.codex`. Use placeholders such as `<skill-dir>`. Mark a deliberate
   example by adding `local-path-ok` on the same line.
 - **Private names.** Set `SKILL_PRIVATE_DENYLIST` to a file outside the repository (one
@@ -613,21 +613,24 @@ the skill, so it follows one contract. `validate_skills.py` checks the static ha
 `tests/test_script_contract.py` runs the rest:
 
 - **Standard library only.** Imports resolve to the standard library or a sibling module or
-  package in the same `scripts/` folder. The skill must run with nothing installed. The check
+  package under the skill's `scripts/` folder. A script in `agent-plugins/shared/` is copied alone
+  into a skill, so it may not import a sibling. The skill must run with nothing installed. The check
   reads `import` statements, so a dynamic `importlib` call is not caught.
 - **A usage docstring.** The module docstring states the commands and anything the script
   writes. An entry-point script prints usage and exits 0 for `--help`; a library module that
   a sibling imports only has to exit 0.
-- **Isolated mode.** A call written as `python ... "<skill-dir>/scripts/<name>.py"` in
-  `SKILL.md` or a reference carries `-I`. The check matches the interpreter name `python`
-  (also `python3`, `python3.12`) and the `<skill-dir>` placeholder; other spellings, `py -3`
+- **Isolated mode.** A call written as `python [options] "<skill-dir>/scripts/<name>.py"` in
+  `SKILL.md` or a reference carries `-I` among its options (`python -X utf8 -I ...` is fine,
+  and in `a && python <skill-dir>/scripts/x.py` the second `python` is the one checked). The
+  check matches the interpreter name `python` (also `python3`, `python3.12`), only options
+  between it and the path, and the `<skill-dir>` placeholder; other spellings, `py -3`
   or a call in another file are not checked. `-I` ignores `PYTHON*` variables and the user
   site and does not put the script folder on the path, so a script that imports a sibling
   adds its own folder to `sys.path` first, and an entry-point script sets its output encoding
   itself (`sys.stdout.reconfigure(encoding="utf-8")`), because `PYTHONUTF8` is ignored too.
   `--help` is tested under `-I` for every bundled script.
-- **No orphans.** Each script is named as `scripts/<name>.py` (as a whole path, not as the end
-  of another one) in its `SKILL.md` or a reference file, unless a sibling imports it as a
+- **No orphans.** Each script is named as `scripts/<name>.py` (bare, after `<skill-dir>/`, or as a
+  `../scripts/<name>.py` link from a reference, not as the end of another skill's path) in its `SKILL.md` or a reference file, unless a sibling imports it as a
   helper. A script that is not part of a documented procedure is deleted. The check finds a
   name, not whether the sentence tells the reader to run it.
 
@@ -648,6 +651,7 @@ Plugin hooks are generated from `agent-plugins/hooks/`. The common files
 that must run once per installation has exactly one owning plugin. Nested directories in
 an overlay are rejected; `__pycache__` and `.pyc` files are skipped. The `project-tools` overlay carries
 the opt-in session bootstrap described in [the flow bootstrap guide](../docs/agent-flow.md).
+Hook scripts are run by the host, not named in a skill, so the bundled script contract does not apply to them; `validate_skills.py` still scans them for local paths and private terms.
 
 ## Custom directory layout
 

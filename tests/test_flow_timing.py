@@ -32,6 +32,25 @@ class FlowLogTests(unittest.TestCase):
         self.assertRegex(first, r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d \| a1 \| review fixes \| start \| work$")
         self.assertTrue(second.endswith("| a1 | review fixes | end | work"))
 
+    def test_a_time_before_the_epoch_is_skipped_not_fatal(self):
+        self.folder.mkdir(parents=True)
+        (self.folder / "timing.log").write_text("1969-12-31T23:00:00 | s | st | start | work\n", encoding="utf-8")
+        for action in (("summary",), ("open",)):
+            result = self.run_log(*action)
+            self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(self.run_log("start", "--session", "a", "--stage", "x", "--type", "work").returncode, 0)
+
+    def test_a_leading_tilde_in_the_task_folder_is_expanded(self):
+        home = self.folder.parent / "fakehome"
+        home.mkdir()
+        env = {**__import__("os").environ, "HOME": str(home), "USERPROFILE": str(home)}
+        result = subprocess.run([sys.executable, "-I", str(SCRIPT), "~/tl", "start", "--session", "a", "--stage", "x",
+                                 "--type", "work"], capture_output=True, text=True, encoding="utf-8", env=env,
+                                cwd=self.folder.parent)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((home / "tl" / "timing.log").is_file())
+        self.assertFalse((self.folder.parent / "~").exists())
+
     def test_end_takes_session_and_type_from_start_unless_overridden(self):
         self.run_log("start", "--session", "a1", "--stage", "wait", "--type", "user")
         self.run_log("end", "--stage", "wait", "--type", "blocked")

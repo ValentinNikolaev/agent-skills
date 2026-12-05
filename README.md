@@ -165,7 +165,7 @@ Each link opens the skill's full instructions, including when to use it and how 
 
 ### Skill development
 
-- [`compare-skill-models`](agent-plugins/skills/compare-skill-models/SKILL.md) — Compare first answers, errors and measured costs across models running the same skill.
+- [`compare-skill-models`](agent-plugins/skills/compare-skill-models/SKILL.md) — Compare first answers, errors and measured costs across models running the same skill, or test skill variants with one instruction removed.
 - [`wrap-agent-skill`](agent-plugins/skills/wrap-agent-skill/SKILL.md) — Inspect, adapt, and validate reusable skills in canonical sources and both platform packages.
 
 ## Updating

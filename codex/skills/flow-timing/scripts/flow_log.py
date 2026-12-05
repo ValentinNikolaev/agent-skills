@@ -11,7 +11,7 @@ TYPE is work, user (waiting for the user) or blocked (waiting for something else
 `start` line unless given, and refuses when no such stage is open or when different sessions
 have it open and none is named. A type given to `end` is the type that is counted. `open`
 lists the open stages. `summary` totals minutes by type, session and stage and lists stages
-that are still open. Times are local with their UTC offset. The task folder is created when
+that are still open. Times are local with their UTC offset. A leading `~` in the task folder is expanded and the folder is created when
 missing. Lines are appended, never rewritten: `ISO8601 | session | stage | start|end | type`.
 """
 from __future__ import annotations
@@ -41,10 +41,10 @@ def parse(line: str):
         return None
     try:
         stamp = datetime.datetime.fromisoformat(parts[0])
-    except ValueError:
+        if stamp.tzinfo is None:
+            stamp = stamp.astimezone()
+    except (ValueError, OverflowError, OSError):  # an unparseable or out-of-range time is skipped
         return None
-    if stamp.tzinfo is None:
-        stamp = stamp.astimezone()
     return stamp, parts[1], parts[2], parts[3], parts[4]
 
 
@@ -111,8 +111,8 @@ def summary(path: str) -> int:
     print("\nby session, min:")
     for (session, kind), minutes in sorted(by_session.items()):
         print(f"  {session:12} {kind:8} {round(minutes):5}")
-    print("\ntop stages, min:")
-    for (kind, session, stage), minutes in by_stage.most_common(20):
+    print("\nstages, min:")
+    for (kind, session, stage), minutes in by_stage.most_common():
         print(f"  {kind:8} {round(minutes):5}  {session:12} {stage}")
     if opened:
         print("\nOPEN stages (close them):")
@@ -138,7 +138,7 @@ def main(argv: list[str]) -> int:
     if len(argv) < 3 or argv[2] not in ("start", "end", "open", "summary"):
         print(__doc__)
         return 2
-    folder, action = argv[1], argv[2]
+    folder, action = os.path.expanduser(argv[1]), argv[2]
     path = os.path.join(folder, LOG_NAME)
     if action == "summary":
         return summary(path)

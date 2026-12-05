@@ -2,6 +2,6 @@
   "name": "development",
   "description": "Engineering implementation",
   "skills": "./skills/",
-  "version": "47.3.0+codex.20261205081036",
+  "version": "47.4.0+codex.20261205084104",
   "hooks": "./hooks/codex.json"
 }

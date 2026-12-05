@@ -241,7 +241,11 @@ def validate_reference_navigation(skill: wrappers.SourceSkill) -> list[str]:
     return errors
 
 
-SCRIPT_INVOCATION_RE = re.compile(r"""\bpython[\w.]*\b([^\n`]*?)["']?<skill-dir>/scripts/""")
+_GAP = r"(?:[ \t]|\\\r?\n)+"  # blanks, or a backslash line continuation
+SCRIPT_INVOCATION_RE = re.compile(
+    r"\bpython[\d.]*((?:" + _GAP + r"""-[^\s`"']+(?:""" + _GAP
+    + r"""(?!-|["']?<skill-dir>)(?:["'][^"'\n]*["']|[^\s`"']+))?)*)""" + _GAP + r"""["']?<skill-dir>/scripts/"""
+)
 ISOLATED_FLAG_RE = re.compile(r"(?<!\S)-[A-Za-z]*I[A-Za-z]*(?!\S)")
 
 
@@ -255,8 +259,35 @@ def imported_modules(tree: ast.AST) -> set[str]:
     return names
 
 
-def script_contract_errors(path: Path, label: str) -> list[str]:
-    """The script contract: a usage docstring, and nothing but the standard library and sibling modules."""
+def sets_output_encoding(tree: ast.AST) -> bool:
+    """True when the code reconfigures a stream or wraps one in TextIOWrapper (comments do not count)."""
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        function = node.func
+        name = function.id if isinstance(function, ast.Name) else getattr(function, "attr", None)
+        if name == "TextIOWrapper":
+            return True
+        if name == "getattr" and len(node.args) > 1 and isinstance(node.args[1], ast.Constant) \
+                and node.args[1].value == "reconfigure":
+            return True
+        if isinstance(function, ast.Attribute) and function.attr == "reconfigure":
+            owner = function.value
+            if not (isinstance(owner, ast.Attribute) and owner.attr == "stdin"):
+                return True  # reconfiguring only stdin leaves the output encoding alone
+    return False
+
+
+def is_entry_point(tree: ast.AST) -> bool:
+    return any(isinstance(node, ast.Constant) and node.value == "__main__" for node in ast.walk(tree))
+
+
+def script_contract_errors(path: Path, label: str, siblings: Iterable[str] | None = None) -> list[str]:
+    """The script contract: a usage docstring, and nothing but the standard library and sibling modules.
+
+    siblings names the modules the script may import next to it. By default these are the
+    Python files and folders beside the script; a caller can pass the skill's scripts root
+    or an empty set (a shared script is copied alone into a skill)."""
     try:
         tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
     except (SyntaxError, UnicodeDecodeError) as exc:
@@ -265,10 +296,11 @@ def script_contract_errors(path: Path, label: str) -> list[str]:
     if not ast.get_docstring(tree):
         errors.append(f"{label}: script needs a module docstring that states its usage")
     standard = getattr(sys, "stdlib_module_names", None)
-    siblings = {sibling.stem for sibling in path.parent.glob("*.py")}
-    siblings.update(child.name for child in path.parent.iterdir() if child.is_dir())
-    source = path.read_text(encoding="utf-8-sig")
-    if "__main__" in source and "reconfigure" not in source and "TextIOWrapper" not in source:
+    if siblings is None:
+        siblings = {sibling.stem for sibling in path.parent.glob("*.py")}
+        siblings.update(child.name for child in path.parent.iterdir() if child.is_dir())
+    siblings = set(siblings)
+    if is_entry_point(tree) and not sets_output_encoding(tree):
         errors.append(
             f"{label}: an entry-point script must set its output encoding "
             "(sys.stdout.reconfigure(encoding=\"utf-8\")): python -I ignores PYTHONUTF8"
@@ -301,12 +333,15 @@ def validate_python_scripts(skill: wrappers.SourceSkill) -> list[str]:
     if not scripts.is_dir():
         return errors
     paths = sorted(scripts.rglob("*.py"))
+    root_siblings = {path.stem for path in scripts.glob("*.py")}
+    root_siblings.update(child.name for child in scripts.iterdir() if child.is_dir())
     markdown = skill_markdown(skill)
     joined = "\n".join(markdown.values())
     trees = {}
     for path in paths:
         relative = path.relative_to(skill.directory).as_posix()
-        errors.extend(script_contract_errors(path, f"{skill.name}/{relative}"))
+        beside = {sibling.stem for sibling in path.parent.glob("*.py")}
+        errors.extend(script_contract_errors(path, f"{skill.name}/{relative}", root_siblings | beside))
         try:
             trees[path] = ast.parse(path.read_text(encoding="utf-8-sig"))
         except (SyntaxError, UnicodeDecodeError):
@@ -320,7 +355,7 @@ def validate_python_scripts(skill: wrappers.SourceSkill) -> list[str]:
     }
     for path in paths:
         relative = path.relative_to(skill.directory).as_posix()
-        named = re.search(rf"(?<![\w.-]){re.escape(relative)}(?!\w)", joined)
+        named = re.search(rf"(?:(?<![\w./-])|(?<=<skill-dir>/)|(?<=\]\(\.\./)){re.escape(relative)}(?!\w)", joined)
         package = path.relative_to(scripts).parts[0] if path.parent != scripts else None
         if path.stem not in helpers and package not in helpers and not named:
             errors.append(
@@ -535,7 +570,7 @@ def routing_budget_errors(totals: dict[str, int], budget: int) -> dict[str, str]
 
 
 LOCAL_PATH_PATTERNS = (
-    ("drive-letter path", re.compile(r"(?<![A-Za-z0-9\\])[A-Za-z]:[\\/](?![\\/])")),
+    ("drive-letter path", re.compile(r"(?<![A-Za-z0-9\\%])[A-Za-z]:(?:\\(?![ntr0](?![A-Za-z0-9_\\/]))(?![\\/])|/(?![\\/]))")),
     ("Windows user directory", re.compile(r"[\\/]Users[\\/][^\\/\s`\"')]+[\\/]")),
     ("Unix home directory", re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+/")),
     ("host configuration directory under home", re.compile(r"~[\\/]\.(?:claude|codex)\b")),
@@ -664,11 +699,13 @@ def validate_repository(repo_root: Path) -> list[str]:
     errors.extend(denylist_errors)
     errors.extend(scan_local_paths(source_root, denylist))
     errors.extend(scan_local_paths(source_root.parent / "shared", denylist))
+    errors.extend(scan_local_paths(source_root.parent / "hooks", denylist))
     shared_root = source_root.parent / "shared"
     if shared_root.is_dir():
         for path in sorted(shared_root.rglob("*.py")):
             if "__pycache__" not in path.parts:
-                errors.extend(script_contract_errors(path, f"shared/{path.relative_to(shared_root).as_posix()}"))
+                errors.extend(script_contract_errors(
+                    path, f"shared/{path.relative_to(shared_root).as_posix()}", frozenset()))
     errors.extend(validate_memory_family(source_root))
     errors.extend(validate_activation_cases(repo_root, (skill.name for skill in skills)))
     for required_notice in (

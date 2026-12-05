@@ -10,7 +10,7 @@ This complete skill and its bundled resources are generated from `agent-plugins/
 
 # Compare Skill Models
 
-Determine which model can perform a particular skill on the user's workload. Use a single-case review for feedback on a patch. Use a skill revision experiment when the instructions themselves are the variable.
+Determine which model can perform a particular skill on the user's workload. Use a single-case review for feedback on a patch. When the instructions themselves are the variable, use the ablation section: remove one instruction and compare.
 
 ## Check the GPT catalog
 

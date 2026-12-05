@@ -27,7 +27,7 @@ or which profile is active. Without the script path, create the file by hand:
 - Does not inject on `resume`: both hosts keep the earlier injection in the resumed
   history, so a second copy would only cost tokens.
 - Never blocks, never prints plain text, exits 0 on every error and writes the error to
-  `<home>/errors.log`.
+  `<home>/errors.log`, which starts over once it passes 1 MB.
 - Delivers once per session and source even when two registrations run it (a 10-second
   marker window under `<home>/seen/`). A filesystem problem delivers twice rather than
   not at all.
@@ -62,14 +62,15 @@ a profile.
 ## Optional session log
 
 Set `"log": true` in your own profile to record one line per event in
-`<home>/sessions/<session>.log`: `time | session | event | detail`. Events are session
+`<home>/sessions/l.<session>.<id>.<writer>.log`: `time | session | event | detail`. Events are session
 start (including resume), subagent start and stop, and session end. The detail holds the
 source or reason, the agent type and a short id, and at the end of a session or subagent the
 aggregate token counts read from the transcript (`usage claude in=… cache_read=… cache_write=… out=…`
 or `usage codex in=… cached=… out=… reasoning=…`). The hook never records prompts, replies,
 working directories or file contents, and skips a transcript over 40 MB. A project profile
-cannot turn the log on. Each session writes its own file, so concurrent sessions never lose
-a line.
+cannot turn the log on. The main session and each subagent write their own file, because
+appends from several processes to one file can lose lines on Windows, and `sessions` merges the
+files by session. Log files older than 30 days are deleted when a new one is created.
 
 `python "<plugin-root>/hooks/flow_bootstrap.py" sessions` lists the recorded sessions with
 their first and last event time, event count and last usage line.

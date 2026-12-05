@@ -297,10 +297,10 @@ class SessionLogTests(FlowBootstrapTests):
         super().setUp()
         self.write_profile(log=True)
 
-    def session_file(self):
-        files = list((self.home / "sessions").glob("*.log"))
-        self.assertEqual(len(files), 1, files)
-        return files[0].read_text(encoding="utf-8").splitlines()
+    def session_file(self, count=1):
+        files = sorted((self.home / "sessions").glob("*.log"))
+        self.assertEqual(len(files), count, files)
+        return [line for file in files for line in file.read_text(encoding="utf-8").splitlines()]
 
     def end(self, **extra):
         payload = {"hook_event_name": "SessionEnd", "session_id": "s1", "cwd": str(self.project), "reason": "other"}
@@ -335,10 +335,10 @@ class SessionLogTests(FlowBootstrapTests):
         self.run_hook({"hook_event_name": "SubagentStart", "session_id": "s1", "agent_id": "a1",
                        "agent_type": "reviewer | x", "cwd": str(self.project), "prompt": "SECRET PROMPT"})
         self.end(transcript_path=str(self.claude_transcript()))
-        lines = self.session_file()
-        self.assertEqual([line.split(" | ")[2] for line in lines], ["SessionStart", "SubagentStart", "SessionEnd"])
-        self.assertIn("source=startup", lines[0])
-        self.assertIn("agent=reviewer_x id=a1", lines[1])
+        lines = self.session_file(count=2)
+        self.assertEqual(sorted(line.split(" | ")[2] for line in lines), ["SessionEnd", "SessionStart", "SubagentStart"])
+        self.assertTrue(any("source=startup" in line for line in lines))
+        self.assertTrue(any("agent=reviewer_x id=a1" in line for line in lines))
         self.assertTrue(all(len(line.split(" | ")) == 4 for line in lines), lines)
         everything = "\n".join(lines)
         for forbidden in ("SECRET", str(self.project), str(self.root)):
@@ -390,6 +390,78 @@ class SessionLogTests(FlowBootstrapTests):
         self.assertIn("events=2", out)
         self.assertIn("usage codex in=900", out)
         self.assertIn("no session logs", self.run_hook(args=("sessions",), env=self.env(AGENT_FLOW_HOME=str(self.root / "none"))).stdout)
+
+    def spawn_all(self, payloads, env=None):
+        processes = [subprocess.Popen([sys.executable, "-I", str(HOOK)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE, text=True, env=env or self.env(), cwd=self.root)
+                     for _ in payloads]
+        return [process.communicate(json.dumps(payload), timeout=60)[0]
+                for process, payload in zip(processes, payloads)]
+
+    def test_parallel_subagents_of_one_session_each_keep_their_own_log_lines(self):
+        payloads = [{"hook_event_name": "SubagentStop", "session_id": "s1", "agent_id": f"a{n}",
+                     "agent_type": "reviewer", "cwd": str(self.project)} for n in range(16)]
+        self.spawn_all(payloads)
+        lines = self.session_file(count=16)
+        self.assertEqual(len(lines), 16)
+        out = self.run_hook(args=("sessions",)).stdout
+        self.assertIn("events=16", out)
+        self.assertEqual(len(out.strip().splitlines()), 1, out)
+
+    def test_old_session_logs_are_pruned_when_a_new_one_starts(self):
+        sessions = self.home / "sessions"
+        sessions.mkdir()
+        old = sessions / "l.old.0000000000.main.log"
+        old.write_text("x | old | SessionStart | -\n", encoding="utf-8")
+        past = time.time() - 31 * 24 * 3600
+        os.utime(old, (past, past))
+        self.run_hook(self.start("startup", "fresh"))
+        self.assertFalse(old.exists())
+        self.assertEqual(len(list(sessions.glob("*.log"))), 1)
+
+    def test_the_error_log_stays_bounded(self):
+        errors = self.home / "errors.log"
+        errors.write_text("x" * (1024 * 1024 + 10), encoding="utf-8")
+        result = self.run_hook(raw="not json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertLess(errors.stat().st_size, 1024 * 1024)
+        self.assertGreater(errors.stat().st_size, 0)
+
+    def test_options_without_a_value_give_a_message_not_a_traceback(self):
+        for args in (("init", "--alias"), ("status", "--cwd")):
+            with self.subTest(args=args):
+                result = self.run_hook(args=args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("needs a value", result.stderr)
+
+    def test_the_user_profile_is_not_reported_as_a_project_profile_under_home(self):
+        self.write_user_profile()
+        work = self.root / "userhome" / "work"
+        work.mkdir(parents=True, exist_ok=True)
+        out = self.run_hook(args=("status", "--cwd", str(work)), env=self.user_env()).stdout
+        self.assertIn("active", out)
+        self.assertNotIn("ignored", out)
+
+    def test_a_stale_marker_held_open_by_another_program_still_delivers(self):
+        self.write_profile()
+        payload = self.start("clear", "h1")
+        self.assertIsNotNone(self.context(self.run_hook(payload)))
+        (marker,) = (self.home / "seen").iterdir()
+        old = time.time() - 120
+        os.utime(marker, (old, old))
+        with open(marker, "rb"):  # on Windows this blocks a rename
+            self.assertIsNotNone(self.context(self.run_hook(payload)))
+
+    def test_two_simultaneous_runs_deliver_a_stale_marker_once(self):
+        self.write_profile()
+        payload = self.start("clear", "c1")
+        self.assertIsNotNone(self.context(self.run_hook(payload)))
+        (marker,) = (self.home / "seen").iterdir()
+        old = time.time() - 120
+        os.utime(marker, (old, old))
+        outputs = self.spawn_all([payload] * 6)
+        self.assertEqual(len([out for out in outputs if out.strip()]), 1, outputs)
 
     def test_free_text_fields_cannot_carry_paths_or_user_names(self):
         self.run_hook({"hook_event_name": "SubagentStart", "session_id": "s1", "agent_id": "a1",

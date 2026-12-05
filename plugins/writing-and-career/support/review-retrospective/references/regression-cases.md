@@ -11,12 +11,12 @@ python -I "<skill-dir>/scripts/regression_cases.py" export <file> --out <path>
 
 ## Format
 
-The first line is `# <id>: <title>`. Each field after it is one line, either `Field: value` or `- Field: value`:
+The first line is `# <id>: <title>`. Each field after it is one line, either `Field: value` or `- Field: value`. Put code that needs several lines in a file next to the case and name that file in the field (for example `Control: fixtures/<id>-control.py`):
 
 | Field | Content |
 |---|---|
 | Visibility | `private` or `public`. Start private. |
-| Source | The repository, change and the revisions of the reviewed diff, enough to reproduce it. |
+| Source | The repository, change and the revisions of the reviewed diff, enough to reproduce it. A public case names an anonymised fixture or diff stored beside the case instead. |
 | Found by | Who or what found the defect (a person, a verifier, a later review). Optional. |
 | Missed by | The skill, its version and the rounds that did not report it. |
 | Acceptance | What a changed skill must do on the original diff, and what it must leave silent. |

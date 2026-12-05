@@ -109,8 +109,95 @@ class ScriptContractTests(unittest.TestCase):
         (directory / "scripts" / "lib" / "__init__.py").write_text('"""Package."""\n', encoding="utf-8")
         self.assertEqual(validator.validate_python_scripts(skill), [])
 
+    def test_a_chained_earlier_python_does_not_hide_a_call_without_isolated_mode(self):
+        for line in ('python -I other.py && python "<skill-dir>/scripts/tool.py"',
+                     'python -I -c "x"; python <skill-dir>/scripts/tool.py'):
+            with self.subTest(line=line):
+                errors = self.errors(line, {"tool.py": GOOD})
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("python -I", errors[0])
+
+    def test_quoted_option_values_and_line_continuations_are_still_calls(self):
+        continued = 'python \\\n  "<skill-dir>/scripts/tool.py"'
+        for line in ('python -X "utf8" "<skill-dir>/scripts/tool.py"', "python -W 'ignore' '<skill-dir>/scripts/tool.py'",
+                     continued):
+            with self.subTest(line=line):
+                self.assertEqual(len(self.errors("Intro.\n" + line, {"tool.py": GOOD})), 1, line)
+        isolated = 'python -I \\\n  "<skill-dir>/scripts/tool.py"'
+        self.assertEqual(self.errors("Intro.\n" + isolated, {"tool.py": GOOD}), [])
+
+    def test_only_output_reconfiguration_satisfies_the_encoding_rule(self):
+        for extra in ("from io import TextIOWrapper\ndef f(s: TextIOWrapper):\n    pass\n",
+                      'import sys\nsys.stdin.reconfigure(encoding="utf-8")\n'):
+            with self.subTest(extra=extra):
+                code = GOOD + extra + 'if __name__ == "__main__":\n    print("x")\n'
+                self.assertEqual(len(self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": code})), 1)
+        loop = GOOD + ('import sys\nif __name__ == "__main__":\n    for stream in (sys.stdout, sys.stderr):\n'
+                       '        stream.reconfigure(encoding="utf-8")\n')
+        self.assertEqual(self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": loop}), [])
+
+    def test_prose_that_mentions_python_and_a_path_is_not_a_call(self):
+        body = "Requires python 3.10. Output of <skill-dir>/scripts/tool.py is JSON."
+        self.assertEqual(self.errors(body, {"tool.py": GOOD}), [])
+
+    def test_a_path_inside_another_skill_is_not_a_mention_but_a_relative_link_is(self):
+        errors = self.errors("See ../beta/scripts/tool.py for nothing.", {"tool.py": GOOD})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("not referenced", errors[0])
+        self.assertEqual(self.errors("Intro.", {"tool.py": GOOD}, {"use.md": "Pipe to [t](../scripts/tool.py)."}), [])
+
+    def test_the_encoding_rule_reads_code_not_comments_or_docstrings(self):
+        commented = GOOD + 'if __name__ == "__main__":\n    print("x")  # reconfigure is not called\n'
+        self.assertEqual(len(self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": commented})), 1)
+        library = '"""Usage: a library whose docs say if __name__ == "__main__" is not used."""\nimport json\n'
+        self.assertEqual(self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": library}), [])
+        wrapped = GOOD + ('import sys\nif __name__ == "__main__":\n'
+                          '    getattr(sys.stdout, "reconfigure", lambda **_: None)(encoding="utf-8")\n')
+        self.assertEqual(self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": wrapped}), [])
+
+    def test_format_strings_are_not_drive_letters_but_real_paths_are(self):
+        folder = self.root / "tree"
+        folder.mkdir()
+        (folder / "ok.py").write_text('print("%s:\\n" % 1)\nprint("%d:\\t%s" % (1, 2))\n', encoding="utf-8")
+        self.assertEqual(validator.scan_local_paths(folder), [])
+        (folder / "bad.py").write_text('PATH = "C:\\temp\\x"\nOTHER = "D:/work/x"\nTHIRD = "D:\\n\\proj"\n',
+                                       encoding="utf-8")
+        errors = validator.scan_local_paths(folder)
+        self.assertEqual(sorted(error.split(":")[1] for error in errors), ["1", "2", "3"], errors)
+        self.assertTrue(all("drive-letter path" in error for error in errors), errors)
+
+    def test_a_shared_script_may_not_import_a_sibling_but_a_skill_script_may(self):
+        shared = self.root / "shared"
+        shared.mkdir()
+        (shared / "tool.py").write_text(GOOD + "import helper\n", encoding="utf-8")
+        (shared / "helper.py").write_text('"""Helper."""\n', encoding="utf-8")
+        self.assertEqual(validator.script_contract_errors(shared / "tool.py", "shared/tool.py"), [])
+        errors = validator.script_contract_errors(shared / "tool.py", "shared/tool.py", frozenset())
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("'helper'", errors[0])
+
+    def test_a_module_inside_a_package_may_import_its_package(self):
+        skill = self.skill('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": GOOD + "import pkg\n"})
+        package = self.root / "alpha" / "scripts" / "pkg"
+        package.mkdir()
+        (package / "__init__.py").write_text('"""Package."""\n', encoding="utf-8")
+        (package / "mod.py").write_text('"""Module."""\nfrom pkg import other\n', encoding="utf-8")
+        (package / "other.py").write_text('"""Other."""\n', encoding="utf-8")
+        self.assertEqual(validator.validate_python_scripts(skill), [])
+
+    def test_the_hooks_folder_gets_the_path_and_denylist_scan(self):
+        roots = []
+        original = validator.scan_local_paths
+        validator.scan_local_paths = lambda root, denylist=(): roots.append(root.name) or original(root, denylist)
+        try:
+            validator.validate_repository(REPO_ROOT)
+        finally:
+            validator.scan_local_paths = original
+        self.assertIn("hooks", roots)
+
     def test_repository_bundled_scripts_run_help_under_isolated_mode(self):
-        scripts = sorted((REPO_ROOT / "agent-plugins" / "skills").glob("*/scripts/*.py")) + sorted(
+        scripts = sorted(path for path in (REPO_ROOT / "agent-plugins" / "skills").glob("*/scripts/**/*.py")
+                         if "__pycache__" not in path.parts) + sorted(
             (REPO_ROOT / "agent-plugins" / "shared").rglob("*.py"))
         imported = {name for script in scripts
                     for name in validator.imported_modules(__import__("ast").parse(script.read_text(encoding="utf-8")))
