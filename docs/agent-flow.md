@@ -59,6 +59,21 @@ The profile is private data. Keep company names and project rules there, not in 
 `status` reports which profile is in force. The error log is written only for a user who has
 a profile.
 
+## Optional session log
+
+Set `"log": true` in your own profile to record one line per event in
+`<home>/sessions/<session>.log`: `time | session | event | detail`. Events are session
+start (including resume), subagent start and stop, and session end. The detail holds the
+source or reason, the agent type and a short id, and at the end of a session or subagent the
+aggregate token counts read from the transcript (`usage claude in=… cache_read=… cache_write=… out=…`
+or `usage codex in=… cached=… out=… reasoning=…`). The hook never records prompts, replies,
+working directories or file contents, and skips a transcript over 40 MB. A project profile
+cannot turn the log on. Each session writes its own file, so concurrent sessions never lose
+a line.
+
+`python "<plugin-root>/hooks/flow_bootstrap.py" sessions` lists the recorded sessions with
+their first and last event time, event count and last usage line.
+
 ## Host facts the design relies on
 
 Measured on Claude Code 2.1.332 and Codex CLI 0.172.0 on Windows: plain stdout reaches the

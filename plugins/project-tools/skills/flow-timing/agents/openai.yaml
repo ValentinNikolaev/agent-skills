@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flow Timing"
+  short_description: "Log task stages with real clock times"
+  default_prompt: "Use $flow-timing to log this task's stages with real clock times and summarize the minutes by type."

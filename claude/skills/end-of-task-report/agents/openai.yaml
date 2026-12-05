@@ -1,0 +1,4 @@
+interface:
+  display_name: "End Of Task Report"
+  short_description: "Report results, checks and skill findings"
+  default_prompt: "Use $end-of-task-report to close this task with the result, checks run, open items and any skill findings."

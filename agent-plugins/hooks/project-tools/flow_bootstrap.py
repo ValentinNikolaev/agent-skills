@@ -8,14 +8,22 @@ inside a project can switch it off, and can add rules only when the user's
 profile sets `trust_project_profile`. It never blocks, never prints plain text, and exits 0 on
 every error (the error goes to <home>/errors.log).
 
-Hook input (JSON on stdin): hook_event_name, session_id, source, cwd, agent_id.
+Hook input (JSON on stdin): hook_event_name, session_id, source, cwd, agent_id,
+transcript_path.
+
+With `"log": true` in the user's profile the hook also appends one line per
+session and subagent event to <home>/sessions/<session>.log: time, session,
+event, ids and, at the end of a session or subagent, aggregate token counts read
+from the transcript. It never records prompts, replies, paths or file contents.
 Hook output (JSON on stdout): hookSpecificOutput.additionalContext. Codex accepts
 only this form; Claude Code accepts it as well.
 """
 
+import datetime
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -29,6 +37,8 @@ STALE_MARKER_SECONDS = 7 * 24 * 3600
 # history on both hosts, so it needs no second copy.
 START_SOURCES = {"startup", "clear", "compact", "fork"}
 PROFILE_NAME = "profile.json"
+HANDLED_EVENTS = ("SessionStart", "SubagentStart", "SubagentStop", "SessionEnd")
+MAX_TRANSCRIPT_BYTES = 40 * 1024 * 1024
 
 CORE_TEMPLATE = Path(__file__).resolve().with_name("flow_core.txt")
 SUBAGENT_CORE = (
@@ -153,15 +163,103 @@ def safe_key(kind, ident, source=""):
     return name
 
 
+def clean_field(value, limit=60):
+    """One short token for a log field. Anything outside letters, digits and . _ : - becomes _."""
+    return re.sub(r"[^A-Za-z0-9._:-]+", "_", str(value or ""))[:limit].strip("_") or "-"
+
+
+def transcript_usage(path):
+    """Aggregate token counts from a Claude Code or Codex transcript, or a reason it was skipped.
+
+    Only numbers leave this function. A Claude message appears on several lines, so
+    the last usage per message id counts once. A Codex rollout reports running totals.
+    """
+    try:
+        file = Path(path)
+        if file.stat().st_size > MAX_TRANSCRIPT_BYTES:
+            return "usage=skipped(size)"
+        claude = {}
+        codex = None
+        with open(file, encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if '"usage"' not in line and '"token_count"' not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(entry, dict):
+                    continue
+                message = entry.get("message")
+                if isinstance(message, dict) and isinstance(message.get("usage"), dict):
+                    claude[message.get("id") or entry.get("uuid") or len(claude)] = message["usage"]
+                body = entry.get("payload")
+                if isinstance(body, dict) and body.get("type") == "token_count":
+                    info = body.get("info")
+                    if isinstance(info, dict) and isinstance(info.get("total_token_usage"), dict):
+                        codex = info["total_token_usage"]
+    except Exception:  # A transcript can be huge, deep or malformed; the log line must still be written.
+        return "usage=unavailable"
+
+    def number(usage, key):
+        value = usage.get(key)
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+    if claude:
+        parts = [("in", "input_tokens"), ("cache_read", "cache_read_input_tokens"),
+                 ("cache_write", "cache_creation_input_tokens"), ("out", "output_tokens")]
+        totals = {label: sum(number(u, key) for u in claude.values()) for label, key in parts}
+        return "usage claude " + " ".join(f"{label}={value}" for label, value in totals.items())
+    if codex:
+        parts = [("in", "input_tokens"), ("cached", "cached_input_tokens"), ("out", "output_tokens"),
+                 ("reasoning", "reasoning_output_tokens")]
+        return "usage codex " + " ".join(f"{label}={number(codex, key)}" for label, key in parts)
+    return "usage=none"
+
+
+def write_session_log(payload, event):
+    """Append one line to the session's own file. A file per session never loses a concurrent write."""
+    session = payload.get("session_id")
+    if not session:
+        return
+    parts = []
+    if event == "SessionStart":
+        parts.append("source=" + clean_field(payload.get("source")))
+    elif event in ("SubagentStart", "SubagentStop"):
+        parts.append("agent=" + clean_field(payload.get("agent_type")))
+        parts.append("id=" + clean_field(payload.get("agent_id"), 24))
+    elif event == "SessionEnd":
+        parts.append("reason=" + clean_field(payload.get("reason")))
+    if event == "SessionEnd" and payload.get("transcript_path"):
+        parts.append(transcript_usage(payload["transcript_path"]))
+    if event == "SubagentStop":
+        path = payload.get("agent_transcript_path")
+        if path:
+            parts.append(transcript_usage(path))
+    stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    line = f"{stamp} | {clean_field(session, 80)} | {event} | {' '.join(parts) or '-'}\n"
+    directory = user_home() / "sessions"
+    directory.mkdir(parents=True, exist_ok=True)
+    with open(directory / (safe_key("l", session) + ".log"), "a", encoding="utf-8", newline="") as handle:
+        handle.write(line)
+
+
 def decide(payload):
     """Return (event, core) to inject, or None for silence."""
     if os.environ.get("AGENT_FLOW", "").lower() == "off":
         return None
     event = payload.get("hook_event_name")
-    if event not in ("SessionStart", "SubagentStart"):
+    if event not in HANDLED_EVENTS:
         return None
     profile, _ = effective_profile(payload.get("cwd"))
     if profile is None:
+        return None
+    if profile.get("log") is True:
+        try:
+            write_session_log(payload, event)
+        except OSError as exc:
+            log_error(f"session log: {type(exc).__name__}")
+    if event in ("SessionEnd", "SubagentStop"):
         return None
     if event == "SessionStart":
         source = payload.get("source")
@@ -241,8 +339,43 @@ def status(argv):
     return 0
 
 
+def sessions(argv):
+    """List the recorded sessions: first and last event time, events, and the last session usage line."""
+    directory = user_home() / "sessions"
+    files = sorted(directory.glob("*.log")) if directory.is_dir() else []
+    rows = []
+    for file in files:
+        entries = []
+        for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
+            fields = line.split(" | ")
+            if len(fields) >= 4:
+                entries.append(fields)
+        if entries:
+            usage = ""
+            for entry in reversed(entries):
+                position = (" " + entry[3]).find(" usage")
+                if entry[2] == "SessionEnd" and position >= 0:
+                    usage = entry[3][position:].strip()
+                    break
+            rows.append((entries[0][0], f"{entries[0][0]} .. {entries[-1][0]}  {entries[0][1]}  "
+                                        f"events={len(entries)}  {usage}".rstrip()))
+    if not rows:
+        print("no session logs (set \"log\": true in the user profile to record them)")
+        return 0
+    for _, text in sorted(rows):
+        print(text)
+    return 0
+
+
 def main(argv):
     command = argv[1] if len(argv) > 1 else ""
+    if command in ("init", "status", "sessions"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    if command == "sessions":
+        return sessions(argv[2:])
     if command == "init":
         return init(argv[2:])
     if command == "status":

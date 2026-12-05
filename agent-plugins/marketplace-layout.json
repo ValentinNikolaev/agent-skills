@@ -89,6 +89,8 @@
       "compare-skill-models",
       "council",
       "create-memory",
+      "end-of-task-report",
+      "flow-timing",
       "ingest-memory",
       "update-memory",
       "wrap-agent-skill"

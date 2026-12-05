@@ -100,6 +100,13 @@ and expected maintenance/context cost. When maintenance is authorized, follow
 or publishing a PR requires that authorization, including any standing policy.
 Do not force a rule or a PR for every incident.
 
+Keep a missed defect as a reusable case when it will test a later skill change.
+Use [the regression case format](references/regression-cases.md) and its
+`scripts/regression_cases.py` helper: one Markdown file per case with the expected
+finding and a control that must stay silent. Cases are private by default. Never
+move one into a public repository or an outside prompt until it is rewritten
+without names and marked public.
+
 ## Assess cost and model fit
 
 Compare quality alongside elapsed time, token measurements, model calls, and

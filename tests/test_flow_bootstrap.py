@@ -290,6 +290,152 @@ class FlowBootstrapTests(unittest.TestCase):
         self.assertFalse(old.exists())
 
 
+class SessionLogTests(FlowBootstrapTests):
+    """The optional per-session log. Inherits the fixtures, not the tests."""
+
+    def setUp(self):
+        super().setUp()
+        self.write_profile(log=True)
+
+    def session_file(self):
+        files = list((self.home / "sessions").glob("*.log"))
+        self.assertEqual(len(files), 1, files)
+        return files[0].read_text(encoding="utf-8").splitlines()
+
+    def end(self, **extra):
+        payload = {"hook_event_name": "SessionEnd", "session_id": "s1", "cwd": str(self.project), "reason": "other"}
+        payload.update(extra)
+        return self.run_hook(payload)
+
+    def claude_transcript(self):
+        path = self.root / "claude.jsonl"
+        usage = lambda i, o, r, w: {"input_tokens": i, "output_tokens": o, "cache_read_input_tokens": r,
+                                     "cache_creation_input_tokens": w}
+        rows = [
+            {"type": "user", "message": {"content": "SECRET PROMPT"}},
+            {"type": "assistant", "message": {"id": "m1", "usage": usage(2, 10, 100, 5), "content": "SECRET REPLY"}},
+            {"type": "assistant", "message": {"id": "m1", "usage": usage(2, 40, 100, 5)}},
+            {"type": "assistant", "message": {"id": "m2", "usage": usage(3, 7, 200, 0)}},
+            "not json at all",
+        ]
+        path.write_text("\n".join(r if isinstance(r, str) else json.dumps(r) for r in rows), encoding="utf-8")
+        return path
+
+    def codex_rollout(self):
+        path = self.root / "rollout.jsonl"
+        total = lambda n: {"type": "token_count", "info": {"total_token_usage": {
+            "input_tokens": n, "cached_input_tokens": n // 2, "output_tokens": n // 10, "reasoning_output_tokens": 3}}}
+        rows = [{"type": "event_msg", "payload": total(100)}, {"type": "event_msg", "payload": total(900)},
+                {"type": "event_msg", "payload": {"type": "token_count", "info": None}}]
+        path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+        return path
+
+    def test_events_are_logged_without_content(self):
+        self.run_hook(self.start("startup", "s1"))
+        self.run_hook({"hook_event_name": "SubagentStart", "session_id": "s1", "agent_id": "a1",
+                       "agent_type": "reviewer | x", "cwd": str(self.project), "prompt": "SECRET PROMPT"})
+        self.end(transcript_path=str(self.claude_transcript()))
+        lines = self.session_file()
+        self.assertEqual([line.split(" | ")[2] for line in lines], ["SessionStart", "SubagentStart", "SessionEnd"])
+        self.assertIn("source=startup", lines[0])
+        self.assertIn("agent=reviewer_x id=a1", lines[1])
+        self.assertTrue(all(len(line.split(" | ")) == 4 for line in lines), lines)
+        everything = "\n".join(lines)
+        for forbidden in ("SECRET", str(self.project), str(self.root)):
+            self.assertNotIn(forbidden, everything)
+
+    def test_claude_usage_counts_each_message_once(self):
+        self.end(transcript_path=str(self.claude_transcript()))
+        self.assertIn("usage claude in=5 cache_read=300 cache_write=5 out=47", self.session_file()[-1])
+
+    def test_codex_usage_is_the_last_running_total(self):
+        self.end(transcript_path=str(self.codex_rollout()))
+        self.assertIn("usage codex in=900 cached=450 out=90 reasoning=3", self.session_file()[-1])
+
+    def test_unreadable_oversized_and_empty_transcripts_are_reported_not_fatal(self):
+        empty = self.root / "empty.jsonl"
+        empty.write_text("", encoding="utf-8")
+        for index, path in enumerate((self.root / "missing.jsonl", empty)):
+            self.end(session_id=f"u{index}", transcript_path=str(path))
+        lines = [(self.home / "sessions" / name).read_text(encoding="utf-8") for name in sorted(
+            p.name for p in (self.home / "sessions").iterdir())]
+        joined = "\n".join(lines)
+        self.assertIn("usage=unavailable", joined)
+        self.assertIn("usage=none", joined)
+
+    def test_logging_is_off_by_default_and_for_a_project_profile(self):
+        self.write_profile()
+        self.run_hook(self.start("startup", "off1"))
+        self.assertFalse((self.home / "sessions").exists())
+        self.write_user_profile(trust_project_profile=True)
+        self.project_profile(log=True)
+        self.run_hook(self.start("startup", "off2"), env=self.user_env())
+        self.assertFalse((self.root / "userhome" / ".agent-flow" / "sessions").exists())
+
+    def test_resume_is_logged_but_gets_no_injection(self):
+        result = self.run_hook(self.start("resume", "s1"))
+        self.assertEqual(result.stdout, "")
+        self.assertIn("source=resume", self.session_file()[0])
+
+    def test_switches_stop_logging(self):
+        for fields, env in (({"enabled": False}, {}), ({"legacy_core": True}, {}), ({}, {"AGENT_FLOW": "off"})):
+            self.write_profile(log=True, **fields)
+            self.run_hook(self.start("startup", "sw"), env=self.env(**env))
+        self.assertFalse((self.home / "sessions").exists())
+
+    def test_sessions_command_summarizes_the_logs(self):
+        self.run_hook(self.start("startup", "s1"))
+        self.end(transcript_path=str(self.codex_rollout()))
+        out = self.run_hook(args=("sessions",)).stdout
+        self.assertIn("events=2", out)
+        self.assertIn("usage codex in=900", out)
+        self.assertIn("no session logs", self.run_hook(args=("sessions",), env=self.env(AGENT_FLOW_HOME=str(self.root / "none"))).stdout)
+
+    def test_free_text_fields_cannot_carry_paths_or_user_names(self):
+        self.run_hook({"hook_event_name": "SubagentStart", "session_id": "s1", "agent_id": "a1",
+                       "agent_type": "rev C:" + chr(92) + "Users" + chr(92) + "bob /home/bob", "cwd": str(self.project)})
+        line = self.session_file()[0]
+        self.assertNotIn(chr(92), line)
+        self.assertNotIn("/", line)
+
+    def test_sessions_ignores_lookalike_ids_and_reads_the_session_end_usage(self):
+        self.run_hook(self.start("startup", "usage-x"))
+        self.run_hook({"hook_event_name": "SubagentStop", "session_id": "usage-x", "agent_id": "a",
+                       "agent_type": "usage-agent", "cwd": str(self.project)})
+        out = self.run_hook(args=("sessions",)).stdout
+        self.assertIn("events=2", out)
+        self.assertNotIn("source=startup", out.split("events=2", 1)[1])
+        self.end(session_id="usage-x", transcript_path=str(self.codex_rollout()))
+        self.assertIn("usage codex in=900", self.run_hook(args=("sessions",)).stdout)
+
+    def test_a_pathologically_deep_transcript_still_gets_a_log_line(self):
+        deep = self.root / "deep.jsonl"
+        deep.write_text('{"usage": ' + "[" * 100000 + "]" * 100000 + "}\n", encoding="utf-8")
+        result = self.end(transcript_path=str(deep))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("usage=", self.session_file()[-1])
+
+    def test_sessions_prints_non_ascii_under_a_legacy_console_encoding(self):
+        self.run_hook(self.start("startup", "сессия-1"))
+        env = self.env()
+        env.pop("PYTHONUTF8", None)
+        env["PYTHONIOENCODING"] = "cp1251"
+        result = self.run_hook(args=("sessions",), env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("events=1", result.stdout)
+
+    def test_a_blocked_log_directory_does_not_break_the_hook(self):
+        (self.home / "sessions").write_text("a file where the directory should be", encoding="utf-8")
+        result = self.run_hook(self.start("startup", "blk"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("additionalContext", result.stdout)
+        self.assertIn("session log", (self.home / "errors.log").read_text(encoding="utf-8"))
+
+
+for _name in [n for n in dir(FlowBootstrapTests) if n.startswith("test_")]:
+    setattr(SessionLogTests, _name, None)
+
+
 class HookRegistrationTests(unittest.TestCase):
     def load(self, name):
         return json.loads((OVERLAY / name).read_text(encoding="utf-8"))
@@ -299,7 +445,7 @@ class HookRegistrationTests(unittest.TestCase):
             self.assertTrue((OVERLAY / name).is_file(), name)
         claude, codex = self.load("hooks.json")["hooks"], self.load("codex.json")["hooks"]
         for hooks in (claude, codex):
-            self.assertEqual(set(hooks), {"SessionStart", "SubagentStart"})
+            self.assertEqual(set(hooks), {"SessionStart", "SubagentStart", "SubagentStop", "SessionEnd"})
             commands = json.dumps(hooks)
             self.assertIn("release_notice.py", commands)
             self.assertIn("flow_bootstrap.py", commands)
@@ -311,8 +457,8 @@ class HookRegistrationTests(unittest.TestCase):
             hooks = self.load(name)["hooks"]
             entries = [e for e in hooks["SessionStart"] if "flow_bootstrap.py" in json.dumps(e)]
             self.assertEqual(len(entries), 1, name)
-            self.assertNotIn("resume", entries[0]["matcher"])
-            for event in ("SessionStart", "SubagentStart"):
+            self.assertIn("resume", entries[0]["matcher"], "the session log records resumes; injection skips them in code")
+            for event in ("SessionStart", "SubagentStart", "SubagentStop", "SessionEnd"):
                 for entry in hooks[event]:
                     for hook in entry["hooks"]:
                         if "flow_bootstrap.py" in json.dumps(hook):

@@ -166,6 +166,13 @@ README_SKILL_GROUPS = (
         },
     ),
     (
+        "Task flow",
+        {
+            "flow-timing": "Log task stages with real clock times and total the minutes by work, user wait and blocked time.",
+            "end-of-task-report": "Close a task with the result, checks run, open items and skill findings, without editing skills.",
+        },
+    ),
+    (
         "Skill development",
         {
             "compare-skill-models": "Compare first answers, errors and measured costs across models running the same skill.",
