@@ -74,6 +74,19 @@ a line.
 `python "<plugin-root>/hooks/flow_bootstrap.py" sessions` lists the recorded sessions with
 their first and last event time, event count and last usage line.
 
+## Per-skill usage report
+
+`python "<plugin-root>/hooks/flow_bootstrap.py" skills <transcript.jsonl> [...]` reads the
+Claude Code transcript files you name (it never searches for them) and prints, per skill, the
+calls, how many the model made (`auto`) and how many you typed as a slash command (`user`),
+and the token usage of the turn each call sat in. Treat the tokens as a turn total, not the
+cost of the skill: the turn also holds your prompt, tool results and the rest of the work, a
+turn that calls several skills is counted for each (the `shared` column), and typed built-in
+commands such as `/compact` appear as well. Subagent entries are ignored. The output holds
+skill names and numbers only, never prompt or reply text. A Codex rollout, a file with no assistant entries, a transcript with
+no usage data and a file that cannot be read are reported and fail the run, so a format change
+shows up as an error instead of as zeros.
+
 ## Host facts the design relies on
 
 Measured on Claude Code 2.1.332 and Codex CLI 0.172.0 on Windows: plain stdout reaches the

@@ -367,15 +367,147 @@ def sessions(argv):
     return 0
 
 
+def is_prompt(entry, message):
+    """A real user prompt starts a turn. Tool results, injected skill text and summaries do not."""
+    if entry.get("type") != "user" or entry.get("isSidechain") or entry.get("isMeta") or entry.get("isCompactSummary"):
+        return False
+    content = message.get("content")
+    if isinstance(content, str):
+        return not content.lstrip().startswith("<local-command")
+    if isinstance(content, list):
+        kinds = {block.get("type") for block in content if isinstance(block, dict) and isinstance(block.get("type"), str)}
+        return "text" in kinds and "tool_result" not in kinds
+    return False
+
+
+def skill_turns(path):
+    """Read one Claude Code transcript. Return (turns, error). Each turn is {skills, usage}.
+
+    skills is a list of (name, "auto" | "user"); usage maps a message id to its last usage dict.
+    """
+    file = Path(path)
+    try:
+        if file.stat().st_size > MAX_TRANSCRIPT_BYTES:
+            return None, f"{file.name}: skipped, over {MAX_TRANSCRIPT_BYTES // (1024 * 1024)} MB"
+        handle = open(file, encoding="utf-8", errors="replace")
+    except OSError:
+        return None, f"{file.name}: cannot be read"
+    turns, current, assistant_seen, usage_seen, rollout, calls = [], None, False, False, False, set()
+    with handle:
+        # Iterate the file, not str.splitlines(): Claude writes U+2028 raw inside JSON strings.
+        for line in handle:
+            try:
+                entry = json.loads(line)
+            except (ValueError, RecursionError):
+                continue
+            if not isinstance(entry, dict) or entry.get("isSidechain"):
+                continue
+            rollout = rollout or isinstance(entry.get("payload"), dict)
+            message = entry.get("message") if isinstance(entry.get("message"), dict) else {}
+            if is_prompt(entry, message):
+                current = {"skills": [], "usage": {}}
+                turns.append(current)
+                content = message.get("content")
+                text = content if isinstance(content, str) else " ".join(
+                    block["text"] for block in content
+                    if isinstance(block, dict) and isinstance(block.get("text"), str))
+                found = re.search(r"<command-name>/?([^<\s]{1,80})</command-name>", text)
+                if found:
+                    current["skills"].append((clean_field(found.group(1), 60), "user"))
+            elif entry.get("type") == "assistant":
+                assistant_seen = True
+                if current is None:
+                    current = {"skills": [], "usage": {}}
+                    turns.append(current)
+                if isinstance(message.get("usage"), dict):
+                    usage_seen = True
+                    key = next((v for v in (message.get("id"), entry.get("uuid")) if isinstance(v, str) and v),
+                               len(current["usage"]))
+                    current["usage"][key] = message["usage"]
+                content = message.get("content")
+                for block in content if isinstance(content, list) else []:
+                    if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "Skill":
+                        name = block["input"].get("skill") if isinstance(block.get("input"), dict) else None
+                        call_id = block.get("id")
+                        if isinstance(name, str) and name and not (isinstance(call_id, str) and call_id in calls):
+                            if isinstance(call_id, str):
+                                calls.add(call_id)
+                            current["skills"].append((clean_field(name, 60), "auto"))
+    if not assistant_seen:
+        if rollout:
+            return None, f"{file.name}: looks like a Codex rollout, which is not supported (no verified skill record)"
+        return None, f"{file.name}: no assistant entries, nothing to report"
+    if not usage_seen:
+        return None, f"{file.name}: assistant entries carry no usage; the transcript format is not recognised"
+    return turns, None
+
+
+def skill_report(paths):
+    """Aggregate per skill: calls, how invoked, and the usage of the turn each call sat in."""
+    totals, errors, turn_count, files = {}, [], 0, 0
+    for path in paths:
+        turns, error = skill_turns(path)
+        if error:
+            errors.append(error)
+            continue
+        files += 1
+        turn_count += len(turns)
+        for turn in turns:
+            names = sorted({name for name, _ in turn["skills"]})
+            if not names:
+                continue
+            usage = {"in": 0, "cache_read": 0, "cache_write": 0, "out": 0}
+            keys = {"in": "input_tokens", "cache_read": "cache_read_input_tokens",
+                    "cache_write": "cache_creation_input_tokens", "out": "output_tokens"}
+            for item in turn["usage"].values():
+                for label, key in keys.items():
+                    value = item.get(key)
+                    usage[label] += value if isinstance(value, int) and not isinstance(value, bool) else 0
+            for name in names:
+                row = totals.setdefault(name, {"calls": 0, "auto": 0, "user": 0, "shared": 0, **{k: 0 for k in usage}})
+                row["shared"] += 1 if len(names) > 1 else 0
+                for skill, how in turn["skills"]:
+                    if skill == name:
+                        row["calls"] += 1
+                        row[how] += 1
+                for label, value in usage.items():
+                    row[label] += value
+    return totals, errors, files, turn_count
+
+
+def skills_command(argv):
+    """Per-skill call and turn-usage report over transcript files named on the command line."""
+    if not argv or argv[0] in ("-h", "--help"):
+        print("usage: flow_bootstrap.py skills <claude-transcript.jsonl> [...]")
+        print("Counts Skill-tool calls and typed slash commands per skill and sums the token usage of the")
+        print("turn each call sat in. Usage is a turn total, not the cost of the skill; turns that call")
+        print("several skills are counted for each (see shared). Claude Code transcripts only.")
+        return 0
+    totals, errors, files, turn_count = skill_report(argv)
+    for error in errors:
+        print(error)
+    if not files:
+        return 1
+    print(f"files={files} turns={turn_count} skills={len(totals)}")
+    if totals:
+        print("skill | calls | auto | user | shared | in | cache_read | cache_write | out")
+    for name, row in sorted(totals.items(), key=lambda item: (-item[1]["out"], item[0])):
+        print(" | ".join([name] + [str(row[k]) for k in
+                                    ("calls", "auto", "user", "shared", "in", "cache_read", "cache_write", "out")]))
+    return 0 if not errors else 1
+
+
 def main(argv):
     command = argv[1] if len(argv) > 1 else ""
-    if command in ("init", "status", "sessions"):
+    if command in ("init", "status", "sessions", "skills"):
         try:
             sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass
     if command == "sessions":
         return sessions(argv[2:])
+    if command == "skills":
+        return skills_command(argv[2:])
     if command == "init":
         return init(argv[2:])
     if command == "status":
