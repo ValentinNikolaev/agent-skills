@@ -437,14 +437,18 @@ def is_prompt(entry, message):
     return False
 
 
-def skill_turns(path):
-    """Read one Claude Code transcript. Return (turns, error). Each turn is {skills, usage}.
+def skill_turns(path, seen):
+    """Read a transcript once per report. Return (turns, error), or (None, None) for a duplicate.
 
     skills is a list of (name, "auto" | "user"); usage maps a message id to its last usage dict.
     """
     file = Path(path)
     try:
-        if file.stat().st_size > MAX_TRANSCRIPT_BYTES:
+        info = file.stat()
+        identity = (info.st_dev, info.st_ino) if info.st_ino else os.path.normcase(os.path.realpath(file))
+        if identity in seen:
+            return None, None
+        if info.st_size > MAX_TRANSCRIPT_BYTES:
             return None, f"{file.name}: skipped, over {MAX_TRANSCRIPT_BYTES // (1024 * 1024)} MB"
         handle = open(file, encoding="utf-8", errors="replace")
     except OSError:
@@ -496,16 +500,19 @@ def skill_turns(path):
         return None, f"{file.name}: no assistant entries, nothing to report"
     if not usage_seen:
         return None, f"{file.name}: assistant entries carry no usage; the transcript format is not recognised"
+    seen.add(identity)
     return turns, None
 
 
 def skill_report(paths):
     """Aggregate per skill: calls, how invoked, and the usage of the turn each call sat in."""
     totals, errors, turn_count, files = {}, [], 0, 0
+    seen = set()
     for path in paths:
-        turns, error = skill_turns(path)
+        turns, error = skill_turns(path, seen)
         if error:
             errors.append(error)
+        if turns is None:
             continue
         files += 1
         turn_count += len(turns)
