@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -44,6 +45,42 @@ class SkillReportTests(unittest.TestCase):
                                 capture_output=True, text=True, encoding="utf-8")
         rows = [line.split(" | ") for line in result.stdout.splitlines() if " | " in line and not line.startswith("skill |")]
         return result, {row[0]: row[1:] for row in rows}
+
+    def test_a_repeated_transcript_path_counts_once(self):
+        path = self.transcript([prompt(), assistant("m1", usage(1, 5), skill="example")])
+        result, rows = self.report(path, path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "files=1 turns=1 skills=1")
+        self.assertEqual(rows["example"], ["1", "1", "0", "0", "1", "0", "0", "5"])
+
+    def test_a_hard_link_to_a_transcript_counts_once(self):
+        path = self.transcript([prompt(), assistant("m1", usage(1, 5), skill="example")])
+        alias = self.root / "alias.jsonl"
+        try:
+            os.link(path, alias)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"hard links unavailable: {error}")
+        result, rows = self.report(path, alias)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "files=1 turns=1 skills=1")
+        self.assertEqual(rows["example"], ["1", "1", "0", "0", "1", "0", "0", "5"])
+
+    def test_two_distinct_transcripts_with_identical_content_both_count(self):
+        records = [prompt(), assistant("m1", usage(1, 5), skill="example")]
+        first = self.transcript(records, "first.jsonl")
+        second = self.transcript(records, "second.jsonl")
+        result, rows = self.report(first, second)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "files=2 turns=2 skills=1")
+        self.assertEqual(rows["example"], ["2", "2", "0", "0", "2", "0", "0", "10"])
+
+    def test_an_unavailable_transcript_reports_an_error_and_keeps_available_totals(self):
+        path = self.transcript([prompt(), assistant("m1", usage(1, 5), skill="example")])
+        result, rows = self.report(path, self.root / "missing.jsonl")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("missing.jsonl: cannot be read", result.stdout.splitlines())
+        self.assertIn("files=1 turns=1 skills=1", result.stdout.splitlines())
+        self.assertEqual(rows["example"], ["1", "1", "0", "0", "1", "0", "0", "5"])
 
     def test_a_tool_call_counts_as_auto_and_takes_the_turn_usage_once_per_message(self):
         path = self.transcript([
