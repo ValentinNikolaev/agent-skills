@@ -1,5 +1,31 @@
 # External source sync
 
+## 2026-12-05 · v45.0.0 · scheduled
+
+The latest published release was [v44.1.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v44.1.0). The session that ran this sync exposed `project-tools` at 43.5.0, older than the release, so the check covered the repository sources rather than an installed copy. A default-branch lookup across the 39 recorded repositories resolved every head: 25 unchanged, 14 changed, none failed. The notice and education inputs added no new source.
+
+Ten changed sources did not touch any path, reference or license the catalog adapts: pbakaus/impeccable, mattpocock/skills, sergebulaev/linkedin-skills, sickn33/agentic-awesome-skills, wshobson/agents, fastapi/fastapi, Mte90/linus-torvalds-skill, sergeyklay/.agents, dmccreary/ibook-skills and hyhmrright/brooks-lint. Their adapted trees and license blobs are identical at both ends. No change proposed.
+
+| Source | Reviewed delta and decision |
+| --- | --- |
+| netresearch/php-modernization-skill | Routine. Upstream renamed its copyright holder from Netresearch DTT GmbH to Lufox Digital GmbH in the license files and SPDX headers. License terms are unchanged. The adapted text derives from the earlier revisions, so the local notice keeps the holder named there and now records the rename. [d0abb6c → 024fb0c](https://github.com/netresearch/php-modernization-skill/compare/d0abb6c66fdf00768ddbdec22a11387b207101f4...024fb0c99083620698191cbba48abca3f8fddc20) |
+| anthropics/skills | New `claude-api` shared guides (latency optimization, harness audit, message threads, OpenTelemetry, API-version migration, vision coordinates). Council decision below. Apache-2.0 blob unchanged. [e4bb5d9 → c82f95b](https://github.com/anthropics/skills/compare/e4bb5d960d87126ff3b3a8af1a104b7db67560ba...c82f95bc9d46711013adb11f692bcd915f559ce0) |
+| DeadInternetStudios/100x-engineer-skill | `properties.md` gained guidance on boundary values, per-field postconditions and refusal modes. Council decision below. MIT blob unchanged. [a65f812 → b147169](https://github.com/DeadInternetStudios/100x-engineer-skill/compare/a65f812e9fc5bf95b8005aeac88fee32c2b7aee1...b147169877c1f0036d773163e085feeeb9616174) |
+| addyosmani/agent-skills | The used `api-and-interface-design` and `test-driven-development` trees are unchanged. A new CLI-support reference and a documentation-staleness check are new. Council decision below. MIT blob unchanged. [e997ac5 → 57d90c8](https://github.com/addyosmani/agent-skills/compare/e997ac5b9a74eab332d5e9793bb38a38c8cfdd74...57d90c8b288b6d87787e6451f24af6e095ef4488) |
+
+### Council decision on proposed expansions
+
+A Quick Council assessed the four candidates. The host allowed no further delegation for this task, so the three advisor styles (opportunity, overlap and cost, failure analysis) and the anonymized challenge ran as separated passes in one model. Their agreement is convergence, not independent confirmation. The decisions follow the precedent of the v39 council on `audit-docs`: an upstream capability is adopted only when a trial shows detection the released skill lacks.
+
+| Proposed use | Decision |
+| --- | --- |
+| `claude-api` latency, harness-audit, threads, OpenTelemetry and migration guides | Decline for latency, threads and OpenTelemetry: they describe product features that `references/live-sources.md` already sends the reader to read from primary sources, and a bundled copy would age. Migration belongs to `deprecation-and-migration`. Defer the harness audit. It would add an audit mode to an authoring skill. Reopen with a reproducible case where the released `claude-api` misses stale assumptions in an agent loop written for an older model. |
+| `prove-checks` refusal-mode and boundary guidance | Defer. The local skill keeps one bounded negative control and avoids mutation campaigns, and the new text leans on the 100x checker's own vocabulary. Reopen with a trial in which a green check passes over a silent no-op where the contract requires an error, and the released `prove-checks` does not ask how a refusal fails. |
+| Agent-first CLI criteria for `code-review` and `wrap-agent-skill` | Defer. Both already check the commands and side effects of imported skills. Reopen with an imported skill that pipes an interactive or pager-based CLI into a parser, or treats a no-match exit code as a crash, and passes the released check. |
+| Doc-versus-code staleness check in `audit-docs` | Defer. The v39 trial found no incremental detection from extending `audit-docs`. The shallow-clone boundary is a distinct case. Reopen when an audit mislabels two files last changed below a clone cut as changed together. |
+
+No expansion was adopted, so no package other than the attribution note changed for this sync.
+
 ## 2026-12-01 · v42.0.0 · scheduled
 
 The latest published release was [v41.0.0](https://github.com/ValentinNikolaev/agent-skills/releases/tag/v41.0.0). All seven plugins were enabled in the session at `41.0.0+codex.20261201185356`. A GitHub default-branch lookup across the 39 recorded repositories returned the v39 heads for 37 sources, including the retired entry. The notices and education comparisons added no new source. OpenDashboard remains an excluded search result.

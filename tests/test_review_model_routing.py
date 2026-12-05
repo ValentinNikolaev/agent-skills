@@ -5,8 +5,8 @@ import sys
 import unittest
 
 
-ROUTER = (Path(__file__).resolve().parents[1] / "agent-plugins" / "skills"
-          / "code-review" / "scripts" / "select_review_model.py")
+ROUTER = (Path(__file__).resolve().parents[1] / "agent-plugins" / "shared"
+          / "model-routing" / "select_review_model.py")
 
 
 class ReviewModelRoutingTests(unittest.TestCase):
@@ -49,7 +49,7 @@ class ReviewModelRoutingTests(unittest.TestCase):
                              {"level": level, "model": model, "effort": effort})
 
     def test_release_defaults_have_matching_first_answers_on_all_three_cases(self):
-        experiments = ROUTER.parents[4] / "docs" / "experiments"
+        experiments = ROUTER.parents[3] / "docs" / "experiments"
         lock = json.loads((experiments / "classification-phases" / "lock.json").read_bytes())
         records = {}
         for path in (experiments / "compare-skill-models").glob("*/*.json"):

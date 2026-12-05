@@ -115,5 +115,103 @@ class RoutingBudgetTests(unittest.TestCase):
             self.assertIn("1 error(s)", result.stderr)
 
 
+class LocalPathScanTests(unittest.TestCase):
+    def scan(self, text: str, denylist: tuple[str, ...] = ()) -> list[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "skills"
+            (root / "alpha").mkdir(parents=True)
+            (root / "alpha" / "SKILL.md").write_text(text, encoding="utf-8")
+            return validator.scan_local_paths(root, denylist)
+
+    def test_flags_drive_home_and_host_directories(self) -> None:
+        for sample, label in (
+            ("open C:\\work\\repo", "drive-letter"),
+            ("see D:/data/file", "drive-letter"),
+            ("at /Users/anna/project/x", "Unix home"),
+            ("at /home/bob/x", "Unix home"),
+            ("copy to ~/.claude/skills", "host configuration"),
+            ("C:\\Users\\anna\\x", "Windows user directory"),
+        ):
+            with self.subTest(sample=sample):
+                errors = self.scan(sample)
+                self.assertTrue(any(label in error for error in errors), errors)
+
+    def test_ordinary_text_urls_and_regexes_pass(self) -> None:
+        for sample in (
+            "see https://example.com/a/b and http://x.y/z",
+            "pattern (?<![\\w:/\\\\]) matches paths",
+            "run python \"<skill-dir>/scripts/tool.py\"",
+            "the /users/{id}/orders route",
+        ):
+            with self.subTest(sample=sample):
+                self.assertEqual(self.scan(sample), [])
+
+    def test_marker_allows_an_intentional_example(self) -> None:
+        self.assertEqual(self.scan("example C:\\work\\repo local-path-ok"), [])
+
+    def test_private_denylist_terms_match_case_insensitively(self) -> None:
+        errors = self.scan("Mentions the Secret-Repo name", denylist=("secret-repo",))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("private denylist", errors[0])
+        self.assertNotIn("secret-repo", errors[0].lower().replace("private denylist term matched", ""))
+
+    def test_denylist_file_reading(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "deny.txt"
+            path.write_text("# comment\n\nAlpha-Co\n  Beta  \n", encoding="utf-8")
+            terms, errors = validator.read_private_denylist(str(path))
+            self.assertEqual((terms, errors), (["alpha-co", "beta"], []))
+            self.assertEqual(validator.read_private_denylist(None), ([], []))
+            _, errors = validator.read_private_denylist(str(Path(temporary) / "missing.txt"))
+            self.assertEqual(len(errors), 1)
+
+    def test_repository_sources_are_clean(self) -> None:
+        self.assertEqual(validator.scan_local_paths(REPO_ROOT / "agent-plugins" / "skills"), [])
+        self.assertEqual(validator.scan_local_paths(REPO_ROOT / "agent-plugins" / "shared"), [])
+
+
+class PluginOwnershipTests(unittest.TestCase):
+    def build(self, text: str, same_plugin: bool = False) -> list[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            skills_root = root / "agent-plugins" / "skills"
+            for name in ("alpha", "beta"):
+                directory = skills_root / name
+                (directory / "agents").mkdir(parents=True)
+                body = text if name == "alpha" else "No dependency here."
+                (directory / "SKILL.md").write_text(
+                    f"---\nname: {name}\ndescription: Fixture skill number {name} for ownership checks.\n---\n\n{body}\n",
+                    encoding="utf-8",
+                )
+            layout = {"one": {"description": "One", "skills": ["alpha"]},
+                      "two": {"description": "Two", "skills": ["beta"]}}
+            if same_plugin:
+                layout = {"one": {"description": "One", "skills": ["alpha", "beta"]}}
+            (root / "agent-plugins" / "marketplace-layout.json").write_text(json.dumps(layout), encoding="utf-8")
+            skills = generator.discover_skills(skills_root, [])
+            return validator.validate_plugin_ownership(root, skills)
+
+    def test_script_of_another_plugin_is_rejected(self) -> None:
+        for text in (
+            'Run python "<beta-dir>/scripts/tool.py" first.',
+            "Use skills/beta/scripts/tool.py directly.",
+            "Call beta/scripts/tool.py from here.",
+        ):
+            with self.subTest(text=text):
+                errors = self.build(text)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("alpha/SKILL.md: references a script of beta", errors[0])
+
+    def test_own_scripts_and_same_plugin_references_pass(self) -> None:
+        self.assertEqual(self.build('Run python "<skill-dir>/scripts/tool.py".'), [])
+        self.assertEqual(self.build('Run python "<beta-dir>/scripts/tool.py".', same_plugin=True), [])
+        self.assertEqual(self.build("A beta-like word and betascripts/x are fine."), [])
+
+    def test_repository_has_no_cross_plugin_script_references(self) -> None:
+        source_root = REPO_ROOT / "agent-plugins" / "skills"
+        skills = generator.discover_skills(source_root, [])
+        self.assertEqual(validator.validate_plugin_ownership(REPO_ROOT, skills), [])
+
+
 if __name__ == "__main__":
     unittest.main()

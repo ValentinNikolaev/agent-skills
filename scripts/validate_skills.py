@@ -7,6 +7,7 @@ import argparse
 import ast
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -450,6 +451,117 @@ def routing_budget_errors(totals: dict[str, int], budget: int) -> dict[str, str]
     }
 
 
+LOCAL_PATH_PATTERNS = (
+    ("drive-letter path", re.compile(r"(?<![A-Za-z0-9\\])[A-Za-z]:[\\/](?![\\/])")),
+    ("Windows user directory", re.compile(r"[\\/]Users[\\/][^\\/\s`\"')]+[\\/]")),
+    ("Unix home directory", re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+/")),
+    ("host configuration directory under home", re.compile(r"~[\\/]\.(?:claude|codex)\b")),
+)
+LOCAL_PATH_OK_MARKER = "local-path-ok"
+PRIVATE_DENYLIST_ENV = "SKILL_PRIVATE_DENYLIST"
+SCANNED_SUFFIXES = frozenset(
+    {".md", ".py", ".json", ".yaml", ".yml", ".txt", ".toml", ".sh", ".ps1", ".cfg"}
+)
+
+
+def read_private_denylist(path_text: str | None) -> tuple[list[str], list[str]]:
+    """Return lowercase literals from a private denylist kept outside the repository."""
+    if not path_text:
+        return [], []
+    path = Path(path_text)
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError as exc:
+        return [], [f"{PRIVATE_DENYLIST_ENV}: cannot read {path}: {exc}"]
+    terms = [line.strip().lower() for line in lines if line.strip() and not line.lstrip().startswith("#")]
+    return terms, []
+
+
+def scan_local_paths(root: Path, denylist: Sequence[str] = ()) -> list[str]:
+    """Flag absolute local paths and private names inside canonical text files."""
+    errors: list[str] = []
+    if not root.is_dir():
+        return errors
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.is_symlink() or path.suffix.lower() not in SCANNED_SUFFIXES:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            continue
+        relative = path.relative_to(root.parent).as_posix()
+        for number, line in enumerate(text.splitlines(), 1):
+            if LOCAL_PATH_OK_MARKER in line:
+                continue
+            for label, pattern in LOCAL_PATH_PATTERNS:
+                match = pattern.search(line)
+                if match:
+                    errors.append(
+                        f"{relative}:{number}: {label} {match.group(0)!r}; use a placeholder such as "
+                        f"<skill-dir> or mark an intentional example with {LOCAL_PATH_OK_MARKER}"
+                    )
+            lowered = line.lower()
+            for term in denylist:
+                if term in lowered:
+                    errors.append(f"{relative}:{number}: private denylist term matched")
+                    break
+    return errors
+
+
+def read_plugin_ownership(repo_root: Path) -> dict[str, str]:
+    """Map each skill to the plugin that ships it, or {} without a layout file."""
+    layout_path = repo_root / thematic_marketplace.LAYOUT_PATH
+    if not layout_path.is_file():
+        return {}
+    try:
+        layout = json.loads(layout_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    owners: dict[str, str] = {}
+    for plugin, spec in layout.items():
+        for name in spec.get("skills", []) if isinstance(spec, dict) else []:
+            owners[name] = plugin
+    return owners
+
+
+def validate_plugin_ownership(
+    repo_root: Path, skills: Sequence[wrappers.SourceSkill]
+) -> list[str]:
+    """A skill must not call or load scripts that another plugin owns."""
+    owners = read_plugin_ownership(repo_root)
+    errors: list[str] = []
+    for skill in skills:
+        own = owners.get(skill.name)
+        if own is None:
+            continue
+        others = [name for name, plugin in owners.items() if plugin != own and name != skill.name]
+        if not others:
+            continue
+        patterns = {
+            name: re.compile(
+                rf"<{re.escape(name)}-dir>|skills[\\/]{re.escape(name)}[\\/]scripts|"
+                rf"(?<![\w-]){re.escape(name)}[\\/]scripts[\\/]"
+            )
+            for name in others
+        }
+        for path in sorted(skill.directory.rglob("*")):
+            if not path.is_file() or path.is_symlink() or path.suffix.lower() not in SCANNED_SUFFIXES:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8-sig")
+            except (OSError, UnicodeDecodeError):
+                continue
+            for name, pattern in patterns.items():
+                if pattern.search(text):
+                    relative = path.relative_to(skill.directory).as_posix()
+                    errors.append(
+                        f"{skill.name}/{relative}: references a script of {name} "
+                        f"(plugin {owners[name]}); plugin {own} must not depend on another "
+                        "plugin's scripts. Bundle the script through agent-plugins/shared/ instead"
+                    )
+    return errors
+
+
 def validate_repository(repo_root: Path) -> list[str]:
     source_root = repo_root / "agent-plugins" / "skills"
     errors: list[str] = []
@@ -464,6 +576,11 @@ def validate_repository(repo_root: Path) -> list[str]:
         errors.append(str(exc))
         return errors
 
+    errors.extend(validate_plugin_ownership(repo_root, skills))
+    denylist, denylist_errors = read_private_denylist(os.environ.get(PRIVATE_DENYLIST_ENV))
+    errors.extend(denylist_errors)
+    errors.extend(scan_local_paths(source_root, denylist))
+    errors.extend(scan_local_paths(source_root.parent / "shared", denylist))
     errors.extend(validate_memory_family(source_root))
     errors.extend(validate_activation_cases(repo_root, (skill.name for skill in skills)))
     for required_notice in (

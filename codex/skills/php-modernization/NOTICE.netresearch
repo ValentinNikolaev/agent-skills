@@ -15,3 +15,7 @@ of parallel work, explicit side effects, and incomplete-verification states.
 These adapted documents remain under CC-BY-SA-4.0. Original UI metadata is
 covered by the repository MIT license. No upstream scripts are bundled.
 Attribution does not imply endorsement by Netresearch DTT GmbH.
+
+Upstream later renamed its copyright holder to Lufox Digital GmbH (revision
+024fb0c99083620698191cbba48abca3f8fddc20, license terms unchanged). The adapted
+text derives from the revisions above, where the holder is Netresearch DTT GmbH.

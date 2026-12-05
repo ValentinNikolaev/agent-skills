@@ -587,6 +587,31 @@ changing it does not bump the plugin version.
 date. Pass `--version` or `--commit` to describe a tree that is not yet committed.
 It writes only the ledger, and `--dry-run` prints the result instead.
 
+## Package ownership and path rules
+
+`validate_skills.py` enforces three portability rules on canonical sources:
+
+- **Plugin ownership.** A skill must not call or load a script owned by a skill in
+  another plugin (`<other-skill-dir>/scripts/...`, `skills/<other>/scripts`). Bundle the
+  script through `agent-plugins/shared/` instead. The model resolver
+  `shared/model-routing/select_review_model.py` is materialized as
+  `scripts/select_review_model.py` into both `code-review` and `compare-skill-models`;
+  do not add a canonical copy under either skill. Same-plugin references are allowed.
+- **Local paths.** Text files under `agent-plugins/skills/` and `agent-plugins/shared/`
+  may not contain drive-letter paths, `/Users/<name>/`, `/home/<name>/`, or
+  `~/.claude`, `~/.codex`. Use placeholders such as `<skill-dir>`. Mark a deliberate
+  example by adding `local-path-ok` on the same line.
+- **Private names.** Set `SKILL_PRIVATE_DENYLIST` to a file outside the repository (one
+  case-insensitive literal per line, `#` comments allowed) to fail on company or project
+  names before a release. The variable is local-only; CI does not set it, and error
+  messages never print the matched term.
+
+Plugin hooks are generated from `agent-plugins/hooks/`. The common files
+(`hooks.json`, `codex.json`, `release_notice.py`) ship in every plugin. Regular files in
+`agent-plugins/hooks/<plugin>/` replace or add to that set for one plugin only, so a hook
+that must run once per installation has exactly one owning plugin. Nested directories in
+an overlay are rejected.
+
 ## Custom directory layout
 
 Paths can be overridden without modifying the script:

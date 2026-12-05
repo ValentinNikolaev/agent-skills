@@ -108,3 +108,44 @@ class MarketplacePreviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already exists"):
             preview.build(REPO, self.output)
         self.assertTrue((self.output / ".claude-plugin/marketplace.json").is_file())
+
+    def test_each_plugin_bundles_its_own_model_resolver(self):
+        # Generated text is LF; a Windows checkout may hold the source with CRLF.
+        shared = (REPO / "agent-plugins/shared/model-routing/select_review_model.py").read_bytes()
+        shared = shared.replace(b"\r\n", b"\n")
+        for plugin, skill in (("agent-plugins", "code-review"), ("project-tools", "compare-skill-models")):
+            with self.subTest(plugin=plugin):
+                packaged = self.output / "plugins" / plugin / "skills" / skill / "scripts/select_review_model.py"
+                self.assertEqual(packaged.read_bytes(), shared)
+
+    def test_hook_overlay_adds_files_for_one_plugin_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            hooks = repo / "agent-plugins/hooks"
+            (hooks / "owner").mkdir(parents=True)
+            for name in ("hooks.json", "codex.json", "release_notice.py"):
+                (hooks / name).write_text(f"common {name}\n", encoding="utf-8")
+            (hooks / "owner/hooks.json").write_text("owner hooks\n", encoding="utf-8")
+            (hooks / "owner/extra.py").write_text("extra\n", encoding="utf-8")
+            owner, other = Path(temp) / "owner-out", Path(temp) / "other-out"
+            owner.mkdir()
+            other.mkdir()
+            preview.copy_plugin_hooks(repo, "owner", owner)
+            preview.copy_plugin_hooks(repo, "other", other)
+            self.assertEqual((owner / "hooks/hooks.json").read_text(encoding="utf-8"), "owner hooks\n")
+            self.assertEqual((owner / "hooks/codex.json").read_text(encoding="utf-8"), "common codex.json\n")
+            self.assertTrue((owner / "hooks/extra.py").is_file())
+            self.assertEqual((other / "hooks/hooks.json").read_text(encoding="utf-8"), "common hooks.json\n")
+            self.assertFalse((other / "hooks/extra.py").exists())
+
+    def test_hook_overlay_rejects_nested_directories(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            hooks = repo / "agent-plugins/hooks"
+            (hooks / "owner/nested").mkdir(parents=True)
+            for name in ("hooks.json", "codex.json", "release_notice.py"):
+                (hooks / name).write_text("x\n", encoding="utf-8")
+            out = Path(temp) / "out"
+            out.mkdir()
+            with self.assertRaisesRegex(ValueError, "regular files"):
+                preview.copy_plugin_hooks(repo, "owner", out)

@@ -4,13 +4,13 @@ The controlling session owns the choice for each review assignment. Read the use
 
 | Controller preference | Default assignment | When to select it |
 |---|---|---|
-| `economy` | `gpt-6.1-terra`, medium | A bounded recheck has a narrow failure to confirm, or turnaround matters most. Terra gave short correct answers in 94 seconds across the three cases. Its K7 answer left recovery states implicit. |
+| `economy` | `gpt-6.1-terra`, medium | A bounded recheck has a narrow failure to confirm, or turnaround matters most. Terra gave short correct answers in 94 seconds across the three published cases. Its answer on the outage-and-recovery case left recovery states implicit. |
 | `balanced` | `gpt-6.1-sol`, medium | Ordinary review where unaffected branches matter. It traced both the opening and watch states and used less time and fewer input tokens than 6.2 Sol medium in this trial. |
 | `thorough` | `gpt-6-astra`, high | A bounded final review needs evidence about what happens after a retry. On the clean case it followed an outage through both recovery and subsequent revocation. |
 
-When the host offers no GPT-6.x model, the resolver falls back to GPT-5.6. Sol at medium gave complete state evidence in 200 seconds across the three cases, Terra at high gave the same evidence in 252 seconds, and Luna left the K7 outage paths untraced. The default ordering prefers available GPT-6.x models. Explicit user selections take precedence.
+When the host offers no GPT-6.x model, the resolver falls back to GPT-5.6. Sol at medium gave complete state evidence in 200 seconds across the three published cases, Terra at high gave the same evidence in 252 seconds, and Luna left the outage paths untraced. The default ordering prefers available GPT-6.x models. Explicit user selections take precedence.
 
-At the first Codex review dispatch in a controlling session, run the [GPT catalog check](../scripts/select_review_model.py) with `--check-catalog`. Reuse the result during that session unless the user requests a refresh. Surface previously unannounced candidate IDs and their reasons in the chat as unbenchmarked options. A catalog failure leaves availability unknown. Continue the requested review using the available, permitted route.
+At the first Codex review dispatch in a controlling session, run `python "<skill-dir>/scripts/select_review_model.py" --check-catalog`. Reuse the result for the session unless the user requests a refresh, and surface previously unannounced candidate IDs in the chat as unbenchmarked options. If the check fails, availability is unknown; continue with the available, permitted route.
 
 Use the host's model list and select the level before starting the reviewer. On a Codex host, run the bundled resolver with the chosen level and available model IDs. For example:
 

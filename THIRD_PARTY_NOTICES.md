@@ -199,7 +199,8 @@ Netresearch DTT GmbH's
 including its skill definition and selected migration, typing, immutability,
 and tooling references. Upstream content is licensed under
 [CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/), copyright
-2025-2026 Netresearch DTT GmbH. These adapted documents remain under
+2025-2026 Netresearch DTT GmbH at the adapted revisions (upstream later
+renamed the holder to Lufox Digital GmbH with unchanged terms). These adapted documents remain under
 CC-BY-SA-4.0 rather than the root MIT license. The upstream license notice and
 an adaptation notice are retained as `LICENSE.netresearch-content` and
 `NOTICE.netresearch` in the canonical skill and generated copies. Changes

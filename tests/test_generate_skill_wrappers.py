@@ -36,6 +36,14 @@ class GeneratorRegressionTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def write_routing_resolver(self, root: Path) -> None:
+        target = root / "agent-plugins/shared/model-routing"
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(
+            REPO_ROOT / "agent-plugins/shared/model-routing/select_review_model.py",
+            target / "select_review_model.py",
+        )
+
     def write_manifest(self, root: Path, platform: str, version: str) -> None:
         manifest_dir = root / f".{platform}-plugin"
         manifest_dir.mkdir(parents=True, exist_ok=True)
@@ -48,6 +56,7 @@ class GeneratorRegressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             self.write_skill(root, "code-review", "Use for reviewing changed code.")
+            self.write_routing_resolver(root)
             for client in ("claude", "codex"):
                 self.write_manifest(root, client, "1.0.0")
             for doc in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
@@ -129,6 +138,7 @@ class GeneratorRegressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             self.write_skill(root, "code-review", "Review code changes.")
+            self.write_routing_resolver(root)
             self.write_manifest(root, "claude", "1.2.3")
             self.write_manifest(root, "codex", "1.2.3")
 

@@ -32,14 +32,14 @@
     "yaml_outlier_fraction": 0.1
   },
   "last_check": {
-    "version": "42.0.0",
-    "major": 42,
-    "commit": "046a7cbd1e9d0a6ca5da10dee648abf60ca63675",
+    "version": "45.0.0",
+    "major": 45,
+    "commit": "0926a623b4d4ce53854ab70c7dc356fe523fbee8",
     "dirty": true,
-    "date": "2026-12-01",
+    "date": "2026-12-05",
     "kind": "delta-review",
-    "reference": "docs/upstream-sync.md (scheduled v42 source sync and health delta)",
-    "notes": "Reviewed code-review changes and 12 routing neighbours. No health findings or proposed capability expansions."
+    "reference": "docs/upstream-sync.md (scheduled v45 source sync and health delta)",
+    "notes": "Delta covered code-review, compare-skill-models, review-replay, review-retrospective and the move of select_review_model.py into a shared overlay; 0 errors, 2 warnings fixed (internal case ids, duplicated catalog paragraph), 7 info. Source sync: 4 candidates deferred or declined by council, php-modernization holder rename noted."
   },
   "baseline": {
     "skills": {
@@ -93,9 +93,9 @@
         "readme_summary_hash": "220dd2cb2daa"
       },
       "code-review": {
-        "body_words": 4158,
-        "description_chars": 165,
-        "description_hash": "e0c51e1b36ac",
+        "body_words": 4184,
+        "description_chars": 177,
+        "description_hash": "cebc346b73e1",
         "short_description_hash": "520a5ed6412b",
         "readme_summary_hash": "69a3620e8c89"
       },
@@ -105,6 +105,13 @@
         "description_hash": "279e8180d468",
         "short_description_hash": "99f58188d124",
         "readme_summary_hash": "b5748dbf7e36"
+      },
+      "compare-skill-models": {
+        "body_words": 609,
+        "description_chars": 169,
+        "description_hash": "97d9adb393dd",
+        "short_description_hash": "765aaa080400",
+        "readme_summary_hash": "c7bffd398621"
       },
       "console-ux-design": {
         "body_words": 505,
@@ -358,8 +365,15 @@
         "short_description_hash": "1694bfd2cbd2",
         "readme_summary_hash": "bdd7e10e61fc"
       },
+      "review-replay": {
+        "body_words": 842,
+        "description_chars": 161,
+        "description_hash": "a0ee102c3356",
+        "short_description_hash": "3e5f894faab5",
+        "readme_summary_hash": "4a2e9e7b5f7c"
+      },
       "review-retrospective": {
-        "body_words": 890,
+        "body_words": 909,
         "description_chars": 199,
         "description_hash": "8c30b774e533",
         "short_description_hash": "379b89140871",
@@ -450,15 +464,15 @@
         "readme_summary_hash": "f78102e1fbe8"
       }
     },
-    "routing_chars": 9544,
+    "routing_chars": 9919,
     "routing_chars_by_plugin": {
-      "agent-plugins": 1182,
+      "agent-plugins": 1368,
       "architecture": 697,
       "development": 1902,
       "docs-and-pages": 1343,
       "education": 1622,
       "writing-and-career": 1374,
-      "project-tools": 1424
+      "project-tools": 1613
     },
     "shared_sentence_keys": [
       "014b6ae592c2",
@@ -515,7 +529,17 @@
       "kind": "delta-review",
       "reference": "docs/upstream-sync.md (scheduled v39 source sync and health delta)",
       "notes": "Reviewed 19 changed skills and 13 neighbours. Three descriptive metadata notices checked against current summaries. Prior size and path items rechecked. Model comparison in docs/experiments/code-review-v39."
+    },
+    {
+      "version": "42.0.0",
+      "major": 42,
+      "commit": "046a7cbd1e9d0a6ca5da10dee648abf60ca63675",
+      "dirty": true,
+      "date": "2026-12-01",
+      "kind": "delta-review",
+      "reference": "docs/upstream-sync.md (scheduled v42 source sync and health delta)",
+      "notes": "Reviewed code-review changes and 12 routing neighbours. No health findings or proposed capability expansions."
     }
   ],
-  "last_upstream_sync_major": 42
+  "last_upstream_sync_major": 45
 }

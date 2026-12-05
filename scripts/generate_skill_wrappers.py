@@ -180,6 +180,11 @@ MEMORY_SKILLS = frozenset(
 )
 MEMORY_VALIDATOR_SOURCE = Path("memory/validate_memory.py")
 MEMORY_VALIDATOR_TARGET = Path("scripts/validate_memory.py")
+# Skills in different plugins that each need the model resolver bundle their own
+# generated copy, so no skill calls a script owned by another plugin.
+MODEL_ROUTING_SKILLS = frozenset({"code-review", "compare-skill-models"})
+MODEL_ROUTING_SOURCE = Path("model-routing/select_review_model.py")
+MODEL_ROUTING_TARGET = Path("scripts/select_review_model.py")
 
 # Conservative matcher for ordinary Markdown links and images. It intentionally
 # ignores inline code and raw prose paths; its job is to catch common broken
@@ -631,6 +636,8 @@ def copy_shared_resource_overlays(
     overlays = []
     if source.name in MEMORY_SKILLS:
         overlays.append((MEMORY_VALIDATOR_SOURCE, MEMORY_VALIDATOR_TARGET, "memory validator"))
+    if source.name in MODEL_ROUTING_SKILLS:
+        overlays.append((MODEL_ROUTING_SOURCE, MODEL_ROUTING_TARGET, "model routing resolver"))
     if source.name.startswith("education-"):
         for filename in ("contracts.json", "evidence.json", "adapters.json"):
             overlays.append((Path("education") / filename, Path("references/education") / filename, "education resource"))

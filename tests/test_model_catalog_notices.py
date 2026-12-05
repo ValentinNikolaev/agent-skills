@@ -7,7 +7,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECK = ROOT / "agent-plugins/skills/code-review/scripts/select_review_model.py"
+CHECK = ROOT / "agent-plugins/shared/model-routing/select_review_model.py"
 
 
 def entry(slug, visibility="list", upgrade=None):

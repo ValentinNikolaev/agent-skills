@@ -124,9 +124,27 @@ def copy_plugin(repo, plugin, spec, skills, documents, dependencies, destination
     write_json(root / ".claude-plugin/plugin.json", {**manifest, "author": owner, "version": versions["claude"]})
     write_json(root / ".codex-plugin/plugin.json",
                {**manifest, "version": versions["codex"], "hooks": "./hooks/codex.json"})
+    copy_plugin_hooks(repo, plugin, root)
+
+
+def copy_plugin_hooks(repo, plugin, root):
+    """Ship the common hook set, then lay the plugin's own files over it.
+
+    ``agent-plugins/hooks/<plugin>/`` holds regular files that replace or add to the
+    common set, so exactly one plugin can own a hook that the others must not run.
+    """
+    base = repo / "agent-plugins/hooks"
     (root / "hooks").mkdir()
     for filename in ("hooks.json", "codex.json", "release_notice.py"):
-        wrappers.copy_resource_file(repo / "agent-plugins/hooks" / filename, root / "hooks" / filename)
+        wrappers.copy_resource_file(base / filename, root / "hooks" / filename)
+    overlay = base / plugin
+    if overlay.is_symlink():
+        raise ValueError(f"Hook overlay is a symlink: {overlay}")
+    if overlay.is_dir():
+        for path in sorted(overlay.iterdir()):
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(f"Hook overlay entries must be regular files: {path}")
+            wrappers.copy_resource_file(path, root / "hooks" / path.name)
 
 
 def write_json(path, data):
