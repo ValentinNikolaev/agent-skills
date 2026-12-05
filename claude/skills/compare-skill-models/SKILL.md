@@ -14,7 +14,7 @@ Determine which model can perform a particular skill on the user's workload. Use
 
 ## Check the GPT catalog
 
-Before a GPT comparison, or when asked about new senior models, check the host's listed models once in the controlling session. Run `python "<skill-dir>/scripts/select_review_model.py" --check-catalog`; the script ships inside this skill. By default it reads `codex debug models`. Use `--catalog PATH` for a saved snapshot and identify it as such.
+Before a GPT comparison, or when asked about new senior models, check the host's listed models once in the controlling session. Run `python -I "<skill-dir>/scripts/select_review_model.py" --check-catalog`; the script ships inside this skill. By default it reads `codex debug models`. Use `--catalog PATH` for a saved snapshot and identify it as such.
 
 Without Codex or Python, read the host catalog and the model IDs in the [published GPT trial](https://github.com/ValentinNikolaev/agent-skills/blob/v44.1.0/docs/experiments/compare-skill-models/gpt6-matrix.md) or the user's newer graded cohort. Exclude hidden and already tested candidates. Look for an explicit upgrade target of a tested ID, a higher numeric version within its family, a newer unsuffixed GPT generation, or a Pro tier at or above the highest tested generation. A different display name or a change in menu order supplies no evidence of succession.
 

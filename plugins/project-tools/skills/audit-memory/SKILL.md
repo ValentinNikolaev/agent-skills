@@ -34,7 +34,7 @@ Use the contract defaults only when neither the user nor local policy supplies a
 Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run the bundled validator against each authorized root:
 
 ```text
-python "<skill-dir>/scripts/validate_memory.py" <memory-root> [threshold options]
+python -I "<skill-dir>/scripts/validate_memory.py" <memory-root> [threshold options]
 ```
 
 Use `--format json` when structured output helps. Verify validator findings against the files before reporting them. Do not repair failures during an audit.

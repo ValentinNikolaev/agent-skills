@@ -60,7 +60,7 @@ The helper's `offer` and `decision` subcommands read an envelope containing
 ```
 
 Resolve `<skill-dir>` to the directory containing the owning `SKILL.md`. Use
-`python "<skill-dir>/scripts/review_learning.py" offer --input ENVELOPE.json --at
+`python -I "<skill-dir>/scripts/review_learning.py" offer --input ENVELOPE.json --at
 2026-11-08T12:00:00+01:00` before presenting a proposal. `decision` takes the same
 arguments plus `--action accept|decline|remind-week|never|reminder-shown`.
 `decline` records a pending reminder choice. `remind-week` sets one due date.

@@ -74,14 +74,14 @@ Do not derive confidence from a numeric score alone. Weight demonstrated demand 
 Resolve `<skill-dir>` to the directory containing this `SKILL.md`. For quick artifacts, run the bundled validator after writing the report:
 
 ```text
-python "<skill-dir>/scripts/validate_assessment.py" <report-directory> --mode quick --horizon <months> --currency <code>
+python -I "<skill-dir>/scripts/validate_assessment.py" <report-directory> --mode quick --horizon <months> --currency <code>
 ```
 
 For standard and deep artifacts, validate the required files, horizon, currency,
 scenario coverage, and derived financial formulas:
 
 ```text
-python "<skill-dir>/scripts/validate_assessment.py" <report-directory> --mode standard --horizon <months> --currency <code>
+python -I "<skill-dir>/scripts/validate_assessment.py" <report-directory> --mode standard --horizon <months> --currency <code>
 ```
 
 Use `--mode deep` for deep reports. Fix every reported artifact error before handoff. If no Python 3 runtime is available, report that deterministic validation remains pending.

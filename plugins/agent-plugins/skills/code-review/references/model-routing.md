@@ -10,12 +10,12 @@ The controlling session owns the choice for each review assignment. Read the use
 
 When the host offers no GPT-6.x model, the resolver falls back to GPT-5.6. Sol at medium gave complete state evidence in 200 seconds across the three published cases, Terra at high gave the same evidence in 252 seconds, and Luna left the outage paths untraced. The default ordering prefers available GPT-6.x models. Explicit user selections take precedence.
 
-At the first Codex review dispatch in a controlling session, run `python "<skill-dir>/scripts/select_review_model.py" --check-catalog`. Reuse the result for the session unless the user requests a refresh, and surface previously unannounced candidate IDs in the chat as unbenchmarked options. If the check fails, availability is unknown; continue with the available, permitted route.
+At the first Codex review dispatch in a controlling session, run `python -I "<skill-dir>/scripts/select_review_model.py" --check-catalog`. Reuse the result for the session unless the user requests a refresh, and surface previously unannounced candidate IDs in the chat as unbenchmarked options. If the check fails, availability is unknown; continue with the available, permitted route.
 
 Use the host's model list and select the level before starting the reviewer. On a Codex host, run the bundled resolver with the chosen level and available model IDs. For example:
 
 ```sh
-python "<skill-dir>/scripts/select_review_model.py" --level balanced --available gpt-6.2-sol gpt-6-luna
+python -I "<skill-dir>/scripts/select_review_model.py" --level balanced --available gpt-6.2-sol gpt-6-luna
 ```
 
 Pass explicit model and effort requests as `--model` and `--effort`. Supply only model IDs the controller may dispatch under the applicable project profile and host permissions. Verify that the selected model supports that effort. If an explicit selection cannot run, report that constraint to the caller. On a host without model selection, disclose the actual model and effort when known. The resolver only returns a proposed assignment.

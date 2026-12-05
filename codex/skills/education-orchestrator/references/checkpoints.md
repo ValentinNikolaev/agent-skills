@@ -3,11 +3,11 @@
 Python 3.10+ is optional. Run these commands from the private project folder containing your bundle and journal. Replace `<skill-dir>` with the absolute path to the installed `education-orchestrator` directory. Relative input and output paths resolve inside your project. Keep immutable copies of the exact accepted inputs and outputs there. A journal stores IDs, hashes and reason strings. Use pseudonymous project identifiers and avoid personal information in reasons.
 
 ```sh
-python "<skill-dir>/scripts/workflow.py" init JOURNAL --project motion --preset author
-python "<skill-dir>/scripts/workflow.py" status JOURNAL
-python "<skill-dir>/scripts/workflow.py" start JOURNAL scope
-python "<skill-dir>/scripts/workflow.py" check PROJECT.json
-python "<skill-dir>/scripts/workflow.py" pass JOURNAL scope curriculum@1 graph@1 --bundle PROJECT.json
+python -I "<skill-dir>/scripts/workflow.py" init JOURNAL --project motion --preset author
+python -I "<skill-dir>/scripts/workflow.py" status JOURNAL
+python -I "<skill-dir>/scripts/workflow.py" start JOURNAL scope
+python -I "<skill-dir>/scripts/workflow.py" check PROJECT.json
+python -I "<skill-dir>/scripts/workflow.py" pass JOURNAL scope curriculum@1 graph@1 --bundle PROJECT.json
 ```
 
 A bundle contains `schema_version: 1`, a list of `sources` (id, title, edition, locator, kind, verification, checked date for verified records) and `artifacts`. Each artifact has `id`, positive `revision`, `kind`, `producer`, `status`, `depends_on` and `data`. Producers are the skill names without the education prefix. Use distinct IDs for multiple items. The bundle is the working snapshot with one current revision per ID. Retain older snapshots separately. The contract dictionary gives field names and types. A plus suffix means one or more entries, an asterisk means zero or more and @ fields require a typed, version-pinned input also declared in depends_on. Source, requirement and rule IDs have their own namespaces. A missing nullable value is written as JSON null. Extensions may add fields; never reinterpret an existing required field within version 1. Refuse unknown versions. Migrate a copy with explicit old-to-new ID mapping, rerun all checks and retain the old snapshot.
@@ -15,12 +15,12 @@ A bundle contains `schema_version: 1`, a list of `sources` (id, title, edition, 
 Inspect the node's status after interruption. A completed pass writes a new numbered snapshot atomically. An unfinished running stage can be completed in place or reopened with a reason. Start a failed or blocked node only after recording what changed. Three starts per node is this runner's retry budget. Create a newly scoped plan when fresh evidence justifies another attempt. Concurrent writers that race on the same checkpoint get an error; read the latest snapshot before retrying. Choose a local filesystem supporting hard links. On other storage keep a single writer, version the handoff and state files manually, and apply the same transition rules.
 
 ```sh
-python "<skill-dir>/scripts/workflow.py" fail JOURNAL review --reason "Private review rr@1 flags item 2; see saved report."
-python "<skill-dir>/scripts/workflow.py" reopen JOURNAL items --reason "Replace item 2 key and scoring."
-python "<skill-dir>/scripts/workflow.py" start JOURNAL items
-python "<skill-dir>/scripts/workflow.py" pass JOURNAL items item-1@1 item-2@2 item-3@1 --bundle REVISED.json
-python "<skill-dir>/scripts/workflow.py" refresh JOURNAL --bundle REVISED.json
-python "<skill-dir>/scripts/workflow.py" check REVISED.json --alignment
+python -I "<skill-dir>/scripts/workflow.py" fail JOURNAL review --reason "Private review rr@1 flags item 2; see saved report."
+python -I "<skill-dir>/scripts/workflow.py" reopen JOURNAL items --reason "Replace item 2 key and scoring."
+python -I "<skill-dir>/scripts/workflow.py" start JOURNAL items
+python -I "<skill-dir>/scripts/workflow.py" pass JOURNAL items item-1@1 item-2@2 item-3@1 --bundle REVISED.json
+python -I "<skill-dir>/scripts/workflow.py" refresh JOURNAL --bundle REVISED.json
+python -I "<skill-dir>/scripts/workflow.py" check REVISED.json --alignment
 ```
 
 Check handles partial snapshots as well as whole projects. Alignment requires all essential objectives in the supplied scope to be taught and assessed. Pass requires the direct upstream outputs and their dependencies in the supplied bundle. Refresh expects the complete **current** scope. Omit superseded or unfinished descendants from that snapshot. Changes to an accepted input require a new revision. Refresh marks its producer and descendants stale, including any previously accepted release review. The review must cover the new parent outputs.

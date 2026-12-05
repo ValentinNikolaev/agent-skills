@@ -41,7 +41,7 @@ Skip temporary status, unfinished experiments, raw logs or conversations, specul
 Run the bundled read-only validator after writing. Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run:
 
 ```text
-python "<skill-dir>/scripts/validate_memory.py" <memory-root>
+python -I "<skill-dir>/scripts/validate_memory.py" <memory-root>
 ```
 
 Fix only errors introduced within the approved plan, then rerun validation. Report selected roots, files created or changed, evidence used, skipped candidates, duplicate or conflict decisions, validation results, and unresolved limitations. Recommend `audit-memory` after multi-file creation.

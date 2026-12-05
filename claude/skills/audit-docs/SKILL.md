@@ -25,7 +25,7 @@ Audit documentation without changing repository or external state.
 Run the bundled read-only checker before manual analysis. Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run:
 
 ```text
-python "<skill-dir>/scripts/check_docs.py" [scope ...]
+python -I "<skill-dir>/scripts/check_docs.py" [scope ...]
 ```
 
 Use `--index <index.md> --index-root <directory>` only when the repository defines that file as an index. Use `--prohibited-regex <pattern>` or `--prohibited-range <start-end>` only for an explicit user or repository policy. Use `--format json` when structured output helps downstream analysis.

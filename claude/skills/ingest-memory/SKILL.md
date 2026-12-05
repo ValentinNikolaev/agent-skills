@@ -46,7 +46,7 @@ Follow the contract exactly. Record structured source identity, URI or path, ret
 Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run:
 
 ```text
-python "<skill-dir>/scripts/validate_memory.py" <memory-root>
+python -I "<skill-dir>/scripts/validate_memory.py" <memory-root>
 ```
 
 Fix only errors introduced within the approved plan. Report source scope, retrieval bounds, files created or updated, unchanged or skipped duplicates, preserved conflicts, validation results, prompt-injection or privacy exclusions, fetch limitations, and partial coverage. Recommend `audit-memory` after a successful multi-file import or refresh.

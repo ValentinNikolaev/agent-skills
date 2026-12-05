@@ -190,7 +190,7 @@ class EducationWorkflows(unittest.TestCase):
             for line in setup[1].splitlines():
                 with self.subTest(command=line):
                     args = shlex.split(line.replace("<skill-dir>", installed.as_posix()))
-                    self.assertEqual(args[:2], ["python", (installed / "scripts/workflow.py").as_posix()])
+                    self.assertEqual(args[:3], ["python", "-I", (installed / "scripts/workflow.py").as_posix()])
                     result = subprocess.run([sys.executable, *args[1:]], cwd=project,
                                             capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stderr)

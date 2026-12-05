@@ -397,4 +397,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # python -I ignores PYTHONUTF8 and PYTHONIOENCODING, so set the output encoding here.
+    for _stream in (sys.stdout, sys.stderr):
+        getattr(_stream, "reconfigure", lambda **_: None)(encoding="utf-8", errors="replace")
     main()

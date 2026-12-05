@@ -11,6 +11,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I does not put this folder on the path
+
 from contracts import Invalid, acyclic, check_bundle, load, require, resources, text_value, unique_index
 
 
@@ -289,6 +291,9 @@ def main():
 
 
 if __name__ == "__main__":
+    # python -I ignores PYTHONUTF8 and PYTHONIOENCODING, so set the output encoding here.
+    for _stream in (sys.stdout, sys.stderr):
+        getattr(_stream, "reconfigure", lambda **_: None)(encoding="utf-8", errors="replace")
     try:
         main()
     except (OSError, ValueError, KeyError, TypeError) as exc:

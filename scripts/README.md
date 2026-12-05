@@ -606,6 +606,42 @@ It writes only the ledger, and `--dry-run` prints the result instead.
   names before a release. The variable is local-only; CI does not set it, and error
   messages never print the matched term.
 
+## Bundled script contract
+
+A script under `agent-plugins/skills/<skill>/scripts/` or `agent-plugins/shared/` is part of
+the skill, so it follows one contract. `validate_skills.py` checks the static half and
+`tests/test_script_contract.py` runs the rest:
+
+- **Standard library only.** Imports resolve to the standard library or a sibling module or
+  package in the same `scripts/` folder. The skill must run with nothing installed. The check
+  reads `import` statements, so a dynamic `importlib` call is not caught.
+- **A usage docstring.** The module docstring states the commands and anything the script
+  writes. An entry-point script prints usage and exits 0 for `--help`; a library module that
+  a sibling imports only has to exit 0.
+- **Isolated mode.** A call written as `python ... "<skill-dir>/scripts/<name>.py"` in
+  `SKILL.md` or a reference carries `-I`. The check matches the interpreter name `python`
+  (also `python3`, `python3.12`) and the `<skill-dir>` placeholder; other spellings, `py -3`
+  or a call in another file are not checked. `-I` ignores `PYTHON*` variables and the user
+  site and does not put the script folder on the path, so a script that imports a sibling
+  adds its own folder to `sys.path` first, and an entry-point script sets its output encoding
+  itself (`sys.stdout.reconfigure(encoding="utf-8")`), because `PYTHONUTF8` is ignored too.
+  `--help` is tested under `-I` for every bundled script.
+- **No orphans.** Each script is named as `scripts/<name>.py` (as a whole path, not as the end
+  of another one) in its `SKILL.md` or a reference file, unless a sibling imports it as a
+  helper. A script that is not part of a documented procedure is deleted. The check finds a
+  name, not whether the sentence tells the reader to run it.
+
+The repository's own maintainer scripts (`generate_skill_wrappers.py`, `validate_skills.py`,
+`skill_health.py`, `skill_chains.py`) are not bundled and run as `python scripts/<name>.py`.
+
+`python scripts/skill_chains.py` lists which skills name which others, which of those edges
+cross a plugin boundary, and which groups of skills can reach each other through hand-offs.
+It is a report for review and release preparation, not a gate: review skills hand work to each
+other in both directions, so the groups are expected. Read the cross-plugin lines: a hand-off
+to a skill in another plugin should say what to do when that plugin is not installed. A name
+counts when it is in a code span, a `$name` or `plugin:name`, or a link into the skill's
+folder; plain prose is not read. `--json` prints the same data.
+
 Plugin hooks are generated from `agent-plugins/hooks/`. The common files
 (`hooks.json`, `codex.json`, `release_notice.py`) ship in every plugin. Regular files in
 `agent-plugins/hooks/<plugin>/` replace or add to that set for one plugin only, so a hook

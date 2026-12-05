@@ -280,7 +280,7 @@ when entries average more than about 125 bytes.
 Run the copy bundled with the invoking skill. Resolve `<skill-dir>` to the
 directory containing that skill's SKILL.md, then run:
 
-    python "<skill-dir>/scripts/validate_memory.py" <memory-root> [options]
+    python -I "<skill-dir>/scripts/validate_memory.py" <memory-root> [options]
 
 Supported options:
 

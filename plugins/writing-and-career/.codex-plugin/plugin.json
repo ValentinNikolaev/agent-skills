@@ -2,6 +2,6 @@
   "name": "writing-and-career",
   "description": "Writing and career",
   "skills": "./skills/",
-  "version": "47.2.0+codex.20261205075845",
+  "version": "47.3.0+codex.20261205081036",
   "hooks": "./hooks/codex.json"
 }

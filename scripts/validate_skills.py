@@ -241,17 +241,100 @@ def validate_reference_navigation(skill: wrappers.SourceSkill) -> list[str]:
     return errors
 
 
+SCRIPT_INVOCATION_RE = re.compile(r"""\bpython[\w.]*\b([^\n`]*?)["']?<skill-dir>/scripts/""")
+ISOLATED_FLAG_RE = re.compile(r"(?<!\S)-[A-Za-z]*I[A-Za-z]*(?!\S)")
+
+
+def imported_modules(tree: ast.AST) -> set[str]:
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names.add(node.module.split(".")[0])
+    return names
+
+
+def script_contract_errors(path: Path, label: str) -> list[str]:
+    """The script contract: a usage docstring, and nothing but the standard library and sibling modules."""
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+    except (SyntaxError, UnicodeDecodeError) as exc:
+        return [f"{label}: invalid Python: {exc}"]
+    errors: list[str] = []
+    if not ast.get_docstring(tree):
+        errors.append(f"{label}: script needs a module docstring that states its usage")
+    standard = getattr(sys, "stdlib_module_names", None)
+    siblings = {sibling.stem for sibling in path.parent.glob("*.py")}
+    siblings.update(child.name for child in path.parent.iterdir() if child.is_dir())
+    source = path.read_text(encoding="utf-8-sig")
+    if "__main__" in source and "reconfigure" not in source and "TextIOWrapper" not in source:
+        errors.append(
+            f"{label}: an entry-point script must set its output encoding "
+            "(sys.stdout.reconfigure(encoding=\"utf-8\")): python -I ignores PYTHONUTF8"
+        )
+    if standard is not None:
+        for name in sorted(imported_modules(tree)):
+            if name not in standard and name not in siblings:
+                errors.append(
+                    f"{label}: imports {name!r}, which is not in the standard library; "
+                    "bundled scripts must run with nothing installed"
+                )
+    return errors
+
+
+def skill_markdown(skill: wrappers.SourceSkill) -> dict[str, str]:
+    files = [skill.directory / "SKILL.md"]
+    references = skill.directory / "references"
+    if references.is_dir():
+        files.extend(sorted(references.rglob("*.md")))
+    return {
+        path.relative_to(skill.directory).as_posix(): path.read_text(encoding="utf-8-sig", errors="replace")
+        for path in files
+        if path.is_file()
+    }
+
+
 def validate_python_scripts(skill: wrappers.SourceSkill) -> list[str]:
     errors: list[str] = []
     scripts = skill.directory / "scripts"
     if not scripts.is_dir():
         return errors
-    for path in sorted(scripts.rglob("*.py")):
+    paths = sorted(scripts.rglob("*.py"))
+    markdown = skill_markdown(skill)
+    joined = "\n".join(markdown.values())
+    trees = {}
+    for path in paths:
         relative = path.relative_to(skill.directory).as_posix()
+        errors.extend(script_contract_errors(path, f"{skill.name}/{relative}"))
         try:
-            ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
-        except (SyntaxError, UnicodeDecodeError) as exc:
-            errors.append(f"{skill.name}/{relative}: invalid Python: {exc}")
+            trees[path] = ast.parse(path.read_text(encoding="utf-8-sig"))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+    standard = getattr(sys, "stdlib_module_names", frozenset())
+    helpers = {
+        name
+        for path, tree in trees.items()
+        for name in imported_modules(tree)
+        if name != path.stem and name not in standard
+    }
+    for path in paths:
+        relative = path.relative_to(skill.directory).as_posix()
+        named = re.search(rf"(?<![\w.-]){re.escape(relative)}(?!\w)", joined)
+        package = path.relative_to(scripts).parts[0] if path.parent != scripts else None
+        if path.stem not in helpers and package not in helpers and not named:
+            errors.append(
+                f"{skill.name}/{relative}: script is not referenced from SKILL.md or a reference "
+                f"(name it as `{relative}` or delete it)"
+            )
+    for name, text in markdown.items():
+        for match in SCRIPT_INVOCATION_RE.finditer(text):
+            if not ISOLATED_FLAG_RE.search(match.group(1)):
+                line = text.count("\n", 0, match.start()) + 1
+                errors.append(
+                    f"{skill.name}/{name}:{line}: run a bundled script as python -I, "
+                    "so a planted module or environment variable cannot change it"
+                )
     return errors
 
 
@@ -581,6 +664,11 @@ def validate_repository(repo_root: Path) -> list[str]:
     errors.extend(denylist_errors)
     errors.extend(scan_local_paths(source_root, denylist))
     errors.extend(scan_local_paths(source_root.parent / "shared", denylist))
+    shared_root = source_root.parent / "shared"
+    if shared_root.is_dir():
+        for path in sorted(shared_root.rglob("*.py")):
+            if "__pycache__" not in path.parts:
+                errors.extend(script_contract_errors(path, f"shared/{path.relative_to(shared_root).as_posix()}"))
     errors.extend(validate_memory_family(source_root))
     errors.extend(validate_activation_cases(repo_root, (skill.name for skill in skills)))
     for required_notice in (

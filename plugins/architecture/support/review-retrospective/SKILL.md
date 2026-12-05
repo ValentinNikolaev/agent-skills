@@ -40,7 +40,7 @@ load all past transcripts, or create a new reviewer team for each lesson.
 
 Use [the run contract](references/run-contract.md) when collecting or preparing
 records. Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then
-use `python "<skill-dir>/scripts/review_learning.py" prepare --input RUNS.json
+use `python -I "<skill-dir>/scripts/review_learning.py" prepare --input RUNS.json
 --task TASK --max-cases 5` to validate records and select a bounded worklist. The
 helper reads JSON and prints JSON only; it does not verify claims or read the
 linked sources. Without Python, apply the same gates and disclose that limit.

@@ -26,7 +26,7 @@ Accept PR references as a canonical pull-request URL, a URL ending in `/files`, 
 
 ## Fetch complete review data
 
-Prefer the bundled `read_pr_review.py` when the GitHub CLI is authenticated. Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run `python "<skill-dir>/scripts/read_pr_review.py"`. It uses fixed read-only GraphQL queries, follows pagination for reviews, issue comments, review threads, and thread comments, and exposes no mutation option. A connected provider is acceptable only when it returns equivalent pagination and thread state.
+Prefer the bundled `read_pr_review.py` when the GitHub CLI is authenticated. Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run `python -I "<skill-dir>/scripts/read_pr_review.py"`. It uses fixed read-only GraphQL queries, follows pagination for reviews, issue comments, review threads, and thread comments, and exposes no mutation option. A connected provider is acceptable only when it returns equivalent pagination and thread state.
 
 Collect:
 

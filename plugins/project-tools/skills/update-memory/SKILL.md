@@ -43,7 +43,7 @@ Preview file-level changes and continue within the authorized store and task. Up
 Resolve `<skill-dir>` to the directory containing this `SKILL.md`, then run:
 
 ```text
-python "<skill-dir>/scripts/validate_memory.py" <memory-root>
+python -I "<skill-dir>/scripts/validate_memory.py" <memory-root>
 ```
 
 Fix only errors introduced within the approved scope. Report evidence used, files changed, facts skipped, duplicate or conflict decisions, validation results, and remaining limitations. Recommend `audit-memory` after cross-file, index, relationship, or provenance changes.
