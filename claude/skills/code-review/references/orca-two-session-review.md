@@ -1,0 +1,160 @@
+# Two-session review in Orca
+
+Use this when the review must end with an independent verifier and the host is Orca. The coordinator is the session that received the request. It starts both workers itself; neither worker starts another. This is the [finder and verifier](finder-and-verifier.md) split with two real sessions instead of one.
+
+## Contents
+
+- [Launch](#launch)
+- [Reviewer brief](#reviewer-brief)
+- [Verifier brief](#verifier-brief)
+- [Record the roles](#record-the-roles)
+- [Check the package](#check-the-package)
+
+## Launch
+
+1. Resolve `ORCA` as the `orchestration` skill describes and load its guide once. Pin the reviewed head SHA and base SHA first.
+2. Write each role brief to a file with the templates below. Start the reviewer, wait for its report, then start the verifier. Keep them in separate sessions:
+
+```text
+ORCA orchestration worker-start --environment local --spec-file <reviewer-brief> --worktree <checkout-at-head> --agent <agent> --model <model> --effort <effort>
+ORCA orchestration worker-start --environment local --spec-file <verifier-brief> --worktree <checkout-at-head> --agent <agent> --model <model> --effort <effort>
+```
+
+3. Read each result with `ORCA orchestration worker-read --dispatch <dispatch_id>`. The coordinator, not a worker, merges them and writes `review-roles.json`.
+4. Do not copy the reviewer's reasoning, confidence or proposed verdict into the verifier brief. Send only the candidate IDs, locations and failure scenarios.
+
+If `worker-start` fails or the second session cannot start, record `verifier=inline`. That value means independent verification was **not completed**: the run stays `INCOMPLETE` for any decision that requires it, such as publication, and the report says so. Never relabel an inline pass as independent.
+
+## Reviewer brief
+
+```text
+Role: reviewer (read-only). Review base <BASE_SHA> .. head <HEAD_SHA> in this checkout.
+Use agent-plugins:code-review at depth <depth>. Do not edit, commit, push or start workers.
+Return: a candidate list. Each entry has an ID (CR-001...), file:line, a category and a failure
+scenario (inputs/state -> wrong result). Return an empty list when you find none.
+Also return: your session ID, model, effort, depth and the head SHA you examined.
+```
+
+## Verifier brief
+
+```text
+Role: verifier (read-only, fresh session). Base <BASE_SHA>, head <HEAD_SHA>.
+Contract: <intended behavior and applicable rules>. Relevant files: <paths>.
+Candidates to test (hypotheses, not conclusions): <ID, file:line, scenario for each>.
+Reconstruct the evidence yourself; assign CONFIRMED, PLAUSIBLE or REFUTED per the code-review
+outcome rules, with quoted file:line. Do not edit the checkout; write only to <output-dir>.
+If the final decisions contain no confirmed or plausible findings, rerun the named
+tests red on the base and green on the head.
+Run the same clean control test separately at both SHAs. Save the logs and exit codes
+in <output-dir>. Collect test discovery on both clean SHAs as described below.
+Return: your session ID, model, effort, depth and the head SHA you examined.
+```
+
+## Record the roles
+
+Record each role separately in `review-roles.json`. Never merge `depth` (the review procedure) with `model` and `effort` (the worker's configuration), and give each role its own session ID and examined SHA:
+
+```json
+{"schemaVersion": 2, "candidateSha": "<HEAD_SHA>", "candidates": 0, "roles": {
+  "reviewer": {"depth": "standard", "model": "<model>", "effort": "<effort>", "session": "<id>",
+               "sha": "<HEAD_SHA>", "report": "review.md", "reportSha256": "<sha256>"},
+  "verifier": {"mode": "independent", "depth": "standard", "model": "<model>", "effort": "<effort>",
+               "session": "<other id>", "sha": "<HEAD_SHA>", "report": "verification.md",
+               "reportSha256": "<sha256>",
+               "replay": {
+                 "red": {"log": "verifier/red.log", "logSha256": "<sha256>", "runId": "<id1>"},
+                 "green": {"log": "verifier/green.log", "logSha256": "<sha256>", "runId": "<id2>"},
+                 "control": {"log": "verifier/control.log", "logSha256": "<sha256>",
+                             "test": "test_module.TestClass.test_unchanged",
+                             "discovery": "verifier/control-discovery.json", "discoverySha256": "<sha256>",
+                             "baseRunId": "<id3>", "candidateRunId": "<id4>"}}}}}
+```
+
+Save a separate report for each role and record the SHA-256 of its saved bytes.
+Each report includes a line in this form, using its own role, session ID and
+examined SHA.
+
+```text
+Evidence: role=reviewer; session=<id>; sha=<HEAD_SHA>
+```
+
+The reviewer report must contain one `Scope:` line with one `depth=` and one
+`verifier=` field, matching the role records. Mark each discovered ID in the
+reviewer report on a separate line, for example `Candidate: CR-001`. For each
+candidate, the verifier report includes one `Decision: CR-001 REFUTED` line using the actual ID and
+`CONFIRMED`, `PLAUSIBLE` or `REFUTED`. Record the original discovery count in
+`candidates`. Supply `replay` when that count is zero or every candidate is
+refuted.
+
+Start each logged unittest run with `HEAD=<SHA>` and record `git_status=` with the
+observed status. For example, `HEAD=<SHA> session=<id> run_id=<id1> git_status= > python -m unittest -v ...`
+identifies an explicitly clean checkout. Use the verifier's session ID and a
+distinct run ID in each verifier run header. Save verifier logs separately from
+author logs. Both red runs require an explicit `git_status=` field. For a dirty
+red run, include `test_only_patch_sha256=<SHA256>` for the applied test patch
+or `tree=<TREE_SHA>` for the exact base with that patch applied.
+If a clean red run supplies a tree, it must be the tree of the clean base.
+For a dirty green run, record `tree=<TREE_SHA>` for the tested snapshot. It must
+match the published commit's tree. Save the verbose test output and an
+`exit=<INTEGER>` line for each run. The verifier's control log must contain two
+separate runs at the exact SHAs, each with explicit clean status, its own exit
+`0`, and the declared control test marked `ok`.
+
+The verifier also checks that unittest can load the exact control ID on both
+revisions. From a repository you trust to import tests from, run the
+[discovery collector](../scripts/collect_control_discovery.py) and save its
+stdout in the record's `discovery` file. Set `--import-root` to the
+checkout-relative directory from which the test module is imported.
+
+```sh
+python -I "<skill-dir>/scripts/collect_control_discovery.py" --repo . \
+  --base-sha <BASE_SHA> --candidate-sha <HEAD_SHA> \
+  --test test_module.TestClass.test_unchanged --import-root tests
+```
+
+The collector uses two isolated checkouts and loads the named test without
+running it. Exit `0` means both revisions provide the exact ID, `1` means
+at least one does not, and `2` means collection failed. Record the SHA-256
+of the saved JSON as `discoverySha256`. The package checker reads that file
+without importing or running tests.
+
+## Check the package
+
+Before publishing, from the repository holding both SHAs:
+
+```sh
+python -I "<skill-dir>/scripts/verify_review_evidence.py" pre-publish \
+  --package <evidence-dir> --repo . --candidate-sha <SHA-being-published> \
+  --tests test_module.TestClass.test_named_regression \
+  --expect-red "test_module.TestClass.test_named_regression=expected assertion text"
+```
+
+Pass the current publication candidate explicitly. For a historical audit, pass
+the historical SHA explicitly. List the full unittest identities in `--tests`
+and supply an `ID=TEXT` entry for each expected red test. The text must appear in
+that test's assertion message.
+
+After publishing and CI, run `post-publish`. Under `publication.ci` in `run.json`,
+record `workflowFile` (the filename under `.github/workflows/`), numeric `id`
+and `attempt`, `expectedJob` (its YAML key or unique display name), and a
+nonempty `steps` list of required steps. Include the run's
+`path` from the GitHub Actions API in the saved CI evidence alongside the
+head SHA, run ID, attempt and job steps. The workflow display name alone cannot
+identify the file.
+
+The checker also draws named step requirements from the resolved job. When a
+workflow-derived conditional step is recorded as skipped, save the evidence
+needed to decide its condition. For `steps.<id>.outputs.<key>` comparisons, put
+the recorded producer values in the saved job's `stepOutputs` mapping keyed by
+step ID and output key. For `github.event_name` comparisons, save the run's
+`event`. The checker supports literal booleans and equality or inequality against quoted strings.
+If it cannot verify that a skipped step was inapplicable, it reports a failure.
+An explicitly required step must succeed. When a roles record accompanies
+post-publish evidence, its candidate SHA and both roles' examined SHAs must
+match the published head.
+
+The checker compares the recorded SHAs, patch, test and role evidence, the
+expected generated copies, and the PR and CI results. Inspect each failure's
+`code` in the JSON report, such as `VERIFIER_INLINE`, `VERIFIER_MODE_MISMATCH`,
+`STALE_SHA`, or `CI_STEP_SKIPPED`. The checker reads saved artifacts and Git
+objects. Reviewers assess the substance of the reports separately.

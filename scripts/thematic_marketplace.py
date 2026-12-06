@@ -83,7 +83,7 @@ def cross_links(document: Path, root: Path) -> list[Link]:
     return links
 
 
-def copy_plugin(repo, plugin, spec, skills, documents, dependencies, destination, owner, versions):
+def copy_plugin(repo, plugin, spec, skills, documents, dependencies, destination, owner, versions, rules):
     public = set(spec["skills"])
     included = set()
     pending = list(public)
@@ -103,7 +103,7 @@ def copy_plugin(repo, plugin, spec, skills, documents, dependencies, destination
         output = root / installed(Path(name))
         output.mkdir(parents=True)
         wrappers.copy_resource_tree(source, output)
-        wrappers.copy_shared_resource_overlays(source, repo / wrappers.DEFAULT_SHARED_DIR, repo, output)
+        wrappers.copy_shared_resource_overlays(source, repo / wrappers.DEFAULT_SHARED_DIR, repo, output, rules)
         wrappers.copy_resource_file(source.skill_file, output / "SKILL.md")
         for relative, links in documents[name].items():
             document = root / installed(relative)
@@ -164,6 +164,7 @@ def build(repo, output):
     if output.is_relative_to(repo):
         raise ValueError("Choose a preview destination outside the source checkout")
     sources = repo / wrappers.DEFAULT_SOURCE_DIR
+    rules = wrappers.read_overlay_rules(repo)
     skills = {s.name: s for s in wrappers.discover_skills(sources, [])}
     layout = read_layout(repo, skills)
     documents, dependencies = {}, {}
@@ -184,7 +185,7 @@ def build(repo, output):
             encoding="utf-8"))["version"] for client in INDEXES}
         owner = {"name": "Valentin Nikolaev"}
         for plugin, spec in layout.items():
-            copy_plugin(repo, plugin, spec, skills, documents, dependencies, stage, owner, versions)
+            copy_plugin(repo, plugin, spec, skills, documents, dependencies, stage, owner, versions, rules)
         (stage / "plugins" / MARKER).write_text("Generated from agent-plugins/marketplace-layout.json.\n",
                                                encoding="utf-8", newline="\n")
         for client, index in INDEXES.items():
