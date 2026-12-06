@@ -9,6 +9,7 @@ Use this when the review must end with an independent verifier and the host is O
 - [Verifier brief](#verifier-brief)
 - [Record the roles](#record-the-roles)
 - [Check the package](#check-the-package)
+- [Resume a local package](#resume-a-local-package)
 
 ## Launch
 
@@ -158,3 +159,53 @@ expected generated copies, and the PR and CI results. Inspect each failure's
 `code` in the JSON report, such as `VERIFIER_INLINE`, `VERIFIER_MODE_MISMATCH`,
 `STALE_SHA`, or `CI_STEP_SKIPPED`. The checker reads saved artifacts and Git
 objects. Reviewers assess the substance of the reports separately.
+
+## Resume a local package
+
+Use [the resume collector](../scripts/resume_review_run.py) from a checkout at
+the exact candidate commit. The coordinator owns the local package directory
+and its publication records. Supply the test-only patch as `test-only.patch`
+for a new package. The collector creates `run.json` with the two SHAs and patch
+hashes, or reads the existing manifest and preserves its fields. It uses the
+same pre-publish validator described above and reads fresh evidence on each call.
+
+```sh
+python -I "<skill-dir>/scripts/resume_review_run.py" --package "<evidence-dir>" \
+  --repo . --base-sha "$BASE" --candidate-sha "$HEAD_SHA" \
+  --tests test_module.TestClass.test_named_regression \
+  --expect-red "test_module.TestClass.test_named_regression=expected assertion text"
+```
+
+Repeat the same command after each step or a restart. Read the JSON `stage`
+before deciding what to do.
+
+| Stage | What the coordinator does |
+|---|---|
+| `prepare_test_patch` | Supply the regression-only patch in the package. |
+| `collect_review_evidence` | Use the pre-publish diagnostics to supply or correct the evidence. |
+| `await_approval` | Check the substantive review verdict and obtain human authorization for this candidate. Then repeat with `--approve-sha <candidate-sha>`. |
+| `ready_to_publish` | When ready to start, repeat with `--begin-publication`. |
+| `publish_exact_sha` | Use the one-time handoff to publish the JSON `candidateSha`. Check the current head and the destination before sending anything. |
+| `reconcile_publication` | Check whether publication occurred before the interruption. If a PR exists, capture its receipt. Before continuing an interrupted publish with the same handoff, confirm which external actions already occurred. |
+| `verify_publication` | Supply or correct the saved PR and CI evidence. The collector returns diagnostics from the post-publish validator. |
+| `complete` | Both evidence checks passed. The collector returns the saved post-publish result. |
+| `stale_snapshot`, `invalid_approval` | Restore the intended checkout and review inputs, or use a new package for a different snapshot or approval scope. |
+| `evidence_changed`, `invalid_input` | Wait for the coordinator to finish writing evidence, or correct the input diagnosed by the collector. |
+
+The approval record binds the exact SHA, test scope and independent role
+records. A new review on the same SHA can require fresh approval. Two concurrent
+`--begin-publication` calls against the same directory produce at most one
+`publish_exact_sha` response. Once the handoff is saved, a restart can reconcile
+publication from the receipt, even if the response from the original command was lost.
+A saved PR receipt for the approved head also records that publication has
+started, even while CI is pending. A later run with a missing receipt then
+asks the coordinator to reconcile publication.
+Use a writable local filesystem supporting hard links so metadata creation is
+atomic across processes. Writers should finish updating evidence files before a
+collector invocation.
+
+Exit `0` means `publish_exact_sha` or `complete`. Only `publish_exact_sha`
+is a request to publish. Exit `1` means a step is pending or blocked, and
+exit `2` means input could not be read. The collector runs local Git reads and
+the evidence validator. The coordinator handles tests, external publication,
+CI capture, and assessment of the review verdict.
