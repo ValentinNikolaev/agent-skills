@@ -105,11 +105,27 @@ class ResumeReviewRunTests(unittest.TestCase):
         self.assertEqual({path.name: path.read_bytes() for path in self.fx.pkg.iterdir()}, old_package)
 
     def test_passing_ci_without_independent_evidence_never_records_approval(self):
-        (self.fx.pkg / "review-roles.json").unlink()
+        roles = self.fx.pkg / "review-roles.json"
+        saved_roles = roles.read_bytes()
+        roles.unlink()
 
-        report = self.assert_stage("collect_review_evidence", "--approve-sha", self.fx.head)
-        self.assertIn("VERIFIER_MISSING", report["prePublish"]["failure_codes"])
+        code, ci = self.fx.check("post-publish")
+        self.assertEqual(code, 0, ci)
+        passed = {item["check"] for item in ci["checks"] if item["status"] == "pass"}
+        self.assertTrue({"pr_head", "ci", "ci_steps"} <= passed, ci)
+        self.assertFalse(roles.exists())
+
+        for operation in (("--approve-sha", self.fx.head), ("--begin-publication",)):
+            with self.subTest(operation=operation):
+                report = self.assert_stage("collect_review_evidence", *operation)
+                self.assertIn("VERIFIER_MISSING", report["prePublish"]["failure_codes"])
         self.assertFalse((self.fx.pkg / "publication-approval.json").exists())
+        self.assertFalse((self.fx.pkg / "publication-started.json").exists())
+
+        roles.write_bytes(saved_roles)
+        report = self.assert_stage("complete", "--approve-sha", self.fx.head, exit_code=0)
+        self.assertTrue(report["prePublish"]["ok"])
+        self.assertEqual(report["postPublish"], ci)
 
     def test_rechecks_changed_evidence_before_consuming_approval(self):
         (self.fx.pkg / "pr.json").unlink()
