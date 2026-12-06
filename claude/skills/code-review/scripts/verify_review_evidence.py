@@ -92,13 +92,16 @@ class Report:
         return [c for c in self.checks if c["status"] == "fail"]
 
 
-def load_json(path):
+def load_json(path, *, require_object=False):
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
+        value = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
     except (ValueError, OSError) as error:
         raise Input(f"{path}: unreadable JSON ({error})")
+    if require_object and not isinstance(value, dict):
+        raise Input(f"{path}: expected a JSON object")
+    return value
 
 
 def git(repo, *args, env=None, data=None):
@@ -1345,8 +1348,9 @@ def check_ci_job(report, ci, job, required, workflow_steps):
 
 
 def check_publication(report, package, repo, run, base, head):
-    pr = load_json(package / (run.get("artifacts") or {}).get("pr", "pr.json"))
-    ci = load_json(package / ((run.get("publication") or {}).get("ci") or {}).get("evidence", "pr-ci.json"))
+    pr = load_json(package / (run.get("artifacts") or {}).get("pr", "pr.json"), require_object=True)
+    wanted = (run.get("publication") or {}).get("ci") or {}
+    ci = load_json(package / wanted.get("evidence", "pr-ci.json"), require_object=True)
     if pr is None:
         report.fail("pr_head", "EVIDENCE_MISSING", "pr.json is not in the package")
     else:
@@ -1354,7 +1358,6 @@ def check_publication(report, package, repo, run, base, head):
             report.fail("pr_head", "STALE_SHA", f"PR head {str(pr.get('headRefOid'))[:12]} is not the reviewed {head[:12]}")
         else:
             report.ok("pr_head", "PR head equals the reviewed SHA")
-    wanted = (run.get("publication") or {}).get("ci") or {}
     if ci is None:
         report.fail("ci", "EVIDENCE_MISSING", "pr-ci.json is not in the package")
         return
