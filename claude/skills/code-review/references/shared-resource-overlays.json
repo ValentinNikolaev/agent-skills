@@ -1,0 +1,18 @@
+[
+  {
+    "skills": ["audit-memory", "create-memory", "ingest-memory", "update-memory"],
+    "files": {"memory/validate_memory.py": "scripts/validate_memory.py"}
+  },
+  {
+    "skills": ["code-review", "compare-skill-models"],
+    "files": {"model-routing/select_review_model.py": "scripts/select_review_model.py"}
+  },
+  {
+    "skillPrefix": "education-",
+    "files": {
+      "education/contracts.json": "references/education/contracts.json",
+      "education/evidence.json": "references/education/evidence.json",
+      "education/adapters.json": "references/education/adapters.json"
+    }
+  }
+]

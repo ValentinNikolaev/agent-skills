@@ -43,11 +43,14 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Iterator, Sequence
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-plugins/skills/code-review/scripts"))
+
 GENERATOR_VERSION = "1.5.0"
 DEFAULT_SOURCE_DIR = Path("agent-plugins/skills")
 DEFAULT_SHARED_DIR = Path("agent-plugins/shared")
 DEFAULT_CLAUDE_DIR = Path("claude/skills")
 DEFAULT_CODEX_DIR = Path("codex/skills")
+OVERLAY_RULES_PATH = DEFAULT_SOURCE_DIR / "code-review/references/shared-resource-overlays.json"
 TEXT_RESOURCE_SUFFIXES = frozenset(
     {
         ".md", ".markdown", ".txt", ".py", ".yaml", ".yml", ".json", ".toml",
@@ -182,17 +185,6 @@ README_SKILL_GROUPS = (
 )
 IGNORED_NAMES = {".DS_Store", "Thumbs.db", "__pycache__"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
-MEMORY_SKILLS = frozenset(
-    {"audit-memory", "create-memory", "ingest-memory", "update-memory"}
-)
-MEMORY_VALIDATOR_SOURCE = Path("memory/validate_memory.py")
-MEMORY_VALIDATOR_TARGET = Path("scripts/validate_memory.py")
-# Skills in different plugins that each need the model resolver bundle their own
-# generated copy, so no skill calls a script owned by another plugin.
-MODEL_ROUTING_SKILLS = frozenset({"code-review", "compare-skill-models"})
-MODEL_ROUTING_SOURCE = Path("model-routing/select_review_model.py")
-MODEL_ROUTING_TARGET = Path("scripts/select_review_model.py")
-
 # Conservative matcher for ordinary Markdown links and images. It intentionally
 # ignores inline code and raw prose paths; its job is to catch common broken
 # references without trying to implement a full Markdown parser.
@@ -636,27 +628,50 @@ def copy_resource_tree(source: SourceSkill, destination: Path) -> None:
             copy_resource_file(path, target)
 
 
+def read_overlay_rules(repo_root: Path):
+    import shared_overlay_rules as overlay_rules
+
+    manifest = repo_root / OVERLAY_RULES_PATH
+    generator = repo_root / overlay_rules.GENERATOR_PATH
+    try:
+        if manifest.is_file():
+            return overlay_rules.load_rules(manifest.read_text(encoding="utf-8"))
+        if manifest.exists():
+            raise ValueError(f"{manifest}: expected an overlay manifest file")
+        source = generator.read_text(encoding="utf-8") if generator.is_file() else None
+        return overlay_rules.load_rules(None, source)
+    except ValueError as error:
+        raise GenerationError(str(error)) from error
+
+
 def copy_shared_resource_overlays(
-    source: SourceSkill, shared_root: Path, repo_root: Path, destination: Path
+    source: SourceSkill, shared_root: Path, repo_root: Path, destination: Path, rules=None,
 ) -> None:
     """Materialize centrally maintained resources required by standalone skills."""
-    overlays = []
-    if source.name in MEMORY_SKILLS:
-        overlays.append((MEMORY_VALIDATOR_SOURCE, MEMORY_VALIDATOR_TARGET, "memory validator"))
-    if source.name in MODEL_ROUTING_SKILLS:
-        overlays.append((MODEL_ROUTING_SOURCE, MODEL_ROUTING_TARGET, "model routing resolver"))
-    if source.name.startswith("education-"):
-        for filename in ("contracts.json", "evidence.json", "adapters.json"):
-            overlays.append((Path("education") / filename, Path("references/education") / filename, "education resource"))
-    for relative, packaged, label in overlays:
+    import shared_overlay_rules as overlay_rules
+
+    if rules is None:
+        rules = read_overlay_rules(repo_root)
+    try:
+        overlays = overlay_rules.skill_overlays(rules, source.name)
+    except ValueError as error:
+        raise GenerationError(str(error)) from error
+    if not overlays:
+        return
+    canonical, directories = set(), set()
+    for path in iter_source_entries(source.directory):
+        relative = PurePosixPath(path.relative_to(source.directory).as_posix().casefold())
+        (directories if path.is_dir() else canonical).add(relative.as_posix())
+        directories.update(parent.as_posix() for parent in relative.parents if parent.parts)
+    for packaged, relative in overlays.items():
         shared_source = shared_root / relative
         if (shared_root.is_symlink() or shared_source.parent.is_symlink()
                 or shared_source.is_symlink() or not shared_source.is_file()):
-            raise GenerationError(f"Missing regular shared {label}: {shared_source}")
+            raise GenerationError(f"Missing regular shared resource: {shared_source}")
         target = destination / packaged
-        if target.exists():
+        if overlay_rules.conflicting_path(packaged, canonical, directories) or target.exists():
             raise GenerationError(
-                f"{source.name}: remove redundant canonical {packaged.as_posix()}; "
+                f"{source.name}: remove redundant canonical {packaged}; "
                 f"it is generated from {display_path(shared_source, repo_root)}"
             )
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -670,10 +685,11 @@ def write_generated_tree(
     shared_root: Path,
     repo_root: Path,
     destination: Path,
+    rules,
 ) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     copy_resource_tree(source, destination)
-    copy_shared_resource_overlays(source, shared_root, repo_root, destination)
+    copy_shared_resource_overlays(source, shared_root, repo_root, destination, rules)
     rendered = render_skill_md(source, platform, source_root, repo_root)
     (destination / "SKILL.md").write_text(rendered, encoding="utf-8", newline="\n")
 
@@ -1322,6 +1338,7 @@ def project_release(
     source_root = resolve_under_repo(repo_root, source_dir)
     shared_root = resolve_under_repo(repo_root, shared_dir)
     platforms = platform_targets(repo_root, claude_dir, codex_dir, platform)
+    rules = read_overlay_rules(repo_root)
     skills = discover_skills(source_root, [])
     names = {skill.name for skill in skills}
     before = {item.key: snapshot_tree(item.root) for item in platforms}
@@ -1339,6 +1356,7 @@ def project_release(
                     shared_root=shared_root,
                     repo_root=repo_root,
                     destination=destination,
+                    rules=rules,
                 )
                 expected[item.key][skill.name] = snapshot_tree(destination)
     stale = {
@@ -1382,6 +1400,7 @@ def run(argv: Sequence[str] | None = None) -> int:
     }
 
     try:
+        rules = read_overlay_rules(repo_root)
         skills = discover_skills(source_root, args.skills)
         # README and stale-directory checks always operate on the full catalog.
         # A targeted generation must never replace the catalog with only the
@@ -1425,6 +1444,7 @@ def run(argv: Sequence[str] | None = None) -> int:
                         shared_root=shared_root,
                         repo_root=repo_root,
                         destination=expected,
+                        rules=rules,
                     )
                     target = platform.root / skill.name
                     differences = compare_trees(expected, target)

@@ -47,6 +47,8 @@ Send the fresh verifier:
 
 Do not send the finder's private reasoning, confidence, favored verdict, or proposed fix. The verifier reconstructs the evidence independently. A failure scenario is the hypothesis to test, not an instruction to accept it.
 
+When the finder returns no candidates, the verifier does not skip the handoff: it reruns the key red/green pair and one clean control, and saves their logs. With Orca, send the handoff through the [two-session procedure](orca-two-session-review.md).
+
 Return one assessment for every candidate, including refuted ones, with reviewer identity, quoted file/line evidence, and the verdict under the outcome rules in `SKILL.md`; a `PLAUSIBLE` assessment includes its concrete confirmation step and a `REFUTED` one names its refutation kind.
 
 In standard, the independent verifier supplies the disposition. In deep, one evidence-bearing non-`REFUTED` verification vote keeps the finding; do not use a majority vote or confidence threshold to erase it. If another reviewer provides conflicting refutation evidence, retain it as `PLAUSIBLE` showing both pieces of evidence and the resolution check; never suppress it silently. A bare finder nomination is not a verification vote.
