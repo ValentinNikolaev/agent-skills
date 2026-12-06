@@ -524,6 +524,10 @@ class HookRegistrationTests(unittest.TestCase):
         self.assertIn("CLAUDE_PLUGIN_ROOT", json.dumps(claude))
         self.assertIn("PLUGIN_ROOT", json.dumps(codex))
 
+    def test_codex_session_end_respects_the_host_timeout_cap(self):
+        hooks = self.load("codex.json")["hooks"]["SessionEnd"][0]["hooks"]
+        self.assertEqual(hooks[0]["timeout"], 3)
+
     def test_bootstrap_is_synchronous_and_skips_resume(self):
         for name in ("hooks.json", "codex.json"):
             hooks = self.load(name)["hooks"]

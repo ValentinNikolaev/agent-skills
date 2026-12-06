@@ -60,7 +60,7 @@
             "async": false,
             "command": "python3 -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'flow_bootstrap.py'), run_name='__main__')\"",
             "commandWindows": "python -I -S -c \"import os, runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'flow_bootstrap.py'), run_name='__main__')\"",
-            "timeout": 15
+            "timeout": 3
           }
         ]
       }
