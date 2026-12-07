@@ -940,6 +940,24 @@
     ]
   },
   {
+    "id": "review-resume-go-evidence",
+    "skill": "code-review",
+    "category": "direct",
+    "prompt": "Resume the independent review for this candidate SHA. Check the saved go test -json red, green, and clean control captures before deciding whether the review package is ready for approval.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-go-ci-coverage-only",
+    "skill": "code-review",
+    "category": "negative",
+    "prompt": "Check whether this successful Go CI step actually ran TestCount/wanted and whether a broken implementation would make the check fail. There is no diff or review package to assess.",
+    "expected_skills": [
+      "prove-checks"
+    ]
+  },
+  {
     "id": "review-feature-delta-rules",
     "skill": "code-review",
     "category": "direct",

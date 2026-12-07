@@ -2,8 +2,8 @@
 
 Usage:
   verify_review_evidence.py pre-publish  --package DIR [--repo DIR] [--roles FILE]
-                            --candidate-sha SHA --tests MODULE.CLASS.METHOD ...
-                            --expect-red MODULE.CLASS.METHOD=TEXT ...
+                            --candidate-sha SHA --tests TEST_ID ...
+                            --expect-red TEST_ID=TEXT ...
   verify_review_evidence.py post-publish --package DIR [--repo DIR] [--roles FILE]
   verify_review_evidence.py all          (both phases)
 
@@ -34,6 +34,7 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_overlay_rules as overlay_rules
+from go_test_evidence import GO_TEST_ID, GoEvidenceError, parse_events
 
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -218,10 +219,10 @@ def wrapper_run_boundary(lines, following):
     return exits == [0] and any(match and match[4] == "ok" for match in map(TEST_LINE_RE.fullmatch, previous))
 
 
-def parse_log(text):
-    """Split captured output into runs and read each unittest result section."""
+def parse_log(text, *, go=False):
+    """Split a capture into SHA-bound invocations and read their result sections."""
     runs, current, headers = [], None, []
-    lines = text.splitlines()
+    lines = text.split("\n") if go else text.splitlines()
     for index, line in enumerate(lines):
         metadata = line.split(" > ", 1)[0]
         status = re.search(r"(?<!\S)git_status=(.*)$", metadata)
@@ -234,7 +235,7 @@ def parse_log(text):
     ends = [index for index, _, _, _ in headers[1:]] + [len(lines)]
     for (index, heads, status, metadata), end in zip(headers, ends):
         output = lines[index + 1:end]
-        if current is None or wrapper_run_boundary(current["output"], output):
+        if current is None or go or wrapper_run_boundary(current["output"], output):
             current = {"head": heads[0], "exit": None,
                        "status": status[1].strip().strip('"') if status else None, "ambiguous": len(heads) != 1,
                        "output": []}
@@ -254,6 +255,13 @@ def parse_log(text):
             run["exit"] = exits[0]
             run["ambiguous"] |= len(exits) != 1
         lines = output[:end]
+        if go:
+            try:
+                run["tests"], run["causes"] = parse_events(lines, run["exit"])
+            except GoEvidenceError as error:
+                run["error"] = error
+                run["tests"], run["causes"] = {}, {}
+            continue
         results = compatible_unittest_results(lines, run["exit"])
         if results is None:
             results = parse_unittest_output(lines, run["exit"], unittest_summary(lines))
@@ -514,7 +522,7 @@ def check_report(report, role_name, role, root, candidate, legacy):
     return path, text
 
 
-def check_roles(report, package, run, roles, base, candidate, red_trees, candidate_tree, tests, expectations):
+def check_roles(report, package, run, roles, base, candidate, red_trees, candidate_tree, tests, expectations, *, go=False):
     check = "roles"
     reviewer, verifier = roles["reviewer"], roles["verifier"]
     legacy = roles["legacy"]
@@ -559,7 +567,7 @@ def check_roles(report, package, run, roles, base, candidate, red_trees, candida
         artifacts = run.get("artifacts") or {}
         primary = [package / artifacts.get(kind, f"{kind}.log") for kind in ("red", "green")]
         check_replay(report, root, verifier, primary, base, candidate, run.get("testPatchSha256"),
-                     red_trees, candidate_tree, tests, expectations)
+                     red_trees, candidate_tree, tests, expectations, go=go)
     if not any(c["check"] == check or c["check"].startswith("verifier_") for c in report.failures):
         report.ok(check, "reviewer and verifier are separate sessions on the candidate SHA")
 
@@ -621,19 +629,23 @@ def run_for(runs, sha):
     return [r for r in runs if r["head"] == sha]
 
 
-def recorded_run(report, check, runs, sha, missing):
-    runs = run_for(runs, sha)
-    if not runs:
+def recorded_run(report, check, runs, sha, missing, *, go=False):
+    matches = run_for(runs, sha)
+    if not matches:
         report.fail(check, missing, f"log has no run at {sha}")
         return None
-    if len(runs) != 1 or runs[0]["ambiguous"]:
+    if len(matches) != 1 or matches[0]["ambiguous"] or (go and len(runs) != 1):
         report.fail(check, "TEST_RUN_AMBIGUOUS", f"log has ambiguous run evidence at {sha}")
         return None
-    return runs[0]
+    run = matches[0]
+    if error := run.get("error"):
+        report.fail(check, error.code, str(error))
+        return None
+    return run
 
 
-def check_red(report, check, text, base, test_patch_hash, red_trees, tests, expectations):
-    red = recorded_run(report, check, parse_log(text), base, "RED_NOT_ON_BASE")
+def check_red(report, check, text, base, test_patch_hash, red_trees, tests, expectations, *, go=False):
+    red = recorded_run(report, check, parse_log(text, go=go), base, "RED_NOT_ON_BASE", go=go)
     if red is None:
         return
     failure_count = len(report.failures)
@@ -655,34 +667,54 @@ def check_red(report, check, text, base, test_patch_hash, red_trees, tests, expe
     absent = [test for test in tests if test not in red["tests"]]
     if absent:
         report.fail(check, "TEST_NOT_RUN", f"named tests absent from the red run: {', '.join(absent)}")
-        if re.search(r"ImportError|ModuleNotFoundError|SyntaxError", text):
+        if not go and re.search(r"ImportError|ModuleNotFoundError|SyntaxError", text):
             report.fail(check, "RED_EXTRANEOUS_CAUSE", "the red run died on an import or syntax error")
+    if go:
+        check_go_skips(report, check, red, tests)
     failed = {test for test, outcome in red["tests"].items() if outcome in FAILING_OUTCOMES}
     if not failed:
         report.fail(check, "RED_NOT_RED", "no test failed on the base")
     if not expectations:
         report.fail(check, "RED_EXPECTATION_MISSING", "supply --expect-red NAME=TEXT for each expected failure")
     for test in sorted(failed):
-        cause = red["causes"].get(test, {})
-        assertion = re.search(r"^AssertionError(?::[ \t]*(.*))?$", cause.get("text", ""), re.M)
-        if (test not in tests or red["tests"][test] != "FAIL"
-                or cause.get("kind") != "FAIL" or not assertion):
+        if go:
+            diagnostics = red["causes"].get(test, [])
+            if (test not in tests and not diagnostics
+                    and any(child.startswith(test + "/") for child in failed & expectations.keys())):
+                # Go propagates subtest failures to enclosing tests.
+                continue
+        else:
+            cause = red["causes"].get(test, {})
+            assertion = re.search(r"^AssertionError(?::[ \t]*(.*))?$", cause.get("text", ""), re.M)
+            diagnostics = [assertion.group(1) or ""] if cause.get("kind") == "FAIL" and assertion else []
+        if test not in tests or red["tests"][test] != "FAIL" or (not go and not diagnostics):
             report.fail(check, "RED_EXTRANEOUS_CAUSE", f"{test} did not fail on a named assertion")
         elif not expectations.get(test):
             if expectations:
                 report.fail(check, "RED_EXPECTATION_MISSING", f"{test} has no expected assertion message")
-        elif expectations[test] not in (assertion.group(1) or ""):
+        elif not diagnostics or any(expectations[test] not in message for message in diagnostics):
             report.fail(check, "RED_WRONG_CAUSE", f"{test} failed with a different assertion message")
     for test in sorted(expectations.keys() - failed):
         report.fail(check, "RED_NOT_RED", f"{test} was expected to fail on the base")
     if len(report.failures) == failure_count:
-        report.ok(check, f"{len(failed)} expected assertion failure(s) at base, exit {red['exit']}")
+        report.ok(check, f"{len(failed & expectations.keys())} expected assertion failure(s) at base, exit {red['exit']}")
 
 
-def check_green(report, check, text, head, candidate_tree, tests):
-    green = recorded_run(report, check, parse_log(text), head, "GREEN_NOT_ON_CANDIDATE")
+def check_go_skips(report, check, run, tests):
+    skipped = [test for test in tests if run["tests"].get(test) == "skipped"]
+    if skipped:
+        report.fail(check, "GO_TEST_SKIPPED", f"named Go tests skipped: {', '.join(skipped)}")
+
+
+def check_green(report, check, text, head, candidate_tree, tests, *, go=False):
+    green = recorded_run(report, check, parse_log(text, go=go), head, "GREEN_NOT_ON_CANDIDATE", go=go)
     if green is None:
         return
+    if go:
+        check_go_skips(report, check, green, tests)
+        absent = [test for test in tests if test not in green["tests"]]
+        if absent:
+            report.fail(check, "TEST_NOT_RUN", f"named tests absent from the candidate run: {', '.join(absent)}")
     bad = [test for test in tests if green["tests"].get(test) != "ok"]
     if bad or green["exit"] != 0 or FAILING_OUTCOMES.intersection(green["tests"].values()):
         report.fail(check, "GREEN_NOT_GREEN", f"candidate run: exit {green['exit']}, named tests not ok: {', '.join(bad) or 'none'}")
@@ -696,17 +728,46 @@ def check_green(report, check, text, head, candidate_tree, tests):
         report.ok(check, f"all {len(tests)} named test(s) pass at the candidate SHA")
 
 
-def check_red_green(report, package, run, base, head, red_trees, candidate_tree, tests, expectations):
+def read_go_log(report, package, run, kind, name):
+    path = package / name
+    if not path.is_file():
+        report.fail(kind, "EVIDENCE_MISSING", f"{name} is not in the package")
+        return None
+    content = path.read_bytes()
+    hashes = run.get("logSha256")
+    expected = hashes.get(kind) if isinstance(hashes, dict) else None
+    if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
+        report.fail(kind, "GO_LOG_HASH_MISSING", f"run.json requires logSha256.{kind}")
+    elif expected != hashlib.sha256(content).hexdigest():
+        report.fail(kind, "GO_LOG_HASH_MISMATCH", f"{name} differs from its recorded byte hash")
+    else:
+        return decode_go_log(report, kind, content)
+    return None
+
+
+def decode_go_log(report, check, content):
+    try:
+        return content.decode("utf-8-sig")
+    except UnicodeError:
+        report.fail(check, "GO_TEST_JSON_INVALID", "the captured go test log is not UTF-8")
+        return None
+
+
+def check_red_green(report, package, run, base, head, red_trees, candidate_tree, tests, expectations, *, go=False):
     artifacts = run.get("artifacts") or {}
-    red_text = read_evidence(report, "red", package, artifacts.get("red", "red.log"))
-    green_text = read_evidence(report, "green", package, artifacts.get("green", "green.log"))
+    if go:
+        red_text, green_text = (read_go_log(report, package, run, kind, artifacts.get(kind, f"{kind}.log"))
+                                for kind in ("red", "green"))
+    else:
+        red_text = read_evidence(report, "red", package, artifacts.get("red", "red.log"))
+        green_text = read_evidence(report, "green", package, artifacts.get("green", "green.log"))
     if not tests:
-        report.fail("red", "TEST_NOT_NAMED", "pass --tests with fully qualified unittest IDs")
+        report.fail("red", "TEST_NOT_NAMED", "pass --tests with exact test IDs")
         return
     if red_text is not None:
-        check_red(report, "red", red_text, base, run.get("testPatchSha256"), red_trees, tests, expectations)
+        check_red(report, "red", red_text, base, run.get("testPatchSha256"), red_trees, tests, expectations, go=go)
     if green_text is not None:
-        check_green(report, "green", green_text, head, candidate_tree, tests)
+        check_green(report, "green", green_text, head, candidate_tree, tests, go=go)
 
 
 def check_control_discovery(report, check, root, entry, test, base, head):
@@ -741,7 +802,7 @@ def check_control_discovery(report, check, root, entry, test, base, head):
 
 
 def check_replay(report, root, verifier, primary, base, head, test_patch_hash, red_trees, candidate_tree, tests,
-                 expectations):
+                 expectations, *, go=False):
     replay = verifier.get("replay")
     session = verifier.get("session")
     paths = list(primary)
@@ -764,26 +825,32 @@ def check_replay(report, root, verifier, primary, base, head, test_patch_hash, r
         content = path.read_bytes()
         if entry.get("logSha256") != hashlib.sha256(content).hexdigest():
             report.fail(check, "VERIFIER_REPLAY_HASH_MISMATCH", f"{kind} replay requires the exact log SHA-256")
-        text = content.decode("utf-8-sig", "replace")
-        runs = parse_log(text)
+        text = decode_go_log(report, check, content) if go else content.decode("utf-8-sig", "replace")
+        if text is None:
+            continue
+        runs = parse_log(text, go=go)
         if kind == "control":
             test = entry.get("test")
             targets = ((base, entry.get("baseRunId")), (head, entry.get("candidateRunId")))
             selected = [run_for(runs, sha) for sha, _ in targets]
-            if (not isinstance(test, str) or not re.fullmatch(TEST_ID, test) or test in expectations
+            exact_test = isinstance(test, str) and re.fullmatch(GO_TEST_ID if go else TEST_ID, test)
+            if (not exact_test or test in expectations or (go and len(runs) != 2)
                     or base == head or not all(len(rows) == 1 and rows[0]["status"] == "" and rows[0]["exit"] == 0
-                    and not rows[0]["ambiguous"] and rows[0]["tests"].get(test) == "ok"
+                    and not rows[0]["ambiguous"] and not rows[0].get("error") and rows[0]["tests"].get(test) == "ok"
                     and not FAILING_OUTCOMES.intersection(rows[0]["tests"].values()) for rows in selected)):
                 report.fail(check, "VERIFIER_CONTROL_NOT_GREEN",
                             "control requires a named test passing in two clean, successful runs at the exact SHAs")
+            elif go and any(row[0]["patch_sha"] is not None or row[0]["tree"] not in (None, tree)
+                            for row, tree in zip(selected, (red_trees["base"], candidate_tree))):
+                report.fail(check, "VERIFIER_CONTROL_NOT_GREEN", "control metadata contradicts the clean checkout")
             elif check_control_discovery(report, check, root, entry, test, base, head):
                 report.ok(check, f"{test} passed separately in clean runs at both SHAs")
         else:
             targets = ((base if kind == "red" else head, entry.get("runId")),)
             if kind == "red":
-                check_red(report, check, text, base, test_patch_hash, red_trees, tests, expectations)
+                check_red(report, check, text, base, test_patch_hash, red_trees, tests, expectations, go=go)
             else:
-                check_green(report, check, text, head, candidate_tree, tests)
+                check_green(report, check, text, head, candidate_tree, tests, go=go)
         for sha, run_id in targets:
             matches = run_for(runs, sha)
             if (not isinstance(session, str) or not session or not isinstance(run_id, str)
@@ -1450,19 +1517,26 @@ def run_phase(args, phases):
         red_trees = {"base": git_text(repo, "rev-parse", "--verify", f"{base}^{{tree}}"),
                      "patched": check_patches(report, package, repo, run, base, head)}
         tests = args.tests or []
-        if len(set(tests)) != len(tests) or any(not re.fullmatch(TEST_ID, test) for test in tests):
-            report.fail("red", "TEST_ID_INVALID", "--tests requires unique fully qualified unittest IDs")
+        go = bool(tests) and all(GO_TEST_ID.fullmatch(test) for test in tests)
+        if len(set(tests)) != len(tests) or (not go and any(not re.fullmatch(TEST_ID, test) for test in tests)):
+            report.fail("red", "TEST_ID_INVALID",
+                        "--tests requires unique unittest IDs or Go import/path::TestName[/subtest] IDs")
             tests = []
         expectations = {}
         for item in args.expect_red or []:
-            name, _, reason = item.partition("=")
+            if go:
+                # Go subtest names can themselves contain '='.
+                name = max((test for test in tests if item.startswith(test + "=")), key=len, default="")
+                reason = item[len(name) + 1:]
+            else:
+                name, _, reason = item.partition("=")
             if name not in tests or not reason.strip() or name in expectations:
                 report.fail("red", "RED_EXPECTATION_INVALID", f"invalid or duplicate --expect-red entry: {item!r}")
             else:
                 expectations[name] = reason
         candidate_tree = git_text(repo, "rev-parse", "--verify", f"{candidate}^{{tree}}")
-        check_red_green(report, package, run, base, candidate, red_trees, candidate_tree, tests, expectations)
-        check_roles(report, package, run, roles, base, candidate, red_trees, candidate_tree, tests, expectations)
+        check_red_green(report, package, run, base, candidate, red_trees, candidate_tree, tests, expectations, go=go)
+        check_roles(report, package, run, roles, base, candidate, red_trees, candidate_tree, tests, expectations, go=go)
         check_generated(report, repo, base, head)
     if "post" in phases:
         if "pre" not in phases:
@@ -1483,8 +1557,9 @@ def main(argv=None):
     parser.add_argument("--repo", default=".", help="Git repository holding base and head")
     parser.add_argument("--roles", help="roles file; default <package>/review-roles.json")
     parser.add_argument("--candidate-sha", help="SHA of the candidate being published")
-    parser.add_argument("--tests", nargs="+", metavar="MODULE.CLASS.METHOD", help="named unittest test IDs")
-    parser.add_argument("--expect-red", nargs="+", metavar="MODULE.CLASS.METHOD=TEXT",
+    parser.add_argument("--tests", nargs="+", metavar="TEST_ID",
+                        help="unittest module.Class.method or Go import/path::TestName[/subtest]")
+    parser.add_argument("--expect-red", nargs="+", metavar="TEST_ID=TEXT",
                         help="text the named test's base failure must contain")
     args = parser.parse_args(argv)
     phases = {"pre-publish": {"pre"}, "post-publish": {"post"}, "all": {"pre", "post"}}[args.phase]

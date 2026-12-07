@@ -87,7 +87,7 @@ candidate, the verifier report includes one `Decision: CR-001 REFUTED` line usin
 `candidates`. Supply `replay` when that count is zero or every candidate is
 refuted.
 
-Start each logged unittest run with `HEAD=<SHA>` and record `git_status=` with the
+Start each logged run with `HEAD=<SHA>` and record `git_status=` with the
 observed status. For example, `HEAD=<SHA> session=<id> run_id=<id1> git_status= > python -m unittest -v ...`
 identifies an explicitly clean checkout. Use the verifier's session ID and a
 distinct run ID in each verifier run header. Save verifier logs separately from
@@ -96,7 +96,7 @@ red run, include `test_only_patch_sha256=<SHA256>` for the applied test patch
 or `tree=<TREE_SHA>` for the exact base with that patch applied.
 If a clean red run supplies a tree, it must be the tree of the clean base.
 For a dirty green run, record `tree=<TREE_SHA>` for the tested snapshot. It must
-match the published commit's tree. Save the verbose test output and an
+match the published commit's tree. Save the runner output and an
 `exit=<INTEGER>` line for each run. The verifier's control log must contain two
 separate runs at the exact SHAs, each with explicit clean status, its own exit
 `0`, and the declared control test marked `ok`.
@@ -119,6 +119,34 @@ at least one does not, and `2` means collection failed. Record the SHA-256
 of the saved JSON as `discoverySha256`. The package checker reads that file
 without importing or running tests.
 
+### Go regression and control evidence
+
+Join the full package import path and exact test name from the Go event fields
+with `::`. Keep the complete subtest name, for example
+`example.org/project/calc::TestCount/wanted`. Use Go IDs throughout a Go
+package, including in the verifier control and discovery records.
+
+Run the selected test with caching disabled and save its stdout bytes between
+the SHA header and the exit line. Keep the header on one line. For a dirty
+checkout, record the status entries on that line along with the patch or tree
+binding described above. Keep the JSON stream intact, including the package
+outcome.
+
+```sh
+go test -json -count=1 -run '^TestCount$/^wanted$' example.org/project/calc
+```
+
+In `run.json`, set `logSha256.red` and `logSha256.green` to the SHA-256 of
+each complete author capture, including its header and exit line. Record the
+independent captures with their own byte hashes in `replay`. Generate the
+control discovery record with the same collector, passing the Go control ID
+and its checkout-relative module directory as `--import-root` (default `.`).
+For Go, the collector checks that the package's test files are tracked in each
+isolated checkout, then runs the exact selection there. This also checks dynamic
+subtests. Run the collector in a repository you trust to build and execute. Keep
+the verifier's two separately captured clean control runs at the base and
+candidate SHAs.
+
 ## Check the package
 
 Before publishing, from the repository holding both SHAs:
@@ -131,9 +159,15 @@ python -I "<skill-dir>/scripts/verify_review_evidence.py" pre-publish \
 ```
 
 Pass the current publication candidate explicitly. For a historical audit, pass
-the historical SHA explicitly. List the full unittest identities in `--tests`
-and supply an `ID=TEXT` entry for each expected red test. The text must appear in
-that test's assertion message.
+the historical SHA explicitly. List the exact IDs in `--tests` and supply an
+`ID=TEXT` entry for each expected red test. For unittest, the text must appear
+in that test's assertion message. For Go, the named test must emit its own
+`run` and `fail` events and the expected diagnostic in output attributed to
+that test. The named test must emit its own `run` and `pass` on green. For
+untagged Go output, the checker requires each diagnostic from the expected
+failure to contain the expected text. Untagged output gives `t.Log` and
+`t.Error` the same format. Confirm the failure cause against the test source
+during independent review.
 
 After publishing and CI, run `post-publish`. Under `publication.ci` in `run.json`,
 record `workflowFile` (the filename under `.github/workflows/`), numeric `id`
@@ -158,7 +192,9 @@ The checker compares the recorded SHAs, patch, test and role evidence, the
 expected generated copies, and the PR and CI results. Inspect each failure's
 `code` in the JSON report, such as `VERIFIER_INLINE`, `VERIFIER_MODE_MISMATCH`,
 `STALE_SHA`, or `CI_STEP_SKIPPED`. The checker reads saved artifacts and Git
-objects. Reviewers assess the substance of the reports separately.
+objects. Its [overlay manifest](shared-resource-overlays.json) identifies the
+shared resources included in generated copies. Reviewers assess the substance
+of the reports separately.
 
 ## Resume a local package
 
@@ -168,6 +204,12 @@ and its publication records. Supply the test-only patch as `test-only.patch`
 for a new package. The collector creates `run.json` with the two SHAs and patch
 hashes, or reads the existing manifest and preserves its fields. It uses the
 same pre-publish validator described above and reads fresh evidence on each call.
+For Go, place `red.log` and `green.log` in the package before initialization so
+the collector can record their byte hashes in `run.json`. If reusing an existing
+manifest, record the original log hashes before approval. To replace a bad
+capture before approval, update both the saved log and its matching hash in
+`run.json`, then rerun the collector. After approval, use a fresh package and
+obtain approval for the new captures.
 Saved JSON may include a UTF-8 byte order mark, as produced by Windows PowerShell.
 Hash-bound evidence still uses the exact saved bytes.
 
@@ -184,7 +226,7 @@ before deciding what to do.
 | Stage | What the coordinator does |
 |---|---|
 | `prepare_test_patch` | Supply the regression-only patch in the package. |
-| `collect_review_evidence` | Use the pre-publish diagnostics to supply or correct the evidence. |
+| `collect_review_evidence` | Supply the Go author logs if initialization is waiting for them. Use any pre-publish diagnostics to correct the evidence. |
 | `await_approval` | Check the substantive review verdict and obtain human authorization for this candidate. Then repeat with `--approve-sha <candidate-sha>`. |
 | `ready_to_publish` | When ready to start, repeat with `--begin-publication`. |
 | `publish_exact_sha` | Use the one-time handoff to publish the JSON `candidateSha`. Check the current head and the destination before sending anything. |
@@ -195,7 +237,8 @@ before deciding what to do.
 | `evidence_changed`, `invalid_input` | Wait for the coordinator to finish writing evidence, or correct the input diagnosed by the collector. |
 
 The approval record binds the exact SHA, test scope and independent role
-records. A new review on the same SHA can require fresh approval. Two concurrent
+records. For Go it also binds the author log hashes. A new review on the same
+SHA can require fresh approval. Two concurrent
 `--begin-publication` calls against the same directory produce at most one
 `publish_exact_sha` response. Once the handoff is saved, a restart can reconcile
 publication from the receipt, even if the response from the original command was lost.

@@ -17,6 +17,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from go_test_evidence import GO_TEST_ID
+
 
 VALIDATOR = Path(__file__).with_name("verify_review_evidence.py")
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -72,14 +75,18 @@ def current_head(repo):
     return result.stdout.decode().strip()
 
 
-def load_run(args):
+def load_run(args, go):
     path = args.package / "run.json"
     run = read_record(path)
     if run is not None:
-        return run
+        return run, None
     test_digest = file_digest(args.package / "test-only.patch")
     if test_digest is None:
-        return None
+        return None, "prepare_test_patch"
+    if go:
+        log_hashes = {kind: file_digest(args.package / f"{kind}.log") for kind in ("red", "green")}
+        if None in log_hashes.values():
+            return None, "collect_review_evidence"
     patch = git(args.repo, "diff", "--no-ext-diff", args.base_sha, args.candidate_sha)
     if patch.returncode:
         raise InputError("could not read the pinned candidate diff")
@@ -92,7 +99,9 @@ def load_run(args):
         "artifacts": {"testPatch": "test-only.patch", "red": "red.log", "green": "green.log",
                       "review": "review.md", "pr": "pr.json"},
     }
-    return run if create_record(path, run) else read_record(path)
+    if go:
+        run["logSha256"] = log_hashes
+    return (run if create_record(path, run) else read_record(path)), None
 
 
 def verify(args, phase):
@@ -124,9 +133,10 @@ def collect(args, status):
     if args.approve_sha is not None and args.approve_sha != args.candidate_sha:
         return "invalid_approval"
 
-    run = load_run(args)
-    if run is None:
-        return "prepare_test_patch"
+    go = all(GO_TEST_ID.fullmatch(test) for test in args.tests)
+    run, stage = load_run(args, go)
+    if stage is not None:
+        return stage
     if (run.get("baseSha"), run.get("headSha")) != (args.base_sha, args.candidate_sha):
         return "stale_snapshot"
 
@@ -145,6 +155,8 @@ def collect(args, status):
         "testPatchSha256": run.get("testPatchSha256"), "candidatePatchSha256": run.get("candidatePatchSha256"),
         "rolesSha256": roles_digest, "tests": sorted(args.tests), "expectRed": sorted(args.expect_red),
     }
+    if go:
+        scope["logSha256"] = run["logSha256"]
     approval_path = args.package / APPROVAL
     if args.approve_sha is not None:
         create_record(approval_path, scope)
@@ -188,8 +200,8 @@ def main(argv=None):
     parser.add_argument("--repo", type=Path, default=Path("."), help="Git checkout at the candidate commit")
     parser.add_argument("--base-sha", required=True, help="full base commit SHA")
     parser.add_argument("--candidate-sha", required=True, help="full candidate commit SHA")
-    parser.add_argument("--tests", nargs="+", required=True, metavar="MODULE.CLASS.METHOD")
-    parser.add_argument("--expect-red", nargs="+", required=True, metavar="MODULE.CLASS.METHOD=TEXT")
+    parser.add_argument("--tests", nargs="+", required=True, metavar="TEST_ID")
+    parser.add_argument("--expect-red", nargs="+", required=True, metavar="TEST_ID=TEXT")
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--approve-sha", help="record explicit human authorization for this full SHA")
     operation.add_argument("--begin-publication", action="store_true", help="claim the publication handoff once")
