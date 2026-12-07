@@ -192,7 +192,9 @@ The checker compares the recorded SHAs, patch, test and role evidence, the
 expected generated copies, and the PR and CI results. Inspect each failure's
 `code` in the JSON report, such as `VERIFIER_INLINE`, `VERIFIER_MODE_MISMATCH`,
 `STALE_SHA`, or `CI_STEP_SKIPPED`. The checker reads saved artifacts and Git
-objects. Reviewers assess the substance of the reports separately.
+objects. Its [overlay manifest](shared-resource-overlays.json) identifies the
+shared resources included in generated copies. Reviewers assess the substance
+of the reports separately.
 
 ## Resume a local package
 

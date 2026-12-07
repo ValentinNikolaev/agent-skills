@@ -32,14 +32,14 @@
     "yaml_outlier_fraction": 0.1
   },
   "last_check": {
-    "version": "47.4.0",
-    "major": 47,
-    "commit": "b9ca6beee88d4630315199a8227220a490069482",
-    "dirty": false,
-    "date": "2026-12-05",
+    "version": "50.0.0",
+    "major": 50,
+    "commit": "50be50e1359735999e1a4903f1dcd23e3d7b57a0",
+    "dirty": true,
+    "date": "2026-12-07",
     "kind": "delta-review",
-    "reference": "Delta review of v45 to v47.4 by three reviewers (skills, hook, tooling) plus a recheck; all findings fixed",
-    "notes": "Reviewed 0926a62..HEAD: hook, flow-timing, end-of-task-report, review-retrospective, compare-skill-models, validator and chain audit. No open items."
+    "reference": "Delta review of v47.4 to v50.0.0",
+    "notes": "Reviewed the code-review package delta and adjacent routing contracts. Verified Orca worker commands and linked the overlay manifest. No open items."
   },
   "baseline": {
     "skills": {
@@ -93,7 +93,7 @@
         "readme_summary_hash": "220dd2cb2daa"
       },
       "code-review": {
-        "body_words": 4186,
+        "body_words": 4197,
         "description_chars": 177,
         "description_hash": "cebc346b73e1",
         "short_description_hash": "520a5ed6412b",
@@ -563,6 +563,16 @@
       "kind": "delta-review",
       "reference": "docs/upstream-sync.md (scheduled v45 source sync and health delta)",
       "notes": "Delta covered code-review, compare-skill-models, review-replay, review-retrospective and the move of select_review_model.py into a shared overlay; 0 errors, 2 warnings fixed (internal case ids, duplicated catalog paragraph), 7 info. Source sync: 4 candidates deferred or declined by council, php-modernization holder rename noted."
+    },
+    {
+      "version": "47.4.0",
+      "major": 47,
+      "commit": "b9ca6beee88d4630315199a8227220a490069482",
+      "dirty": false,
+      "date": "2026-12-05",
+      "kind": "delta-review",
+      "reference": "Delta review of v45 to v47.4 by three reviewers (skills, hook, tooling) plus a recheck; all findings fixed",
+      "notes": "Reviewed 0926a62..HEAD: hook, flow-timing, end-of-task-report, review-retrospective, compare-skill-models, validator and chain audit. No open items."
     }
   ],
   "last_upstream_sync_major": 48
