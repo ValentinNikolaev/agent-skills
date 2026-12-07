@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from codecs import BOM_UTF8
 import hashlib
 import json
 import subprocess
@@ -215,3 +216,25 @@ class ResumeReviewRunTests(unittest.TestCase):
                     self.assertIn(name, report["error"])
                 finally:
                     receipt.write_bytes(original)
+
+    def test_accepts_utf8_bom_in_saved_json_records(self):
+        records = [self.fx.pkg / name for name in ("run.json", "review-roles.json", "pr.json", "pr-ci.json")]
+        saved = {path: BOM_UTF8 + path.read_bytes() for path in records}
+        for path, data in saved.items():
+            path.write_bytes(data)
+
+        exit_code, report = self.collect()
+        self.assertEqual(report["stage"], "await_approval", report)
+        self.assertEqual(exit_code, 1)
+        self.assert_stage("complete", "--approve-sha", self.fx.head, exit_code=0)
+        self.assertEqual({path: path.read_bytes() for path in records}, saved)
+
+    def test_utf8_bom_change_still_invalidates_role_approval(self):
+        (self.fx.pkg / "pr.json").unlink()
+        self.assert_stage("ready_to_publish", "--approve-sha", self.fx.head)
+        roles = self.fx.pkg / "review-roles.json"
+        roles.write_bytes(BOM_UTF8 + roles.read_bytes())
+
+        report = self.assert_stage("invalid_approval", "--begin-publication")
+        self.assertTrue(report["prePublish"]["ok"])
+        self.assertFalse((self.fx.pkg / "publication-started.json").exists())

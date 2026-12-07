@@ -168,6 +168,8 @@ and its publication records. Supply the test-only patch as `test-only.patch`
 for a new package. The collector creates `run.json` with the two SHAs and patch
 hashes, or reads the existing manifest and preserves its fields. It uses the
 same pre-publish validator described above and reads fresh evidence on each call.
+Saved JSON may include a UTF-8 byte order mark, as produced by Windows PowerShell.
+Hash-bound evidence still uses the exact saved bytes.
 
 ```sh
 python -I "<skill-dir>/scripts/resume_review_run.py" --package "<evidence-dir>" \
