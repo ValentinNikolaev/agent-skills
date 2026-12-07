@@ -6,6 +6,7 @@ type: project
 related:
   - ci-approval-boundary.md
   - publication-receipt-shape.md
+  - review-package-portability.md
 provenance:
   - kind: repository
     locator: ValentinNikolaev/agent-skills
@@ -19,12 +20,16 @@ provenance:
     locator: local-evidence/sha256/09557c5c56c6d47f87c1c8ef791fe066368394b3cb53657e43a6f254b1a8c6db
     retrieved_at: 2026-12-06
     revision: 09557c5c56c6d47f87c1c8ef791fe066368394b3cb53657e43a6f254b1a8c6db
-last_updated: 2026-12-06
-last_reviewed: 2026-12-06
+  - kind: other
+    locator: local-evidence/sha256/a409504c123d37d8349bdafdf20f3863249a006ac82c18a767109288f2bde406
+    retrieved_at: 2026-12-06
+    revision: a409504c123d37d8349bdafdf20f3863249a006ac82c18a767109288f2bde406
+last_updated: 2026-12-07
+last_reviewed: 2026-12-07
 ---
 
 # Publication after a lost PR receipt
 
-The resumable collector can import evidence for a PR that already exists. In the first reviewed implementation, that import could return `complete` without persisting publication observation. Removing the saved PR receipt then made a retry issue a second `publish_exact_sha` handoff. The v49 fix records the matching receipt using the atomic claim marker before checking CI. Subsequent receipt recovery returns `reconcile_publication`.
+The v49 collector records a matching imported PR receipt with an atomic marker before checking CI. Use a writable local filesystem with hard links. A missing receipt with that marker returns `reconcile_publication`. Reconcile the existing PR before taking external action. A stale receipt writes no marker, and removing it allows the first handoff.
 
-The independent review's stale-head control wrote no marker and allowed one first claim after the stale receipt was removed. Use that control alongside the imported-PR recovery case. These results cover a trusted local package across processes on storage with hardlinks. The coordinator still owns external actions and reconciles missing receipts.
+A fresh Orca replay of the completed PR #29 package at `4e2aa30f933fde45b6a9b313f0808bb808a84527` returned `complete` (exit 0) with the intact and restored receipt. Removing `pr.json` with the marker present returned `reconcile_publication` (exit 1). Running from the base checkout returned `stale_snapshot` (exit 1). All 15 original files stayed byte-identical.
