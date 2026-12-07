@@ -94,7 +94,7 @@ class Report:
 
 def load_json(path, *, require_object=False):
     try:
-        value = json.loads(Path(path).read_text(encoding="utf-8"))
+        value = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return None
     except (ValueError, OSError) as error:

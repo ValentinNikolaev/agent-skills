@@ -34,7 +34,7 @@ def git(repo, *args):
 
 def read_record(path):
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        record = json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         if path.is_symlink():
             raise InputError(f"{path.name} is a dangling symlink") from None
