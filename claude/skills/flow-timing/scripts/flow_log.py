@@ -1,7 +1,7 @@
 """Record and summarize the working time of a task in a plain-text timing.log.
 
 Usage:
-  python -I flow_log.py <task folder> start --session SESSION --stage STAGE --type TYPE
+  python -I flow_log.py <task folder> start --session SESSION --stage STAGE --type TYPE [--create]
   python -I flow_log.py <task folder> end --stage STAGE [--session SESSION] [--type TYPE]
   python -I flow_log.py <task folder> open
   python -I flow_log.py <task folder> summary
@@ -11,8 +11,13 @@ TYPE is work, user (waiting for the user) or blocked (waiting for something else
 `start` line unless given, and refuses when no such stage is open or when different sessions
 have it open and none is named. A type given to `end` is the type that is counted. `open`
 lists the open stages. `summary` totals minutes by type, session and stage and lists stages
-that are still open. Times are local with their UTC offset. A leading `~` in the task folder is expanded and the folder is created when
-missing. Lines are appended, never rewritten: `ISO8601 | session | stage | start|end | type`.
+that are still open. Times are local with their UTC offset. A leading `~` in the task folder is expanded.
+
+Folders: `end`, `open` and `summary` never create anything. When the folder or its timing.log is
+missing they refuse (exit 1) and print the resolved absolute path. `start` creates a missing folder
+only when the path is absolute after `~` expansion, or when `--create` is given; a missing relative
+path is refused, because it would land in the current directory. Pass the absolute task folder.
+Lines are appended, never rewritten: `ISO8601 | session | stage | start|end | type`.
 """
 from __future__ import annotations
 
@@ -87,10 +92,45 @@ def append(path: str, session: str, stage: str, edge: str, kind: str) -> None:
     print(line.strip())
 
 
-def summary(path: str) -> int:
-    if not os.path.exists(path):
-        print("no timing.log")
+def is_absolute(folder: str) -> bool:
+    """True for a path that names the same place from any current directory."""
+    if not os.path.isabs(folder):
+        return False
+    return os.name != "nt" or bool(os.path.splitdrive(folder)[0])
+
+
+def refuse_missing(folder: str, path: str) -> int:
+    """Refuse a read command (end, open, summary) that has no log to read; nothing is created."""
+    where = os.path.abspath(folder)
+    if os.path.exists(folder) and not os.path.isdir(folder):
+        print("refused: %s is not a folder; nothing was created. Pass the absolute task folder." % where)
+    elif not os.path.isdir(folder):
+        print("refused: task folder %s does not exist, so there is no %s; nothing was created. "
+              "Check the path and pass the absolute task folder." % (where, LOG_NAME))
+    else:
+        print("refused: no %s in %s; nothing was created. Check the path and pass the absolute task folder; "
+              "`start` creates the log." % (LOG_NAME, where))
+    return 1
+
+
+def prepare_start(folder: str, create: bool) -> int:
+    """Make sure the folder for `start` exists, creating it only for an absolute path or --create."""
+    where = os.path.abspath(folder)
+    if os.path.isdir(folder):
         return 0
+    if os.path.exists(folder):
+        print("refused: %s is not a folder; nothing was created." % where)
+        return 1
+    if not (create or is_absolute(folder)):
+        print("refused: task folder %r does not exist and is not an absolute path, so it would be created "
+              "in the current directory as %s. Pass the absolute task folder, or add --create to create "
+              "it there." % (folder, where))
+        return 1
+    os.makedirs(folder, exist_ok=True)
+    return 0
+
+
+def summary(path: str) -> int:
     lines = read_lines(path)
     rows = [row for row in map(parse, lines) if row]
     if not rows:
@@ -127,8 +167,11 @@ def entry_arguments(action: str, args: list[str]):
     parser.add_argument("--session", required=starting)
     parser.add_argument("--stage", required=True)
     parser.add_argument("--type", choices=TYPES, required=starting)
+    if starting:
+        parser.add_argument("--create", action="store_true",
+                            help="create a missing relative task folder in the current directory")
     values = parser.parse_args(args)
-    return values.session, values.stage, values.type
+    return values.session, values.stage, values.type, getattr(values, "create", False)
 
 
 def main(argv: list[str]) -> int:
@@ -140,17 +183,22 @@ def main(argv: list[str]) -> int:
         return 2
     folder, action = os.path.expanduser(argv[1]), argv[2]
     path = os.path.join(folder, LOG_NAME)
+    if action in ("start", "end"):
+        want_session, stage, requested, create = entry_arguments(action, argv[3:])
+    if action == "start":
+        refused = prepare_start(folder, create)
+        if refused:
+            return refused
+        append(path, want_session, stage, "start", requested)
+        return 0
+    if not os.path.isfile(path):
+        return refuse_missing(folder, path)
     if action == "summary":
         return summary(path)
-    os.makedirs(folder, exist_ok=True)
     _, opened = pair_stages(read_lines(path))
     if action == "open":
         for _, session, stage, kind in opened:
             print("%s | %s | %s" % (session, stage, kind))
-        return 0
-    want_session, stage, requested = entry_arguments(action, argv[3:])
-    if action == "start":
-        append(path, want_session, stage, "start", requested)
         return 0
     found = [item for item in opened
              if item[2] == clean(stage) and (want_session is None or item[1] == clean(want_session))]
