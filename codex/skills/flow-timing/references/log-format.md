@@ -9,6 +9,10 @@ One line per boundary, appended to `timing.log` in the task folder, encoded as U
 
 Fields are separated by ` | `: local time with its UTC offset, session, stage, `start` or `end`, and the type `work`, `user` or `blocked`. A stage name never contains `|` (the script replaces it with `/`) or a line break.
 
+## Folder
+
+The log lives in `timing.log` of the task folder. Only `start` can create the folder, and only for an absolute path or with `--create`; `end`, `open` and `summary` refuse (exit 1) when the folder or the file is missing and write nothing. Existing lines and the format are unchanged.
+
 ## Pairing
 
 `end` closes the most recent open `start` with the same session and stage. A stage may repeat; each pair counts separately. `open` lists the starts that have no end, oldest first.

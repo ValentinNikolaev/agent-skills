@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,11 @@ class FlowLogTests(unittest.TestCase):
 
     def lines(self):
         return (self.folder / "timing.log").read_text(encoding="utf-8").splitlines()
+
+    def run_in(self, cwd, folder, *args, env=None):
+        """Run the script with an arbitrary folder argument (for example a relative one) from `cwd`."""
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), folder, *args], capture_output=True,
+                              text=True, encoding="utf-8", cwd=str(cwd), env=env)
 
     def test_start_and_end_write_the_pipe_format_and_create_the_folder(self):
         started = self.run_log("start", "--session", "a1", "--stage", "review fixes", "--type", "work")
@@ -57,6 +63,8 @@ class FlowLogTests(unittest.TestCase):
         self.assertTrue(self.lines()[-1].endswith("| a1 | wait | end | blocked"))
 
     def test_end_refuses_without_an_open_stage_and_when_ambiguous(self):
+        self.run_log("start", "--session", "a1", "--stage", "other", "--type", "work")
+        self.run_log("end", "--stage", "other")
         result = self.run_log("end", "--stage", "nothing")
         self.assertEqual(result.returncode, 1)
         self.assertIn("no open stage", result.stdout)
@@ -103,9 +111,11 @@ class FlowLogTests(unittest.TestCase):
         self.assertIn("a2  deploy  blocked", out)
         self.assertNotIn("garbage", out)
 
-    def test_summary_without_a_log_does_not_create_the_folder(self):
+    def test_summary_without_a_log_refuses_and_does_not_create_the_folder(self):
         result = self.run_log("summary")
-        self.assertEqual((result.returncode, result.stdout.strip()), (0, "no timing.log"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("refused", result.stdout)
+        self.assertIn(str(self.folder), result.stdout)
         self.assertFalse(self.folder.exists())
 
     def test_summary_keeps_elapsed_time_across_an_offset_change(self):
@@ -147,6 +157,91 @@ class FlowLogTests(unittest.TestCase):
         out = self.run_log("summary")
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("by type", out.stdout)
+
+    def test_end_open_and_summary_never_create_a_missing_folder(self):
+        for action in (("end", "--stage", "x"), ("open",), ("summary",)):
+            for folder in (str(self.folder), "relative-task"):
+                with self.subTest(action=action[0], folder=folder):
+                    result = self.run_in(self.folder.parent, folder, *action)
+                    self.assertEqual(result.returncode, 1, result.stdout)
+                    self.assertIn("refused", result.stdout)
+                    self.assertIn("does not exist", result.stdout)
+                    self.assertIn(os.path.abspath(self.folder.parent / folder), result.stdout)
+        self.assertEqual(os.listdir(self.folder.parent), [])
+
+    def test_end_open_and_summary_refuse_an_existing_folder_without_a_log(self):
+        self.folder.mkdir(parents=True)
+        for action in (("end", "--stage", "x"), ("open",), ("summary",)):
+            with self.subTest(action=action[0]):
+                result = self.run_log(*action)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("no timing.log in", result.stdout)
+                self.assertIn(str(self.folder), result.stdout)
+        self.assertEqual(os.listdir(self.folder), [])
+
+    def test_a_missing_relative_folder_is_refused_by_start_with_the_resolved_path(self):
+        result = self.run_in(self.folder.parent, "rel/task", "start", "--session", "a", "--stage", "s", "--type", "work")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("not an absolute path", result.stdout)
+        self.assertIn("--create", result.stdout)
+        self.assertIn(os.path.abspath(self.folder.parent / "rel" / "task"), result.stdout)
+        self.assertEqual(os.listdir(self.folder.parent), [])
+
+    def test_an_existing_relative_folder_works_as_before(self):
+        self.folder.mkdir(parents=True)
+        started = self.run_in(self.folder.parent, "task", "start", "--session", "a", "--stage", "s", "--type", "work")
+        self.assertEqual(started.returncode, 0, started.stdout)
+        self.assertEqual(self.run_in(self.folder.parent, "task", "open").stdout.strip(), "a | s | work")
+        self.assertEqual(self.run_in(self.folder.parent, "task", "end", "--stage", "s").returncode, 0)
+        self.assertIn("by type", self.run_in(self.folder.parent, "task", "summary").stdout)
+        self.assertEqual(sorted(os.listdir(self.folder.parent)), ["task"])
+
+    def test_create_makes_a_missing_relative_folder_in_the_current_directory(self):
+        result = self.run_in(self.folder.parent, "rel/task", "start", "--session", "a", "--stage", "s", "--type",
+                             "work", "--create")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue((self.folder.parent / "rel" / "task" / "timing.log").is_file())
+
+    def test_create_is_a_start_option_only(self):
+        result = self.run_log("end", "--stage", "s", "--create")
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(self.folder.exists())
+
+    def test_an_absolute_missing_folder_is_created_by_start_without_the_flag(self):
+        nested = self.folder / "a" / "b"
+        result = subprocess.run([sys.executable, "-I", str(SCRIPT), str(nested), "start", "--session", "a",
+                                 "--stage", "s", "--type", "work"], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue((nested / "timing.log").is_file())
+
+    def test_a_file_in_place_of_the_folder_is_refused_and_left_alone(self):
+        self.folder.parent.joinpath("task").write_text("not a folder", encoding="utf-8")
+        for action in (("start", "--session", "a", "--stage", "s", "--type", "work"), ("open",), ("summary",)):
+            with self.subTest(action=action[0]):
+                result = self.run_log(*action)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("is not a folder", result.stdout)
+        self.assertEqual(self.folder.read_text(encoding="utf-8"), "not a folder")
+
+    def test_a_tilde_folder_is_absolute_so_start_creates_it_but_end_does_not(self):
+        home = self.folder.parent / "fakehome"
+        home.mkdir()
+        env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+        refused = self.run_in(self.folder.parent, "~/tl", "end", "--stage", "x", env=env)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn(str(home / "tl"), refused.stdout)
+        self.assertFalse((home / "tl").exists())
+        created = self.run_in(self.folder.parent, "~/tl", "start", "--session", "a", "--stage", "x", "--type", "work",
+                              env=env)
+        self.assertEqual(created.returncode, 0, created.stdout)
+        self.assertTrue((home / "tl" / "timing.log").is_file())
+        self.assertFalse((self.folder.parent / "~").exists())
+
+    def test_a_bad_argument_does_not_create_the_folder(self):
+        result = self.run_in(self.folder.parent, "rel/task", "start", "--session", "a", "--stage", "s", "--type",
+                             "play", "--create")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(os.listdir(self.folder.parent), [])
 
     def test_help_exits_cleanly(self):
         result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--help"], capture_output=True, text=True)
