@@ -6,6 +6,7 @@ Read only the sections that match the changed languages or change patterns.
 
 - [Tests and verification](#tests-and-verification)
 - [Matchers on serialized input](#matchers-on-serialized-input)
+- [Readers of external data](#readers-of-external-data)
 - [Classification boundaries](#classification-boundaries)
 - [Numeric limits](#numeric-limits)
 - [Inserted processing stages](#inserted-processing-stages)
@@ -41,6 +42,8 @@ Read only the sections that match the changed languages or change patterns.
 - Check that asynchronous failures are awaited and asserted rather than silently swallowed.
 - For timeout or deadline assertions, require a forced slow path; use the language-neutral [deadline test guidance](testing-patterns.md#test-anti-patterns) with the repository's runner.
 - Distinguish `not run`, `unknown`, and `not covered`; they are different claims.
+- When a change alters a shared predicate, safety rule or default that tests may pin (an address or URL filter, an error mapping), the author runs the project's full CI test command, not only the touched packages, and `git grep`s the tests, wire expectations and golden files for the literals that fix the old behavior. The reviewer repeats the full run once before the verdict, in a scratch worktree when it writes files. A subset run cannot show that a test elsewhere does not pin the old behavior: report an unrun full suite as a verification limit, never as a pass. This repository-required check needs no extra approval.
+- Compare the change's size and reach with the assignment. Name each extension beyond it and each cut to test data (fixtures, golden files, expected-difference lists, table rows) with its reason; an unexplained cut to oracle data is a `coverage` candidate.
 
 ## Matchers on serialized input
 
@@ -48,6 +51,10 @@ Read only the sections that match the changed languages or change patterns.
 - Construct at least two concrete inputs: one adversarial input with the pattern inside a value instead of the intended key or position, and one with the pattern in the expected position. For example, a query-key matcher for `mode=` must distinguish `note=mode=admin` from `mode=admin`. Use inputs accepted by the actual format and reachable caller, accounting for decoding or normalization before matching.
 - Trace or execute both inputs through the changed matcher and its consumers. Record each input, expected branch, actual branch, and supporting source trace or execution evidence. Report the matcher if either input takes the wrong branch, with the resulting behavior and affected path.
 - Never mark a matcher verified from the happy path alone. If either case cannot be verified, retain that limit in the report and name the missing check.
+
+## Readers of external data
+
+For each changed decoder, mapper or reader of data another system produces (API response, webhook, event, stored snapshot), list the fields it reads. For every field, trace these inputs to the result the consumer gets: the key in another letter case; absent; `null`; empty string; `{}` or `[]`; a string where a number is expected and the reverse; a value outside the range or closed set. Name the intended outcome per input (zero value, rejection, skip, error) and compare it with the old reader: a value the old code rejected and the new code reads as a zero value turns a fail-closed path into a silent default. A path or key built from the incoming key as received and tested with `==`, `HasPrefix` or a map lookup misses the same key in another case; normalize before matching or exercise both. A fixture of well-formed documents covers none of these states; require one test row per state the contract admits.
 
 ## Classification boundaries
 

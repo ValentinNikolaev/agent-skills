@@ -37,6 +37,19 @@ Use these angles as procedures, not merely checklist labels:
 
 In the testing angle, trace each closed boundary set to independent contract literals using the [test/comment pass](project-review-assets.md#apply-the-checklist). Keep language and conditional checks, coverage mapping and negative controls active. A supported error, cold-cache, optional-field, or partial-retry path is not out of scope just because the happy path avoids it.
 
+## Supervise repeat rounds
+
+The controlling session supervises a repeat review (fix round, re-review, another pass on the same change) against a budget. It adds no agent and no delegation. At the first round record the risk class and the budget in `limits`. Risk is `high` when the diff touches security or trust boundaries, money, migrations or persisted data, permissions, privacy or redaction, a fail-closed path, or tests that serve as the oracle for these; otherwise `ordinary`. A caller's budget (minutes, rounds, depth) wins. Otherwise `ordinary` gets two rounds at `standard`, then deltas only; `high` gets `deep` first and a delta for every fix round.
+
+After each round count the new open P0/P1 (blockers) and P2 (warnings): findings whose failure mechanism is not in the earlier ledger.
+
+- **Stop** the next full round when the count is 0 and the latest fix delta has been reviewed once. Review fixes change code, so that delta is always owed.
+- **Forward** to the author only new P0-P2 and findings still open. Keep P3 items and repeats in the findings file and report their count; do not re-raise them in later rounds.
+- **Never cut** fail-closed behavior and silent data loss, security and privacy, money, migrations and ownership, the [contract pass](project-review-assets.md#contract-and-wire-changes), the independent verifier and the rules the project makes mandatory. These classes held the defects an external reviewer found after reviewers had finished. The budget bounds rounds and the depth of ordinary passes, never these checks.
+- **Report** what the budget left undone in `limits` as `budget: risk=<high|ordinary>; rounds=<used>/<allowed>; stopped=<reason|none>; not checked: <paths or checks>`. A `high` class listed as not checked is a material unverified assumption: no `APPROVE`.
+
+Stop on elapsed time alone only when the caller set that budget; otherwise report the unfinished work. While a round waits on CI or an outside reviewer, its slot goes to the next ready review: finish the earlier-started one first and pause the later one.
+
 ## Verification handoff
 
 Send the fresh verifier:
