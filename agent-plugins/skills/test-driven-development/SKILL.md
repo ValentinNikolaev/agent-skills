@@ -35,7 +35,7 @@ Selected observation and anti-tautology guidance adapts [Matt Pocock's TDD skill
 2. Run that exact test. Confirm the intended assertion fails on the old behavior; a setup error, compile failure unrelated to the behavior, skipped case, or zero selected cases is not red evidence.
 3. Change only enough production code to satisfy the case. Re-run the focused test and inspect the result, including warnings and skips.
 4. Refactor only if it improves clarity without changing behavior. Re-run the focused check after the refactor.
-5. Add adjacent edge or failure cases when they distinguish a plausible regression. Run broader repository gates in proportion to the changed boundary and project policy; avoid automatic full-suite runs for a narrow change unless required.
+5. Add adjacent edge or failure cases when they distinguish a plausible regression. Run broader repository gates in proportion to the changed boundary and project policy; avoid automatic full-suite runs for a narrow change unless required. When a shared predicate, safety rule or default changes, run the full suite and `git grep` the tests for literals that pin the old behavior. For a reader of external data, give each field a case for absent, `null`, empty, wrong-type and other-case-key input.
 
 ## Report
 

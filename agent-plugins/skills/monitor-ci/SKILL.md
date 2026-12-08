@@ -25,6 +25,10 @@ Use the provider API or authenticated CLI in bounded waits that allow progress u
 
 When a required job failed, classify the observed cause from its logs: deterministic code or configuration failure, missing authorization or secret, infrastructure interruption, or unknown. A re-run uses the same commit. Re-run failed jobs only when the user authorized retries and the failure is plausibly transient; otherwise report the recommended recovery. Never re-run to conceal a deterministic failure or to claim a code fix was tested; new code requires a new run at its new commit.
 
+Treat a job as hung when it runs longer than about five times the median of the same job in recent completed runs of the workflow, or over 15 minutes when that median is about 3. Read the stuck step with `gh api repos/<owner>/<repo>/actions/jobs/<job-id>` and record the step and elapsed time. With retries authorized, cancel the followed run (`gh run cancel <run-id>`) and re-run only its unsuccessful jobs with `gh run rerun <run-id> --failed`; a network failure while fetching dependencies (for example `go mod download`) gets the same re-run. Suggest a `timeout-minutes` for the job in the report; do not edit the workflow.
+
+While the run is pending, tell the caller its slot is free: the caller starts the next ready work, finishes the earlier-started item first and pauses the later one.
+
 ## Report
 
 Return run identity and attempt, observed state, required-job matrix, relevant log or artifact evidence, any action taken, and remaining uncertainty. Name one outcome. `SUCCESS`: the specific requested condition was observed. `FAILED`: a required job concluded `failure`, `cancelled`, or timed out; give its classified cause. `IN_PROGRESS`: the named run is still active when the wait ends; a timeout is not a failure. `INCOMPLETE`: a required job skipped or an expected artifact is absent, even if the provider's aggregate conclusion is green. Do not claim deployment succeeded solely from build success.
