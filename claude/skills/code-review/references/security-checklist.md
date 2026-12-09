@@ -64,6 +64,7 @@ Before reaching for controls, spend five minutes thinking like an attacker:
 - [ ] File uploads: type restricted, size limited, content verified
 - [ ] SQL queries parameterized (no string concatenation)
 - [ ] HTML output encoded (use framework auto-escaping)
+- [ ] Text built into an HTML string by hand (notes, emails, chat or ticket bodies) is escaped for all of `&`, `<`, `>` and quotes; a helper that strips only angle brackets leaves `&` free to form an entity (`&not;` renders as `¬`), so check what the helper really removes against each caller
 - [ ] URLs validated before redirect (prevent open redirect)
 - [ ] Server-side URL fetches allowlisted; private/reserved IPs blocked (prevent SSRF)
 

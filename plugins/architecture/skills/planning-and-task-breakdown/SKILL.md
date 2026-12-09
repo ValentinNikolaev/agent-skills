@@ -17,7 +17,7 @@ Turn an established goal or specification into executable steps. Adapted from Ad
 
 1. Read repository instructions, the requested outcome, authoritative requirements, current code boundaries, and available verification commands. Identify missing input that materially changes the approach; otherwise state a bounded assumption.
 2. List independently observable deliverables. Map each explicit requirement to a step, including migration, data handling, interface compatibility, and recovery only where applicable.
-3. Order steps by real dependencies. Prefer small vertical slices that leave a useful checkable state. Name parallel work only when interfaces and ownership are clear enough to avoid conflicting edits.
+3. Order steps by real dependencies. Prefer small vertical slices that leave a useful checkable state. Name parallel work only when interfaces and ownership are clear enough to avoid conflicting edits. Mark a wait on CI or an outside reviewer as a wait: the next ready step starts meanwhile, and the step begun earlier is finished first when capacity is short.
 4. For each step, state its output, prerequisites, affected area, acceptance evidence, and the test or inspection that would expose failure. Avoid invented file paths and commands; verify named targets in the repository.
 5. Place a checkpoint after a material integration boundary. Include rollback or recovery when a step can cause externally visible or irreversible effects.
 
