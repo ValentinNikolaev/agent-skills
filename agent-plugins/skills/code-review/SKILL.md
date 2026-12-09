@@ -181,7 +181,7 @@ When supplied previous runs or new outcome evidence reveal a material miss, fals
 Do not run token-, context-, time-, network-, or compute-intensive extensions outside the authorized review scope without approval after the baseline report. Existing authorization, repository-required checks, and bounded verification needed to resolve a material finding do not require another permission question. Judge actual scope, cost, and side effects rather than treating a command name as inherently expensive. Optional extensions can include:
 
 - exhaustive repository-wide call-graph or dead-code analysis beyond affected contracts;
-- full test suites (except the [CI-equivalent run](references/conditional-checks.md#tests-and-verification) a behavior-pinning change needs), full builds, broad mutation-testing campaigns, or coverage generation;
+- full test suites (except the [CI-equivalent run](references/conditional-checks.md#tests-and-verification) a shared-predicate change needs), full builds, broad mutation-testing campaigns, or coverage generation;
 - profiling, benchmarks, load tests, or bundle analysis;
 - broad security, dependency-advisory, supply-chain, accessibility, or observability audits;
 - external changelog, migration-guide, maintenance, license, or vulnerability research;
