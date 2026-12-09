@@ -51,7 +51,7 @@ Capture the run record as the [run contract](../review-retrospective/references/
 
 For a fix round, apply the [delta checks](references/conditional-checks.md#review-fix-deltas) once from last reviewed head to new head. Review just the delta and touched functions at the chosen depth. Record sibling outcomes by class and site with the closure evidence, including in compact reports.
 
-Pass [prior decisions](references/review-cost-examples.md#prior-decisions) to both reviewers before a repeat review.
+Pass [prior decisions](references/review-cost-examples.md#prior-decisions) to both reviewers before a repeat review and [supervise repeat rounds](references/finder-and-verifier.md#supervise-repeat-rounds).
 
 1. Read the project's host-memory entry `code-review-integration` first. Follow [project review assets](references/project-review-assets.md) to verify or discover the project's review material, resolve pointers at the reviewed revision, and record provenance and applicable IDs. Read repository instructions and path-scoped rules. If rules the project names stay unresolved, [stop the round](references/project-review-assets.md#stop-when-rules-cannot-be-read) as `INCOMPLETE` and report it. Do not review without them.
 2. Record the root, `git status --short` and starting head SHA. Re-resolve the reviewed branch or PR head immediately before reporting. If it moved, review `<reviewed>..<new>` as a delta in this pass, check the head again and report both SHAs. For a rewritten or re-signed chain, compare the corresponding old and replacement commits with `git rev-parse <sha>^{tree}` for each. State whether the trees match. Carry findings across identical trees, recheck changed paths otherwise. If an object or live head is unavailable, report that limit.
@@ -76,7 +76,7 @@ Perform the useful bounded review before asking about optional, token-intensive 
 4. Search callers, implementations, guards, configuration, and nearby tests before claiming missing use, broken contracts, or absent coverage.
 5. Exclude generated artifacts as findings targets unless the source change generated them incorrectly.
 6. Trace one normal scenario and the highest-risk edge scenario through non-trivial logic. Skip traces for mechanical changes and say why.
-7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. Trace [numeric limits](references/conditional-checks.md#numeric-limits) and [inserted processing stages](references/conditional-checks.md#inserted-processing-stages) in scope.
+7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. Apply the [external-data reader checks](references/conditional-checks.md#readers-of-external-data) to changed decoders and mappers. Trace [numeric limits](references/conditional-checks.md#numeric-limits) and [inserted processing stages](references/conditional-checks.md#inserted-processing-stages) in scope.
 
 At every depth, complete the [per-rule and test/comment passes](references/project-review-assets.md#apply-the-checklist) and the [contract pass](references/project-review-assets.md#contract-and-wire-changes). Quick includes their consumer and rule evidence. Apply them to features, fields, config keys and files added in a delta. A comment budget covers every changed file type that carries comments, such as `.proto`, not only the main language. List the extensions checked.
 
@@ -112,7 +112,7 @@ Load detailed references only when the changed paths make them relevant and loca
 - [observability-checklist.md](references/observability-checklist.md) for production logs, metrics, traces, alerts, and telemetry verification;
 - [definition-of-done.md](references/definition-of-done.md) only when the repository defines a completion gate or the user asks for merge readiness.
 
-Do not read all detailed references by default. Repository rules override these vendored snapshots, and any commands or measurements they suggest remain subject to the high-cost approval gate.
+Repository rules override these vendored snapshots, and any commands or measurements they suggest remain subject to the high-cost approval gate.
 
 ## Analyze applicable dimensions
 
@@ -181,7 +181,7 @@ When supplied previous runs or new outcome evidence reveal a material miss, fals
 Do not run token-, context-, time-, network-, or compute-intensive extensions outside the authorized review scope without approval after the baseline report. Existing authorization, repository-required checks, and bounded verification needed to resolve a material finding do not require another permission question. Judge actual scope, cost, and side effects rather than treating a command name as inherently expensive. Optional extensions can include:
 
 - exhaustive repository-wide call-graph or dead-code analysis beyond affected contracts;
-- full test suites, full builds, broad mutation-testing campaigns, or coverage generation;
+- full test suites (except the [CI-equivalent run](references/conditional-checks.md#tests-and-verification) a shared-predicate change needs), full builds, broad mutation-testing campaigns, or coverage generation;
 - profiling, benchmarks, load tests, or bundle analysis;
 - broad security, dependency-advisory, supply-chain, accessibility, or observability audits;
 - external changelog, migration-guide, maintenance, license, or vulnerability research;
@@ -195,7 +195,7 @@ After completing every other report section, list only plausible extensions and 
 - the potential impact on findings, confidence, or merge verdict;
 - a `worth running` or `not worth running` recommendation with one-sentence rationale.
 
-Ask one bundled approval question at the very end only for checks marked `worth running` that lack existing authorization. Do not ask about low-value checks merely because they are available. If none is worth running, say so without asking a question.
+Ask one bundled approval question at the very end only for checks marked `worth running` that lack existing authorization. If none is worth running, say so without asking a question.
 
 ## Priority, disposition, and verdict
 

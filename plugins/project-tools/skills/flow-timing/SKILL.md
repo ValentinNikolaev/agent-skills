@@ -24,7 +24,7 @@ python -I "<skill-dir>/scripts/flow_log.py" "<task folder>" <command> ...
 1. At the start of a stage run `start --session <name> --stage <stage> --type <work|user|blocked>`. Use one stable session name per agent or person, and a short stage name that says what happens.
 2. When the stage ends run `end --stage <stage>`. It closes the newest open stage of that name and takes the session and type from the `start` line. Pass `--type` to count the stage under a different type, and `--session` when different sessions have the same stage open.
 3. Run `open` before starting a stage in a resumed task, and close or explain every stage it lists. In a new task there is no log yet, so `open` refuses until the first `start`.
-4. Use `user` for time spent waiting for the user's answer or approval, `blocked` for waiting on a system or a person outside the session, and `work` for everything else.
+4. Use `user` for time spent waiting for the user's answer or approval, `blocked` for waiting on a system or a person outside the session, and `work` for everything else. Close a stage paused for newer work with `end` and `start` it again on resume.
 
 A refusal from `end` (no open stage, or several) is a correction to make, not an error to bypass. Do not edit or delete lines. Append a corrected stage instead and say so in the summary.
 
