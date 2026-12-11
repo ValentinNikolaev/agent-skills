@@ -31,6 +31,7 @@
       "clean-code-comments",
       "code-simplification",
       "console-ux-design",
+      "cross-repo-development",
       "debugging-and-error-recovery",
       "deprecation-and-migration",
       "fastapi-development",

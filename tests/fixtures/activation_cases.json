@@ -1,5 +1,82 @@
 [
   {
+    "id": "cross-repo-development-direct",
+    "skill": "cross-repo-development",
+    "category": "direct",
+    "prompt": "Use cross-repo-development to implement the admin UI and API parts of ADMIN-142 in their own worktrees and keep both sessions linked to the task.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-discovered-edit",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "While implementing this admin UI feature you found that its API needs a change in the separate backend repository. Keep both parts under this task and continue the implementation.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-read-only",
+    "skill": "cross-repo-development",
+    "category": "negative",
+    "prompt": "Read the UI and backend repositories and tell me whether the existing API supports an optional filter. I only need research.",
+    "expected_skills": []
+  },
+  {
+    "id": "cross-repo-development-single-repo-review",
+    "skill": "cross-repo-development",
+    "category": "negative",
+    "prompt": "Review this completed UI diff for correctness. The backend is already implemented, and no edits are needed.",
+    "expected_skills": ["code-review"]
+  },
+  {
+    "id": "cross-repo-development-reuse",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "Resume the API edits for the same admin task. I already have the backend checkout and a chat for it from yesterday.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-ambiguous-target",
+    "skill": "cross-repo-development",
+    "category": "incomplete",
+    "prompt": "Implement the admin and API parts of ADMIN-142. The workspace has two checkouts named backend on different hosts and I haven't identified which one serves this frontend.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-plan-and-execute",
+    "skill": "cross-repo-development",
+    "category": "overlap",
+    "prompt": "Plan and then implement the frontend and backend changes for ADMIN-142. Keep the two Git repositories in separate worktrees and coordinate their API contract.",
+    "expected_skills": ["planning-and-task-breakdown", "cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-lost-launch-receipt",
+    "skill": "cross-repo-development",
+    "category": "incomplete",
+    "prompt": "Continue ADMIN-142. The backend worktree exists after Orca timed out, but I cannot tell whether the agent started.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-changed-producer",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "Our admin and backend branches passed integration yesterday. The backend changed after review. Work out what remains to finish the same feature.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-merge-vs-rollout",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "The admin UI and API pull requests are merged. Verify whether we can enable the filter in staging and account for the deployed backend revision.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
+    "id": "cross-repo-development-switch-ade",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "Continue the same frontend and backend task in Codex after using Orca. Keep the existing backend worktree and observe its Compose-only testing instructions.",
+    "expected_skills": ["cross-repo-development"]
+  },
+  {
     "id": "compare-models-catalog",
     "skill": "compare-skill-models",
     "category": "indirect",

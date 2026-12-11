@@ -223,7 +223,11 @@ def save(directory, state):
             temp_path.unlink(missing_ok=True)
             raise
     try:
-        os.link(temp_path, target)
+        if os.name == "nt":
+            # Windows rename fails if the checkpoint was already published.
+            os.rename(temp_path, target)
+        else:
+            os.link(temp_path, target)
     finally:
         temp_path.unlink(missing_ok=True)
     return target

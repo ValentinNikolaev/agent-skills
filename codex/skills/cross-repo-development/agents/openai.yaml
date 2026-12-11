@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cross-Repository Development"
+  short_description: "Coordinate worktrees and sessions across repositories"
+  default_prompt: "Use $cross-repo-development when this implementation needs changes in another repository."

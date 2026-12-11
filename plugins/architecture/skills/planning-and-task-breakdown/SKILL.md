@@ -21,6 +21,8 @@ Turn an established goal or specification into executable steps. Adapted from Ad
 4. For each step, state its output, prerequisites, affected area, acceptance evidence, and the test or inspection that would expose failure. Avoid invented file paths and commands; verify named targets in the repository.
 5. Place a checkpoint after a material integration boundary. Include rollback or recovery when a step can cause externally visible or irreversible effects.
 
+When steps require edits in multiple Git repositories, name each repository, its expected checkout and owner, and the order for verifying their shared contract. During implementation, apply `cross-repo-development` when the work expands to another repository.
+
 ## Report
 
 Return the goal and sources, assumptions, ordered steps with dependencies and acceptance checks, risks or decisions that affect execution, and the first executable step. Show a compact requirement-to-step map when requirements are numerous. Respond in chat unless the user requested a plan file. A plan is not evidence that code has been implemented or tested.

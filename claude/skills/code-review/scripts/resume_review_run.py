@@ -55,7 +55,11 @@ def create_record(path, record):
         temporary = Path(scratch) / path.name
         temporary.write_bytes((json.dumps(record, indent=2) + "\n").encode())
         try:
-            os.link(temporary, path)
+            if os.name == "nt":
+                # Windows rename fails if another writer already published the record.
+                os.rename(temporary, path)
+            else:
+                os.link(temporary, path)
         except FileExistsError:
             return False
     return True
