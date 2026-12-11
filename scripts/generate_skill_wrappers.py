@@ -108,6 +108,7 @@ README_SKILL_GROUPS = (
             "planning-and-task-breakdown": "Break the work into ordered steps with dependencies and observable completion criteria.",
             "api-and-interface-design": "Define API or module contracts before implementation.",
             "cross-repo-development": "Coordinate one implementation task across dedicated worktrees and sessions in multiple repositories.",
+            "admin-dashboard-design": "Design admin dashboards around operational queues and analytical decisions.",
             "console-ux-design": "Design commands, help, prompts, errors, and output for people and automation.",
             "test-driven-development": "Implement behaviour through a verified red-green-refactor cycle.",
             "debugging-and-error-recovery": "Find the cause of an observed failure, make a focused fix, and verify it.",

@@ -109,6 +109,7 @@ Each link opens the skill's full instructions, including when to use it and how 
 - [`planning-and-task-breakdown`](agent-plugins/skills/planning-and-task-breakdown/SKILL.md) — Break the work into ordered steps with dependencies and observable completion criteria.
 - [`api-and-interface-design`](agent-plugins/skills/api-and-interface-design/SKILL.md) — Define API or module contracts before implementation.
 - [`cross-repo-development`](agent-plugins/skills/cross-repo-development/SKILL.md) — Coordinate one implementation task across dedicated worktrees and sessions in multiple repositories.
+- [`admin-dashboard-design`](agent-plugins/skills/admin-dashboard-design/SKILL.md) — Design admin dashboards around operational queues and analytical decisions.
 - [`console-ux-design`](agent-plugins/skills/console-ux-design/SKILL.md) — Design commands, help, prompts, errors, and output for people and automation.
 - [`test-driven-development`](agent-plugins/skills/test-driven-development/SKILL.md) — Implement behaviour through a verified red-green-refactor cycle.
 - [`debugging-and-error-recovery`](agent-plugins/skills/debugging-and-error-recovery/SKILL.md) — Find the cause of an observed failure, make a focused fix, and verify it.
@@ -171,10 +172,6 @@ Each link opens the skill's full instructions, including when to use it and how 
 
 - [`compare-skill-models`](agent-plugins/skills/compare-skill-models/SKILL.md) — Compare first answers, errors and measured costs across models running the same skill, or test skill variants with one instruction removed.
 - [`wrap-agent-skill`](agent-plugins/skills/wrap-agent-skill/SKILL.md) — Inspect, adapt, and validate reusable skills in canonical sources and both platform packages.
-
-### More skills
-
-- [`admin-dashboard-design`](agent-plugins/skills/admin-dashboard-design/SKILL.md) — Design, build, or redesign admin and back-office dashboards, including operational queues and analytical overviews. Use for application screens that help operators triage records or staff interpret metrics. Excludes Grafana configuration, generic landing pages, and read-only review of completed diffs.
 
 ## Updating
 
