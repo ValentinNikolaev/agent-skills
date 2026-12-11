@@ -5,6 +5,7 @@ Read only the sections that match the changed languages or change patterns.
 ## Contents
 
 - [Tests and verification](#tests-and-verification)
+- [Tests that replace the checked component](#tests-that-replace-the-checked-component)
 - [Matchers on serialized input](#matchers-on-serialized-input)
 - [Readers of external data](#readers-of-external-data)
 - [Classification boundaries](#classification-boundaries)
@@ -24,8 +25,10 @@ Read only the sections that match the changed languages or change patterns.
 - [Readability and architecture](#readability-and-architecture)
 - [Dependencies and lockfiles](#dependencies-and-lockfiles)
 - [Web UI and accessibility](#web-ui-and-accessibility)
+- [Advice text chosen by code and state](#advice-text-chosen-by-code-and-state)
 - [Queues and retrying workers](#queues-and-retrying-workers)
 - [Multi-system writes](#multi-system-writes)
+- [Compensation addressed by identifier](#compensation-addressed-by-identifier)
 - [Dependency injection and registries](#dependency-injection-and-registries)
 - [External services and fallbacks](#external-services-and-fallbacks)
 
@@ -44,6 +47,13 @@ Read only the sections that match the changed languages or change patterns.
 - Distinguish `not run`, `unknown`, and `not covered`; they are different claims.
 - When a change alters a shared predicate, safety rule or default that tests may pin (an address or URL filter, an error mapping), the author runs the project's full CI test command, not only the touched packages, and `git grep`s the tests, wire expectations and golden files for the literals that fix the old behavior. The reviewer repeats the full run once before the verdict, in a scratch copy outside the checkout, when execution is permitted and the project defines the command; static-only and caller restrictions win. A subset run cannot show that a test elsewhere does not pin the old behavior: report an unrun full suite as a verification limit, never as a pass. This repository-required check needs no extra approval.
 - Compare the change's size and reach with the assignment. Name each extension beyond it and each cut to test data (fixtures, golden files, expected-difference lists, table rows) with its reason; an unexplained cut to oracle data is a `coverage` candidate.
+
+## Tests that replace the checked component
+
+Apply when an HTTP or handler test builds the application with its own error handler, logger or middleware instead of the production one, and a candidate concerns logging, redaction of personal data (query string, email, token) or the error status.
+
+- Look for a test that runs the production component on the same path. A passing test with the substitute is no evidence for the redaction, logging or status claim, because the substitute decides that effect.
+- Without such a test, report a `coverage` finding: "the test cannot see the effect". Give the concrete scenario, for example an email from the query string reaching the log or the response because the substituted handler never writes it. Cite the substitution and the production wiring it bypasses.
 
 ## Matchers on serialized input
 
@@ -213,6 +223,14 @@ Regression example: a client deadline expires, then its installed cleanup path i
 - Check authorization and validation on the server even when the UI hides or disables an action.
 - Treat automated accessibility tools, browser audits, screen-reader passes, screenshots, and visual regression suites as high-cost follow-ups unless the user already requested them.
 
+## Advice text chosen by code and state
+
+Apply to UI screens and reports that show a status or state next to advice, a banner or a hint selected by an error code.
+
+- Enumerate the reachable (code, state) pairs, not the codes alone. For each pair, check that the text does not promise a retry on a terminal state ("will be retried" beside a final failure), does not contradict the label next to it, and does not instruct the reader to act on a page that is only a log.
+- Verify every promise the text makes (what the step will close as, what will be retried, when) against the service code that performs it, not against the name of the code or a comment.
+- Evidence for a finding: a (code × state → text) table for the changed mapping with the contradictory row marked, and the service location that decides the actual outcome.
+
 ## Queues and retrying workers
 
 - Derive acknowledgement and retry semantics from the actual queue framework and repository policy.
@@ -236,6 +254,17 @@ Do not assume one platform's convention, such as returning `nil` or an error, ap
 Regression examples: an endpoint commits a new record, then checks a disabled feature flag and returns 503; the caller sees refusal although the write survives. Move the refusal ahead of the mutation or prove rollback before returning it. Separately, optional enrichment waits out the shared deadline before invoking the primary operation, so that operation always starts canceled on the slow path. Check that skipping or bounding enrichment actually preserves the primary operation's required budget.
 
 Regression example: response composition moves after a handler has changed an account and buffered its reply. Composition fails, then the escalation call fails too; its helper only logs and returns a handled sentinel. The caller discards the buffered reply and skips its processing-error fallback, leaving neither a reply nor an escalation. Force both failures and trace the returned status into the caller; the clean control propagates the escalation error to recovery and reserves the handled result for successful escalation.
+
+## Compensation addressed by identifier
+
+Apply when the change adds a rollback, restore, revocation, cancellation or compensation addressed by an identifier (user, request, registration) rather than by the exact record or version it undoes.
+
+- Check that the action applies only while its target is still the same and current: no newer request for the same identifier has started or finished since, whose state the compensation would overwrite. Trace the guard (version, request ID, owner column, conditional update) from the read to the write; a matching identifier alone does not prove ownership.
+- Trace a repeated compensation (a retry after a crash or timeout) and two overlapping compensations for the same identifier. Each must be idempotent or refused, never applied twice or over the newer request's state.
+- For a failure part-way through the compensation, apply the [multi-system write checks](#multi-system-writes) and record the surviving state.
+- Evidence for a finding: two requests on one identifier, the execution order that lets the older request's compensation overwrite the newer one, and the resulting state. The same order with no newer request is the control.
+
+Regression example: deletion request A for user U fails and schedules a restore of U. Request B for U starts before the restore runs; the restore, keyed only by U's ID, undoes B's changes. A restore conditioned on A still being U's latest request leaves B intact.
 
 ## Dependency injection and registries
 
