@@ -2,6 +2,6 @@
   "name": "docs-and-pages",
   "description": "Documentation and GitHub Pages",
   "skills": "./skills/",
-  "version": "50.3.0+codex.20261209000250",
+  "version": "50.4.0+codex.20261211152103",
   "hooks": "./hooks/codex.json"
 }
