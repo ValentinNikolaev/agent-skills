@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write API Reference"
+  short_description: "Document existing API contracts and examples"
+  default_prompt: "Use $write-api-reference to document these endpoints from the versioned schema and implementation tests."

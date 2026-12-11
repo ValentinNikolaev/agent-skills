@@ -134,6 +134,9 @@ README_SKILL_GROUPS = (
         "Documentation and GitHub Pages",
         {
             "audit-docs": "Find broken references, stale indexes, duplicate facts, and documentation drift.",
+            "plan-docs": "Plan a project's documentation structure, priorities, and upkeep around reader tasks.",
+            "write-developer-docs": "Write software READMEs, quickstarts, tutorials, task guides, and explanations.",
+            "write-api-reference": "Write API and SDK reference from versioned contracts, tests, and generator inputs.",
             "github-pages-create": "Build or repair a GitHub Pages site from repository content.",
             "github-pages-content": "Organise Pages content, navigation, reader journeys, and local search.",
             "github-pages-design": "Develop a Pages visual system for typography, colour, layout, and responsive behaviour.",

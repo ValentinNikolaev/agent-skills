@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Developer Documentation"
+  short_description: "Write checked quickstarts, tutorials, and guides"
+  default_prompt: "Use $write-developer-docs to write a first-use tutorial from this repository's supported setup and examples."
