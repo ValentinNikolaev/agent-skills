@@ -120,6 +120,43 @@ class ExternalDataReaderTests(unittest.TestCase):
         self.assertIn("other-case-key", read("test-driven-development", "SKILL.md"))
 
 
+class UserDeletionReviewMissTests(unittest.TestCase):
+    """Cases: a restore keyed by user ID, status hints picked by error code, a test with its own error handler."""
+
+    CHECKS = {
+        "Compensation addressed by identifier": (
+            "still the same and current", "newer request for the same identifier", "retry after a crash or timeout",
+            "two overlapping compensations", "[multi-system write checks](#multi-system-writes)",
+            "two requests on one identifier", "is the control",
+        ),
+        "Advice text chosen by code and state": (
+            "(code, state) pairs, not the codes alone", "terminal state", "contradict the label",
+            "only a log", "against the service code that performs it", "(code × state → text) table",
+        ),
+        "Tests that replace the checked component": (
+            "error handler, logger or middleware", "redaction of personal data", "production component",
+            "the test cannot see the effect", "query string",
+        ),
+    }
+
+    def test_each_section_names_its_trigger_checks_and_evidence(self):
+        checks = read("code-review", "references", "conditional-checks.md")
+        for heading, terms in self.CHECKS.items():
+            text = section(checks, heading)
+            for term in terms:
+                with self.subTest(heading=heading, term=term):
+                    self.assertIn(term, text)
+
+    def test_contents_and_skill_link_every_section(self):
+        target = REFERENCES / "conditional-checks.md"
+        skill = read("code-review", "SKILL.md")
+        checks = target.read_text(encoding="utf-8")
+        for heading in self.CHECKS:
+            with self.subTest(heading=heading):
+                self.assertTrue(links_to_heading(skill, target, heading))
+                self.assertIn(f"(#{slug(heading)})", checks)
+
+
 class WaitingAndHungJobTests(unittest.TestCase):
     """Cases: a job ran far past its norm with no reaction; slots idled during CI and Copilot waits."""
 

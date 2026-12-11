@@ -4868,6 +4868,40 @@
     "expected_skills": []
   },
   {
+    "id": "review-rollback-by-user-id",
+    "skill": "code-review",
+    "category": "direct",
+    "prompt": "Review this PR: when a user-deletion request fails, the worker restores the account by user ID. Check what happens if a newer deletion request for the same user starts before the restore runs, or the restore is retried after a crash.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-advice-text-by-code-and-state",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Before I merge this admin page change, check whether the hint shown next to each request's status still makes sense: the hint is picked from the error code, and some rows are already in a final state.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-test-with-substituted-error-handler",
+    "skill": "code-review",
+    "category": "direct",
+    "prompt": "Review this diff. The new handler test builds Echo with its own error handler instead of the production one; does any test show that an email from the query string stays out of the logs and the error response?",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-rollback-implement-negative",
+    "skill": "code-review",
+    "category": "negative",
+    "prompt": "No diff yet. Implement a restore step for failed user deletions that only runs when the failed request is still the user's latest one.",
+    "expected_skills": []
+  },
+  {
     "id": "retrospective-panel",
     "skill": "review-retrospective",
     "category": "indirect",
