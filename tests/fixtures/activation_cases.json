@@ -1,5 +1,47 @@
 [
   {
+    "id": "admin-dashboard-design-operational-queue",
+    "skill": "admin-dashboard-design",
+    "category": "indirect",
+    "prompt": "Build an internal queue where support staff find refunds nearing their deadline, open the relevant case, and review it.",
+    "expected_skills": ["admin-dashboard-design"]
+  },
+  {
+    "id": "admin-dashboard-design-analytical-overview",
+    "skill": "admin-dashboard-design",
+    "category": "direct",
+    "prompt": "Use admin-dashboard-design for a back-office overview of paid conversion by week, plan, and acquisition channel.",
+    "expected_skills": ["admin-dashboard-design"]
+  },
+  {
+    "id": "admin-dashboard-design-grafana",
+    "skill": "admin-dashboard-design",
+    "category": "negative",
+    "prompt": "Configure a Grafana dashboard for Postgres replication lag by region.",
+    "expected_skills": []
+  },
+  {
+    "id": "admin-dashboard-design-read-only-review",
+    "skill": "admin-dashboard-design",
+    "category": "negative",
+    "prompt": "Review this completed back-office dashboard diff for defects and accessibility. Leave the implementation unchanged.",
+    "expected_skills": ["code-review"]
+  },
+  {
+    "id": "admin-dashboard-design-unknown-rate-baseline",
+    "skill": "admin-dashboard-design",
+    "category": "incomplete",
+    "prompt": "Design a back-office cancellation-rate dashboard. We have an events API, but the team has not decided which subscriptions belong in the denominator.",
+    "expected_skills": ["admin-dashboard-design"]
+  },
+  {
+    "id": "admin-dashboard-design-application-not-docs",
+    "skill": "admin-dashboard-design",
+    "category": "overlap",
+    "prompt": "Redesign the permissions-aware reconciliation dashboard in our billing application. The same repository hosts the docs on GitHub Pages, but the dashboard is an application route.",
+    "expected_skills": ["admin-dashboard-design"]
+  },
+  {
     "id": "cross-repo-development-direct",
     "skill": "cross-repo-development",
     "category": "direct",

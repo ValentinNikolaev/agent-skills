@@ -27,6 +27,7 @@
   "development": {
     "description": "Engineering implementation",
     "skills": [
+      "admin-dashboard-design",
       "claude-api",
       "clean-code-comments",
       "code-simplification",

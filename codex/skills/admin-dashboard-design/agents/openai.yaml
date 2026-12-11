@@ -1,0 +1,4 @@
+interface:
+  display_name: "Admin Dashboard Design"
+  short_description: "Design usable queues and analytical dashboards"
+  default_prompt: "Use $admin-dashboard-design to design an admin dashboard around the work people need to do."
