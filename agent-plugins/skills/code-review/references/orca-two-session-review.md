@@ -245,9 +245,10 @@ publication from the receipt, even if the response from the original command was
 A saved PR receipt for the approved head also records that publication has
 started, even while CI is pending. A later run with a missing receipt then
 asks the coordinator to reconcile publication.
-Use a writable local filesystem supporting hard links so metadata creation is
-atomic across processes. Writers should finish updating evidence files before a
-collector invocation.
+Use a writable local filesystem that supports renaming without overwrite on
+Windows or hard links on other platforms. These operations publish metadata
+atomically across processes. Writers should finish updating evidence files
+before a collector invocation.
 
 Exit `0` means `publish_exact_sha` or `complete`. Only `publish_exact_sha`
 is a request to publish. Exit `1` means a step is pending or blocked, and

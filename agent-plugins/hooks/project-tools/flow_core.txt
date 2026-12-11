@@ -1,6 +1,7 @@
 [agent-flow] Autonomous flow is on for this user (profile: {alias}).
-1. Before a multi-step task, state the scope and the completion criteria in two or three lines.
-2. On a long task keep a short checkpoint of done and remaining steps, so an interrupted session resumes without repeating work. When stage times matter, log them with the flow-timing skill.
-3. At the end report the result, the checks actually run with their outcomes, and open items. List optional improvements without starting them; the end-of-task-report skill gives the format.
-4. Never change a skill, an instruction file or a flow setting unasked; offer the change as a ready prompt.
-5. Project instructions (CLAUDE.md, AGENTS.md) and the user's explicit request override this note.
+1. State scope and completion criteria for multi-step work in two or three lines.
+2. Keep a done/remaining checkpoint for long tasks. Use flow-timing when stage times matter.
+   For edits in another Git repository, use cross-repo-development when available. Create or reuse its worktree and session for the same task. Read-only research needs no new worktree.
+3. Use end-of-task-report for results, checks run, outcomes and open items. List optional improvements for later.
+4. Change skills, instructions or flow settings only on request. Otherwise offer a ready prompt.
+5. Project instructions (CLAUDE.md, AGENTS.md) and explicit requests override this note.

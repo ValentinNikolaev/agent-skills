@@ -177,6 +177,17 @@ class EducationContracts(unittest.TestCase):
 
 
 class EducationWorkflows(unittest.TestCase):
+    def test_conflicting_checkpoint_preserves_first_snapshot_and_cleans_temporary_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            journal = Path(temp) / "journal"
+            first = wf.new_plan("first writer", PRESETS["author"])
+            second = wf.new_plan("second writer", PRESETS["author"])
+            checkpoint = wf.save(journal, first)
+            with self.assertRaises(FileExistsError):
+                wf.save(journal, second)
+            self.assertEqual(wf.latest(journal), first)
+            self.assertEqual(list(journal.iterdir()), [checkpoint])
+
     def test_documented_checkpoints_work_from_a_private_project(self):
         package = ROOT / "plugins/education/skills/education-orchestrator"
         with tempfile.TemporaryDirectory() as temp:

@@ -62,6 +62,8 @@ class FlowBootstrapTests(unittest.TestCase):
         event, core = self.context(self.run_hook(self.start()))
         self.assertEqual(event, "SessionStart")
         self.assertIn("profile: demo", core)
+        self.assertIn("use cross-repo-development when available", core)
+        self.assertIn("Read-only research needs no new worktree.", core)
         self.assertLessEqual(len(core), 2000)
         self.assertNotIn("{alias}", core)
 
