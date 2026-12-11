@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan Project Documentation"
+  short_description: "Plan repository docs, ownership, and upkeep"
+  default_prompt: "Use $plan-docs to map our documentation around reader tasks and propose a maintenance plan."

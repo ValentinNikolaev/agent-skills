@@ -1472,7 +1472,7 @@
     "skill": "audit-docs",
     "category": "negative",
     "prompt": "Rewrite the installation guide to be friendlier.",
-    "expected_skills": []
+    "expected_skills": ["write-developer-docs"]
   },
   {
     "id": "audit-docs-overlap",
@@ -5243,5 +5243,110 @@
     "expected_skills": [
       "review-retrospective"
     ]
+  },
+  {
+    "id": "plan-docs-direct",
+    "skill": "plan-docs",
+    "category": "direct",
+    "prompt": "Use plan-docs to propose a repository documentation map and a maintenance process for our next release.",
+    "expected_skills": ["plan-docs"]
+  },
+  {
+    "id": "plan-docs-indirect",
+    "skill": "plan-docs",
+    "category": "indirect",
+    "prompt": "Setup instructions for users and contributors are scattered across this repo. Decide where each should live, who should maintain it, and which moves to make first.",
+    "expected_skills": ["plan-docs"]
+  },
+  {
+    "id": "plan-docs-incomplete",
+    "skill": "plan-docs",
+    "category": "incomplete",
+    "prompt": "Suggest a docs structure for our open source message broker. We know the primary readers but have no documentation inventory yet.",
+    "expected_skills": ["plan-docs"]
+  },
+  {
+    "id": "plan-docs-negative",
+    "skill": "plan-docs",
+    "category": "negative",
+    "prompt": "Check docs/ for broken links and stale ADR pointers. Report findings without editing or proposing a new structure.",
+    "expected_skills": ["audit-docs"]
+  },
+  {
+    "id": "plan-docs-overlap",
+    "skill": "plan-docs",
+    "category": "overlap",
+    "prompt": "Our site uses GitHub Pages. Plan where repository source documentation and ownership rules should live for contributors. Leave site navigation and search out of scope.",
+    "expected_skills": ["plan-docs"]
+  },
+  {
+    "id": "write-developer-docs-direct",
+    "skill": "write-developer-docs",
+    "category": "direct",
+    "prompt": "Use write-developer-docs to write our local development quickstart from the Makefile and example configuration.",
+    "expected_skills": ["write-developer-docs"]
+  },
+  {
+    "id": "write-developer-docs-indirect",
+    "skill": "write-developer-docs",
+    "category": "indirect",
+    "prompt": "New contributors keep asking how to run their first worker. Add a walkthrough that starts from a clean checkout and shows how to verify it worked.",
+    "expected_skills": ["write-developer-docs"]
+  },
+  {
+    "id": "write-developer-docs-incomplete",
+    "skill": "write-developer-docs",
+    "category": "incomplete",
+    "prompt": "Draft the installation guide from our README and lockfile. We do not have a clean machine to try the steps yet.",
+    "expected_skills": ["write-developer-docs"]
+  },
+  {
+    "id": "write-developer-docs-negative",
+    "skill": "write-developer-docs",
+    "category": "negative",
+    "prompt": "Record why we adopted asynchronous delivery, the alternatives we considered, and the consequences in an architecture decision record.",
+    "expected_skills": ["write-adr"]
+  },
+  {
+    "id": "write-developer-docs-overlap",
+    "skill": "write-developer-docs",
+    "category": "overlap",
+    "prompt": "Our API operation reference is already complete. Add a guide for developers to submit a job and poll for its result using the existing API.",
+    "expected_skills": ["write-developer-docs"]
+  },
+  {
+    "id": "write-api-reference-direct",
+    "skill": "write-api-reference",
+    "category": "direct",
+    "prompt": "Use write-api-reference to update the released SDK symbol reference from the public signatures and matching tests.",
+    "expected_skills": ["write-api-reference"]
+  },
+  {
+    "id": "write-api-reference-indirect",
+    "skill": "write-api-reference",
+    "category": "indirect",
+    "prompt": "The generated page for GET /v2/jobs omits cursor semantics. Document the existing behavior in the source used by our generator and preview the result.",
+    "expected_skills": ["write-api-reference"]
+  },
+  {
+    "id": "write-api-reference-incomplete",
+    "skill": "write-api-reference",
+    "category": "incomplete",
+    "prompt": "Draft the API lookup entry for POST /v1/jobs. The schema and handler give different response statuses and we do not have a running deployment.",
+    "expected_skills": ["write-api-reference"]
+  },
+  {
+    "id": "write-api-reference-negative",
+    "skill": "write-api-reference",
+    "category": "negative",
+    "prompt": "Design a new public batch endpoint. Decide the request and response contract before anyone implements it.",
+    "expected_skills": ["api-and-interface-design"]
+  },
+  {
+    "id": "write-api-reference-overlap",
+    "skill": "write-api-reference",
+    "category": "overlap",
+    "prompt": "Write the lookup page for two existing API operations and a separate quickstart that walks callers through one successful job.",
+    "expected_skills": ["write-api-reference", "write-developer-docs"]
   }
 ]
