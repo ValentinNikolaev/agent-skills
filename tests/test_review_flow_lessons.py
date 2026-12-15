@@ -8,6 +8,9 @@ cases the rules come from.
 from __future__ import annotations
 
 import re
+import shlex
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -176,6 +179,51 @@ class WaitingAndHungJobTests(unittest.TestCase):
             self.assertIn("no new agent", read(skill, "SKILL.md"))
         self.assertIn("earlier-started one first", read("code-review", "references", "finder-and-verifier.md"))
         self.assertIn("paused for newer work", read("flow-timing", "SKILL.md"))
+
+
+class PullRequestCheckoutTests(unittest.TestCase):
+    """A retargeted PR can advertise the new base on a run that tested the old one."""
+
+    def test_merge_checkout_proves_the_base_and_head(self):
+        skill = read("monitor-ci", "SKILL.md")
+        guidance = section(skill, "Pin the target")
+        for rule in (
+            "PR association can show the current base after retargeting",
+            "actual checkout SHA",
+            "expected base and head, in that order",
+            "rerun reuses the original event SHA and ref",
+            "verification as `INCOMPLETE`",
+            "credit it with testing the head",
+        ):
+            self.assertIn(rule, guidance)
+        command = re.search(r"`(git show [^`]+ <checkout-sha>)`", guidance)
+        self.assertIsNotNone(command)
+
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args: str, stdin: str | None = None) -> str:
+                return subprocess.run(
+                    ["git", "-C", repo, "-c", "user.name=CI fixture",
+                     "-c", "user.email=ci@example.test", *args],
+                    check=True, text=True, input=stdin, capture_output=True,
+                ).stdout.strip()
+
+            git("init", "--quiet")
+            tree = git("mktree", stdin="")
+            old_base = git("commit-tree", tree, "-m", "Original base")
+            new_base = git("commit-tree", tree, "-p", old_base, "-m", "Updated base")
+            head = git("commit-tree", tree, "-p", old_base, "-m", "Same PR head")
+            old_checkout = git("commit-tree", tree, "-p", old_base, "-p", head, "-m", "Old run")
+            new_checkout = git("commit-tree", tree, "-p", new_base, "-p", head, "-m", "Fresh run")
+            checkout_args = shlex.split(command.group(1))[1:-1]
+            for checkout, expected, validates_new_base in (
+                (old_checkout, [old_base, head], False),
+                (new_checkout, [new_base, head], True),
+                (head, [old_base], False),
+            ):
+                with self.subTest(checkout=checkout):
+                    parents = git(*checkout_args, checkout).split()
+                    self.assertEqual(parents, expected)
+                    self.assertEqual(parents == [new_base, head], validates_new_base)
 
 
 if __name__ == "__main__":
