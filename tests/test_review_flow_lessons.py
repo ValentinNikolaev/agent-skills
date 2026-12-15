@@ -226,5 +226,43 @@ class PullRequestCheckoutTests(unittest.TestCase):
                     self.assertEqual(parents == [new_base, head], validates_new_base)
 
 
+class RepinDefaultsTests(unittest.TestCase):
+    """Case: a repin changed a backfill default from "all history" to 180 days and an admin "all history" caller kept
+    passing nil; the reviewer saw the changed doc comment and filed it as open, not as a finding."""
+
+    def setUp(self):
+        self.dependencies = section(read("code-review", "references", "conditional-checks.md"), "Dependencies and lockfiles")
+
+    def test_a_pin_change_compares_defaults_against_each_caller_contract(self):
+        for phrase in ("When a pin changes", "changed default", "zero, nil or omitted argument", "its own contract",
+                       "P2 when behavior or data scope shrinks silently", "not an open question for the author",
+                       "A test that fakes the dependency cannot show it"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.dependencies)
+
+    def test_the_example_names_the_changed_default_and_the_control(self):
+        self.assertIn("180 days when no window, from or period is given", self.dependencies)
+        self.assertIn("sending the period that means all history is the control", self.dependencies)
+
+    def test_a_clean_result_makes_the_verifier_list_the_changed_defaults(self):
+        text = read("code-review", "references", "finder-and-verifier.md")
+        self.assertRegex(text, r"changes a dependency pin, it also lists each default, zero-value meaning, limit or enum")
+
+
+class HelperLauncherTests(unittest.TestCase):
+    """Case: a reviewer skipped prepare_review_report.py because `python3` on Windows was a hanging Store stub."""
+
+    def test_the_skill_names_the_launcher_and_forbids_python3_on_windows(self):
+        text = read("code-review", "references", "report-contract.md")
+        self.assertIn("launch it as `python -I`, or `py -3 -I` when `python` is missing", text)
+        self.assertIn("`python3` name can be a Microsoft Store stub that hangs", text)
+
+    def test_no_code_review_instruction_invokes_python3(self):
+        invoked = re.compile(r"\bpython3(?:\s+-\S+)*\s+[\"']?[^\s\"']*scripts/")
+        for path in (SKILLS / "code-review").rglob("*.md"):
+            with self.subTest(path=path.name):
+                self.assertIsNone(invoked.search(path.read_text(encoding="utf-8")))
+
+
 if __name__ == "__main__":
     unittest.main()
