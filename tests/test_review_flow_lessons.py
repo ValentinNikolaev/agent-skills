@@ -264,5 +264,24 @@ class HelperLauncherTests(unittest.TestCase):
                 self.assertIsNone(invoked.search(path.read_text(encoding="utf-8")))
 
 
+class ReviewInputTests(unittest.TestCase):
+    """PR 174 (support-legacy): two review rounds could not read the PR body, and a plan
+    review caught a project "ask before adding tests" rule only as a late finding."""
+
+    def test_an_unreadable_pr_description_is_a_recorded_limit(self):
+        skill = read("code-review", "SKILL.md")
+        reference = REFERENCES / "project-review-assets.md"
+        self.assertTrue(links_to_heading(skill, reference, "PR description source"))
+        text = section(reference.read_text(encoding="utf-8"), "PR description source")
+        self.assertIn("caller-supplied file", text)
+        self.assertIn("`PR description unavailable` in `limits:`", text)
+        self.assertIn("do not reconstruct it from the diff", text)
+
+    def test_plan_review_lists_the_ask_before_rules_and_the_decisions(self):
+        text = read("plan-review", "SKILL.md")
+        self.assertIn("requires asking the user or getting approval before an action the plan includes", text)
+        self.assertIn("a missing decision is a finding, not a limit", text)
+
+
 if __name__ == "__main__":
     unittest.main()
