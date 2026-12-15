@@ -2045,7 +2045,7 @@
     "id": "monitor-ci-overlap",
     "skill": "monitor-ci",
     "category": "overlap",
-    "prompt": "Track this PR's Actions run to completion; do not review the code or reviewer comments.",
+    "prompt": "The PR was retargeted and already has a green Actions run. Track the checks against the new base and confirm which revision they tested.",
     "expected_skills": [
       "monitor-ci"
     ]
