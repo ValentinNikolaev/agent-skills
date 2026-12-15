@@ -47,7 +47,7 @@ describes, retaining the plan revision, report identity, model/mode, scope, and
 limits in an already-authorized report or inline handoff.
 
 1. Identify the plan source and give each step a stable label if it lacks one.
-2. Read applicable repository and path-scoped instructions.
+2. Read applicable repository and path-scoped instructions. List every rule that requires asking the user or getting approval before an action the plan includes (adding or running tests, documentation sync, migrations, deploys, dependency changes). The plan must record the user's decision for each; a missing decision is a finding, not a limit.
 3. Read explicit acceptance criteria, PRDs, issue text, or requirements supplied by the user or repository. For a saved requirements snapshot, match its source issue or scope to this plan and check for superseding decisions. Exclude a snapshot tied to another task. A matching older requirement can still apply.
 4. Verify referenced files, symbols, dependencies, commands, and directories not already established by usable shared context or, in light mode, the plan's research section.
 5. Read comparable implementations only when the plan relies on a local pattern.

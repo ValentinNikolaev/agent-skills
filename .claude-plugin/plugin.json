@@ -1,6 +1,6 @@
 {
   "name": "agent-plugins",
-  "version": "52.2.0+claude.20261215135501",
+  "version": "52.3.0+claude.20261215150458",
   "description": "Shared agent workflows adapted for Claude Code.",
   "skills": "./claude/skills/"
 }
