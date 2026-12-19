@@ -1,6 +1,7 @@
 """Offline controls for native discovery planning and grading."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -62,7 +63,74 @@ class DiscoveryEvaluationTests(unittest.TestCase):
         self.assertFalse(discovery.parse_trace("codex", codex)[1])
         codex.insert(1, json.dumps({"type": "item.completed", "item": {"type": "skill_invocation", "skill": "code-review"}}))
         self.assertEqual(["code-review"], discovery.parse_trace("codex", codex)[0])
-        self.assertFalse(discovery.parse_trace("codex", codex)[1])
+        self.assertTrue(discovery.parse_trace("codex", codex)[1])
+
+    def test_isolated_codex_bundle_identity_and_calibration(self):
+        case = self.cases[0]
+        selection = discovery.plan(case, "minimal", self.owners)
+        with tempfile.TemporaryDirectory() as temp:
+            bundle = Path(temp) / "bundle"
+            manifest = discovery.export_bundle(bundle, case, selection, "codex", "model", "medium", "codex 1.0")
+            self.assertTrue((bundle / "workspace/codex-home/skills/admin-dashboard-design/SKILL.md").exists())
+            self.assertNotIn("expected", json.dumps(manifest))
+            self.assertNotIn("expected", (bundle / "manifest.json").read_text(encoding="utf-8"))
+            trace = bundle / "trace.jsonl"
+            trace.write_text("\n".join(json.dumps(e) for e in [
+                {"type": "thread.started"},
+                {"type": "item.completed", "item": {"type": "skill_invocation", "skill": "admin-dashboard-design"}},
+                {"type": "turn.completed"}]), encoding="utf-8")
+            receipt = {key: manifest[key] for key in ("identity", "host", "host_version", "model", "effort", "profile", "input_hash")}
+            receipt.update(trace_hash=discovery.sha(trace), returncode=0, reason=None)
+            (bundle / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+            self.assertEqual("unverified", discovery.import_bundle(bundle, case, self.owners, manifest["identity"])["result"])
+            calibration = {"host": "codex", "host_version": "codex 1.0",
+                           "event_schema": "codex-skill-invocation-v1", "evidence": "isolated pilot trace",
+                           "reviewer": "test reviewer", "control_trace_hashes": ["test-positive", "test-negative"]}
+            self.assertEqual("pass", discovery.import_bundle(bundle, case, self.owners, manifest["identity"], calibration)["result"])
+            with self.assertRaisesRegex(ValueError, "original export identity mismatch"):
+                discovery.import_bundle(bundle, case, self.owners, "wrong", calibration)
+            with self.assertRaisesRegex(ValueError, "calibration"):
+                discovery.import_bundle(bundle, case, self.owners, manifest["identity"],
+                                        {**calibration, "host_version": "codex 2.0"})
+            (bundle / "receipt.json").write_text(json.dumps({**receipt, "input_hash": "bad"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "receipt input_hash mismatch"):
+                discovery.import_bundle(bundle, case, self.owners, manifest["identity"], calibration)
+            (bundle / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+            original = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+            (bundle / "manifest.json").write_text(json.dumps({**original, "plugins": []}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "bundle identity mismatch"):
+                discovery.import_bundle(bundle, case, self.owners, manifest["identity"], calibration)
+            (bundle / "manifest.json").write_text(json.dumps(original), encoding="utf-8")
+            extra = bundle / "workspace/codex-home/skills/unlisted/SKILL.md"
+            extra.parent.mkdir()
+            extra.write_text("unexpected", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "bundle file set mismatch"):
+                discovery.import_bundle(bundle, case, self.owners, manifest["identity"], calibration)
+            extra.unlink()
+            extra.parent.rmdir()
+            (bundle / "prompt.txt").write_text("changed", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "bundle file mismatch"):
+                discovery.import_bundle(bundle, case, self.owners, manifest["identity"], calibration)
+
+    def test_isolated_entry_point_passes_only_host_key(self):
+        case = self.cases[0]
+        selection = discovery.plan(case, "minimal", self.owners)
+        with tempfile.TemporaryDirectory() as temp:
+            bundle = Path(temp) / "bundle"
+            discovery.export_bundle(bundle, case, selection, "codex", "model", "medium", "codex 1.0")
+            calls = []
+            def fake_run(argv, **kwargs):
+                calls.append((argv, kwargs["env"]))
+                return subprocess.CompletedProcess(argv, 0, "codex 1.0" if len(calls) == 1 else
+                    '{"type":"thread.started"}\n{"type":"turn.completed"}\n', "")
+            with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "openai-secret",
+                                                "ANTHROPIC_API_KEY": "anthropic-secret"}), mock.patch.object(
+                                                    discovery.subprocess, "run", side_effect=fake_run):
+                receipt = discovery.execute_bundle(bundle, 5)
+            self.assertEqual(0, receipt["returncode"])
+            self.assertEqual("openai-secret", calls[1][1]["OPENAI_API_KEY"])
+            self.assertNotIn("ANTHROPIC_API_KEY", calls[1][1])
+            self.assertEqual(str(bundle / "workspace"), calls[1][1]["HOME"])
 
     def test_malformed_native_event_fails_closed(self):
         self.assertEqual("invalid native event schema", discovery.parse_trace("claude", ["null"])[2])
