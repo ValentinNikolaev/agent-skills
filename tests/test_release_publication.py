@@ -171,11 +171,34 @@ class EligibilityTests(unittest.TestCase):
     def test_manual_patch_change_skips_but_new_major_is_eligible(self):
         manifest = {"target": "a" * 40, "version": "52.3.1", "workflow": "manual"}
         with mock.patch.object(publication, "gh_release", return_value=None), \
-             mock.patch.object(publication, "git", return_value="v52.3.0"):
+             mock.patch.object(publication, "git", return_value="v52.3.0"), \
+             mock.patch.object(publication.subprocess, "run", return_value=mock.Mock(returncode=1)) as runner:
             with self.assertRaisesRegex(ValueError, "patch component"):
                 publication.eligible(manifest)
             manifest["version"] = "53.0.0"
             publication.eligible(manifest)
+            self.assertEqual(runner.call_count, 2)
+
+    def test_matching_orphan_tag_is_eligible(self):
+        manifest = {"target": "a" * 40, "version": "53.0.0", "workflow": "manual"}
+        with mock.patch.object(publication, "gh_release", return_value=None), \
+             mock.patch.object(publication, "git") as git, \
+             mock.patch.object(publication.subprocess, "run", return_value=mock.Mock(
+                 returncode=0, stdout=("a" * 40 + "\n").encode())) as runner:
+            publication.eligible(manifest)
+            runner.assert_called_once_with(
+                ["git", "rev-parse", "refs/tags/v53.0.0^{commit}"], capture_output=True)
+            git.assert_not_called()
+
+    def test_conflicting_orphan_tag_blocks(self):
+        manifest = {"target": "a" * 40, "version": "53.0.0", "workflow": "manual"}
+        with mock.patch.object(publication, "gh_release", return_value=None), \
+             mock.patch.object(publication, "git") as git, \
+             mock.patch.object(publication.subprocess, "run", return_value=mock.Mock(
+                 returncode=0, stdout=("b" * 40 + "\n").encode())):
+            with self.assertRaisesRegex(ValueError, "Tag points to another revision"):
+                publication.eligible(manifest)
+            git.assert_not_called()
 
 
 class VerificationTests(unittest.TestCase):
