@@ -54,6 +54,9 @@ class RecoveryTests(unittest.TestCase):
             "wrong target": (lambda x: x["provider"].update(run_id=43), "STOP_TARGET_CHANGED"),
             "hung run": (lambda x: None, "CANCEL"),
             "no hang": (lambda x: x["journal"].update(hung_job_confirmed=False), "WAIT_RUN"),
+            "queued hang": (lambda x: x["provider"].update(status="queued"), "WAIT_RUN"),
+            "network still running": (lambda x: x["journal"].update(failure_classification="transient_network"), "WAIT_RUN"),
+            "completed network failure": (lambda x: (x["journal"].update(failure_classification="transient_network"), x["provider"].update(status="completed", conclusion="failure")), "RETRY_FAILED_JOBS"),
             "delayed cancellation": (lambda x: (x["journal"].update(pending_operation="cancel"), x["journal"]["recovery_already_consumed"].update(cancel=True)), "WAIT_CANCEL"),
             "cancel accepted": (lambda x: (x["journal"].update(pending_operation="cancel"), x["journal"]["recovery_already_consumed"].update(cancel=True), x["provider"].update(status="completed", conclusion="cancelled")), "CANCEL_CONFIRMED"),
             "cancel not proven": (lambda x: (x["journal"].update(pending_operation="cancel"), x["journal"]["recovery_already_consumed"].update(cancel=True), x["provider"].update(status="completed", conclusion="success")), "STOP_CANCELLATION_UNVERIFIED"),
@@ -82,6 +85,20 @@ class RecoveryTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--recovery"], input=json.dumps(value), text=True, capture_output=True, timeout=10)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)["error"], "INVALID_INPUT")
+
+    def test_bad_types_cannot_authorise_mutation(self):
+        cases = [
+            lambda x: x["journal"].update(hung_job_confirmed="false"),
+            lambda x: (x["journal"]["target"].update(run_id=1), x["provider"].update(run_id=True)),
+            lambda x: x.update(provider=[]),
+        ]
+        for change in cases:
+            with self.subTest(change=change):
+                value = state()
+                change(value)
+                result = subprocess.run([sys.executable, "-I", str(SCRIPT), "--recovery"], input=json.dumps(value), text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertEqual(json.loads(result.stdout)["error"], "INVALID_INPUT")
 
 
 if __name__ == "__main__":

@@ -172,14 +172,18 @@ def evaluate(data):
 
 
 def recovery_decide(data):
-    journal = data["journal"]
-    provider = data["provider"]
-    target = journal["target"]
+    data = obj(data, "input")
+    journal = obj(data["journal"], "journal")
+    provider = obj(data["provider"], "provider")
+    target = obj(journal["target"], "target")
     if not isinstance(target, dict) or set(target) != {"repository", "run_id", "head_sha"}:
         raise InputError("target identity is required")
     string(target["repository"], "target.repository")
     positive(target["run_id"], "target.run_id")
     sha(target["head_sha"], "target.head_sha")
+    string(provider.get("repository"), "provider.repository")
+    positive(provider.get("run_id"), "provider.run_id")
+    sha(provider.get("head_sha"), "provider.head_sha")
     if any(provider.get(k) != target[k] for k in target):
         return "STOP_TARGET_CHANGED"
     attempt = positive(journal["observed_attempt"], "observed_attempt")
@@ -195,6 +199,8 @@ def recovery_decide(data):
         raise InputError("consumed must contain boolean cancel and retry")
     if not isinstance(journal.get("last_confirmed_provider_state"), dict):
         raise InputError("last confirmed provider state is required")
+    if type(journal.get("hung_job_confirmed")) is not bool:
+        raise InputError("hung_job_confirmed must be boolean")
     if pending and not consumed[pending]:
         raise InputError("pending operation must be consumed")
     if scope == "read_only":
@@ -218,7 +224,7 @@ def recovery_decide(data):
     if status != "completed":
         if consumed["cancel"]:
             return "WAIT_CANCEL"
-        return "CANCEL" if journal.get("hung_job_confirmed") else "WAIT_RUN"
+        return "CANCEL" if (status == "in_progress" and journal["hung_job_confirmed"] and classification in ("infrastructure", "unknown")) else "WAIT_RUN"
     if provider.get("conclusion") not in ("failure", "cancelled"):
         return "STOP_NO_FAILED_JOBS"
     if provider.get("conclusion") == "cancelled" and not consumed["cancel"]:
