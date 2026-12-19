@@ -379,27 +379,29 @@ class GeneratorRegressionTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("  push:\n", regenerate)
         self.assertIn("    branches:\n      - master\n", regenerate)
-        self.assertIn("  group: regenerate-skills-master\n", regenerate)
+        self.assertIn("  group: combined-release-publication\n", regenerate)
         self.assertIn("  cancel-in-progress: false\n", regenerate)
+        self.assertIn("  contents: read\n", regenerate)
+        self.assertEqual(regenerate.count("contents: write"), 1)
         self.assertIn("EVENT_BEFORE: ${{ github.event.before }}", regenerate)
         self.assertIn("CURRENT_SHA: ${{ github.sha }}", regenerate)
         self.assertIn("TARGET: ${{ github.sha }}", regenerate)
         self.assertNotIn("git push", regenerate)
         self.assertNotIn("pull_request_target", regenerate)
         self.assertNotIn("github.event.pull_request", regenerate)
-        self.assertIn('tag="v${VERSION}"', regenerate)
-        self.assertIn('--title "$tag"', regenerate)
-        self.assertNotIn('tag="agent-plugins-v${VERSION}"', regenerate)
+        self.assertIn("scripts/release_publication.py publish", regenerate)
 
         manual = (REPO_ROOT / ".github/workflows/manual-release.yml").read_text(
             encoding="utf-8"
         )
         self.assertIn("        default: master\n", manual)
         self.assertIn('tag = f"v{version}"', manual)
-        self.assertIn('tag="v${VERSION}"', manual)
-        self.assertIn('--title "$tag"', manual)
+        self.assertIn("scripts/release_publication.py publish", manual)
         self.assertIn('"agent-plugins-v*"', manual)
-        self.assertNotIn('tag="agent-plugins-v${VERSION}"', manual)
+        publisher = (REPO_ROOT / "scripts/release_publication.py").read_text(encoding="utf-8")
+        self.assertIn('tag = f"v{version}"', publisher)
+        self.assertIn('"--title", tag', publisher)
+        self.assertNotIn('tag = f"agent-plugins-v{version}"', publisher)
 
     def test_combined_release_notes_accept_new_and_legacy_tag_history(self) -> None:
         with mock.patch.object(
