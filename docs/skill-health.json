@@ -32,14 +32,14 @@
     "yaml_outlier_fraction": 0.1
   },
   "last_check": {
-    "version": "53.0.0",
-    "major": 53,
-    "commit": "ac309385ce7a7068e000ac6eb42adef6a6b34845",
-    "dirty": false,
+    "version": "54.0.0",
+    "major": 54,
+    "commit": "0e5862e78b9c9c0aa61c867262e283540add1048",
+    "dirty": true,
     "date": "2026-12-19",
     "kind": "delta-review",
-    "reference": "v50-to-v53 changed-skill and routing-neighbour delta",
-    "notes": "Reviewed changed skill hunks and named routing neighbours from the v50 baseline. Current compare-skill-models trigger, metadata and packaged reference align; no new routing contradiction found. Three inherited health warnings retained with explicit owners; no upstream sync due at major 53."
+    "reference": "PR 54A monitor-ci outcome helper",
+    "notes": "Scheduled upstream sync reviewed 39 sources; monitor-ci contract and generated layouts checked. Three health warnings retained with explicit owners."
   },
   "baseline": {
     "skills": {
@@ -352,7 +352,7 @@
         "readme_summary_hash": "9bfdd5201576"
       },
       "monitor-ci": {
-        "body_words": 848,
+        "body_words": 1134,
         "description_chars": 92,
         "description_hash": "7b5626617a99",
         "short_description_hash": "99c273ed5341",
@@ -538,7 +538,7 @@
     "near_duplicate_pairs": []
   },
   "open_items": [
-    "monitor-ci body-growth +414 words since v50; existing v52 workflow, review for later compression",
+    "monitor-ci body-growth +286 words since v53; helper contract expanded the body, review for later compression",
     "admin-dashboard-design description 302 characters; inherited from v52",
     "write-api-reference description 267 characters; inherited from v51"
   ],
@@ -622,7 +622,17 @@
       "kind": "delta-review",
       "reference": "Delta review of v47.4 to v50.0.0",
       "notes": "Reviewed the code-review package delta and adjacent routing contracts. Verified Orca worker commands and linked the overlay manifest. No open items."
+    },
+    {
+      "version": "53.0.0",
+      "major": 53,
+      "commit": "ac309385ce7a7068e000ac6eb42adef6a6b34845",
+      "dirty": false,
+      "date": "2026-12-19",
+      "kind": "delta-review",
+      "reference": "v50-to-v53 changed-skill and routing-neighbour delta",
+      "notes": "Reviewed changed skill hunks and named routing neighbours from the v50 baseline. Current compare-skill-models trigger, metadata and packaged reference align; no new routing contradiction found. Three inherited health warnings retained with explicit owners; no upstream sync due at major 53."
     }
   ],
-  "last_upstream_sync_major": 51
+  "last_upstream_sync_major": 54
 }
