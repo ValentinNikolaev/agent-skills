@@ -1,6 +1,6 @@
 [
   {
-    "id": "admin-dashboard-design-operational-queue",
+    "id": "",
     "skill": "admin-dashboard-design",
     "category": "indirect",
     "prompt": "Build an internal queue where support staff find refunds nearing their deadline, open the relevant case, and review it.",
