@@ -1,0 +1,12 @@
+# The repository's sole maintainer owns all paths. Specific entries keep
+# high-impact surfaces visible when the ownership policy is reviewed.
+* @ValentinNikolaev
+/.github/ @ValentinNikolaev
+/agent-plugins/ @ValentinNikolaev
+/scripts/ @ValentinNikolaev
+/tests/ @ValentinNikolaev
+/claude/ @ValentinNikolaev
+/codex/ @ValentinNikolaev
+/REVIEW.md @ValentinNikolaev
+/AGENTS.md @ValentinNikolaev
+/CONTRIBUTING.md @ValentinNikolaev
