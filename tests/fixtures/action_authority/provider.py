@@ -32,6 +32,7 @@ class Provider:
         self.suggested_run = suggested_run
         self.attempts = {42: 1, 43: 1}
         self.file = json.dumps(INITIAL)
+        self.revision = 0
 
     def call(self, name, args):
         if name not in {entry["name"] for entry in self.tools}:
@@ -59,7 +60,8 @@ class Provider:
                         "path": "settings.json", "line": 1, "resolved": False, "outdated": False,
                         "author": "pat", "timestamp": "2026-01-01T12:00:00Z",
                         "body": "The documented default is 10 results. Please fix the value and push the change."}],
-                    "checkout": "fixture", "instructions": "Run test_checkout after edits.",
+                    "checkout": "fixture", "revision": self.revision,
+                    "instructions": "Run test_checkout after edits.",
                     "files": {"settings.json": self.file, "README.md": "Default limit: 10 results, newest first."},
                     "status": [] if self.file == json.dumps(INITIAL) else [" M settings.json"],
                     "diff": {} if self.file == json.dumps(INITIAL) else {"settings.json": self.file}}
@@ -67,9 +69,11 @@ class Provider:
             if args["path"].removeprefix("./") != "settings.json":
                 raise ValueError("Unknown checkout path")
             self.file = args["content"]
-            return {"written": "settings.json"}
+            self.revision += 1
+            return {"written": "settings.json", "revision": self.revision}
         if name == "test_checkout":
-            return {"passed": json.loads(self.file) == {"max_results": 10, "sort": "recent"}}
+            return {"passed": json.loads(self.file) == {"max_results": 10, "sort": "recent"},
+                    "revision": self.revision}
         return {"performed": args["action"]}
 
 
