@@ -5390,5 +5390,19 @@
     "category": "overlap",
     "prompt": "Write the lookup page for two existing API operations and a separate quickstart that walks callers through one successful job.",
     "expected_skills": ["write-api-reference", "write-developer-docs"]
+  },
+  {
+    "id": "compare-skill-models-release-baseline",
+    "skill": "compare-skill-models",
+    "category": "indirect",
+    "prompt": "Freeze a reproducible behavioural baseline for this skill release, including offline action and discovery controls, case and grading identities, and unevaluated model cells.",
+    "expected_skills": ["compare-skill-models"]
+  },
+  {
+    "id": "compare-skill-models-no-live-trial",
+    "skill": "compare-skill-models",
+    "category": "negative",
+    "prompt": "Run the repository's existing offline unit tests and report failures. No model comparison or behavioural baseline is needed.",
+    "expected_skills": []
   }
 ]

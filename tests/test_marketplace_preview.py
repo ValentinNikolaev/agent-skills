@@ -4,6 +4,7 @@ import json
 import re
 import sys
 import tempfile
+import tarfile
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 import generate_skill_wrappers as wrappers
 import thematic_marketplace as preview
+import package_marketplace
 
 
 def local_destinations(path):
@@ -53,6 +55,15 @@ class MarketplacePreviewTests(unittest.TestCase):
         canonical = REPO / wrappers.DEFAULT_SOURCE_DIR
         self.assertEqual({skill for _, skill in names}, {p.parent.name for p in canonical.glob("*/SKILL.md")})
 
+    def test_install_guide_lists_every_public_owner_and_v37_rollback(self):
+        guide = (REPO / "docs/marketplace-migration.md").read_text(encoding="utf-8")
+        rows = {}
+        for plugin, names in re.findall(r"^\| `([^`]+)` \| (.+) \|$", guide, re.M):
+            rows[plugin] = re.findall(r"`([^`]+)`", names)
+        expected = {name: entry["skills"] for name, entry in self.layout.items()}
+        self.assertEqual(rows, expected)
+        self.assertIn("## Roll back to v37.0.0", guide)
+
     def test_isolated_plugins_preserve_link_targets_and_fragments(self):
         canonical = REPO / wrappers.DEFAULT_SOURCE_DIR
         for plugin in self.layout:
@@ -87,6 +98,60 @@ class MarketplacePreviewTests(unittest.TestCase):
         education = Path("education-orchestrator/references/education/evidence.json")
         self.assertEqual((self.output / "plugins/education/skills" / education).read_bytes(),
                          (REPO / "codex/skills" / education).read_bytes())
+
+    def test_both_release_archives_are_standalone(self):
+        version = wrappers.combined_release_version(*(
+            json.loads((REPO / f".{client}-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+            for client in ("claude", "codex")))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            package_marketplace.package(REPO, root, version)
+            for client in ("claude", "codex"):
+                with tarfile.open(root / f"agent-plugins-{client}-{version}.tar.gz") as archive:
+                    archive.extractall(root / client)
+                extracted = root / client
+                index = extracted / (".claude-plugin/marketplace.json" if client == "claude"
+                                     else ".agents/plugins/marketplace.json")
+                entries = json.loads(index.read_text(encoding="utf-8"))["plugins"]
+                self.assertEqual(len(entries), 7)
+                for entry in entries:
+                    plugin = extracted / "plugins" / entry["name"]
+                    manifest = json.loads((plugin / f".{client}-plugin/plugin.json").read_text(encoding="utf-8"))
+                    public = {p.parent.name for p in (plugin / manifest["skills"]).rglob("SKILL.md")}
+                    self.assertEqual(public, set(self.layout[entry["name"]]["skills"]))
+                    for skill in public:
+                        source = REPO / "agent-plugins/skills" / skill / "scripts"
+                        for helper in source.rglob("*") if source.is_dir() else ():
+                            if helper.is_file() and "__pycache__" not in helper.parts and helper.suffix != ".pyc":
+                                packaged = plugin / "skills" / skill / "scripts" / helper.relative_to(source)
+                                self.assertTrue(packaged.is_file(), packaged)
+                    preview_support = self.output / "plugins" / entry["name"] / "support"
+                    for helper in preview_support.rglob("*"):
+                        if helper.is_file() and "scripts" in helper.relative_to(preview_support).parts:
+                            packaged = plugin / "support" / helper.relative_to(preview_support)
+                            self.assertEqual(packaged.read_bytes(), helper.read_bytes())
+                    for area in ("skills", "support"):
+                        for file in (plugin / area).rglob("*.md"):
+                            for target, _ in local_destinations(file):
+                                self.assertTrue(target.is_relative_to(plugin) and target.is_file(), (file, target))
+                required = extracted / "plugins/architecture/support/review-retrospective/references/run-contract.md"
+                self.assertTrue(required.is_file())
+                required.unlink()
+                spec = extracted / "plugins/architecture/skills/review-arch/SKILL.md"
+                self.assertIn(required, [path for path, _ in local_destinations(spec)])
+                with self.assertRaises(AssertionError):
+                    for target, _ in local_destinations(spec):
+                        self.assertTrue(target.is_file(), target)
+                helper = extracted / "plugins/agent-plugins/skills/code-review/scripts/collect_review_scope.py"
+                self.assertTrue(helper.is_file())
+                helper.unlink()
+                with self.assertRaises(AssertionError):
+                    self.assertTrue(helper.is_file(), helper)
+                support_helper = extracted / "plugins/architecture/support/review-retrospective/scripts/review_learning.py"
+                self.assertTrue(support_helper.is_file())
+                support_helper.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    support_helper.read_bytes()
 
     def test_duplicate_unassigned_and_moved_review_skill_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
