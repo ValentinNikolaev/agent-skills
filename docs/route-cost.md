@@ -60,7 +60,11 @@ attempt totals.
 The synthetic standard finder fixture reproduces the historical 4,200-word
 body plus 2,145-word mandatory finder reference, or 6,345 words before
 catalogue metadata. This is a fixed comparison baseline, not a claim that the
-current body remains exactly 4,200 words. The current source can be measured
-by pointing the report at the canonical package. Growth in either required
-file increases the unique route total; moving text between required files does
-not reduce it.
+current body remains exactly 4,200 words. `body_words` excludes YAML
+frontmatter, matching the health metric. `body_frontmatter_words` is separate,
+and both it and catalogue metadata remain in `declared_route_words` and
+observed file reads. `comparable_core_words` is body plus mandatory references,
+without metadata. The 53F base revision (`fc98a4f3`) measures 4,200 body words
+and 2,145 mandatory finder-reference words, giving a 6,345-word comparable
+core. Growth in either required file increases the relevant
+total; moving text between required files does not reduce it.

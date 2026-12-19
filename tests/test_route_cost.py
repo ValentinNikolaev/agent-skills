@@ -67,9 +67,27 @@ class RouteCostTests(unittest.TestCase):
                 "routes": [{"role": "finder", "mode": "standard",
                             "mandatory": ["references/finder-and-verifier.md"]}]}
         result = route_cost.report(data, ROOT)["routes"][0]
-        self.assertEqual(result["body_words"], 4228)
-        self.assertEqual(result["mandatory_reference_words"], 2145)
-        self.assertEqual(result["declared_route_words"], 4228 + 2145 + result["catalogue_words"])
+        source = (ROOT / data["skill_dir"] / "SKILL.md").read_text(encoding="utf-8-sig")
+        body = source.split("---", 2)[2]
+        self.assertEqual(result["body_words"], len(body.split()))
+        self.assertEqual(result["mandatory_reference_words"], len((ROOT / data["skill_dir"] /
+                         "references/finder-and-verifier.md").read_text(encoding="utf-8-sig").split()))
+        self.assertEqual(result["comparable_core_words"], result["body_words"] + result["mandatory_reference_words"])
+        self.assertEqual(result["declared_route_words"], result["comparable_core_words"] +
+                         result["body_frontmatter_words"] + result["catalogue_words"])
+
+    def test_frontmatter_is_separate_but_still_costs_a_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "skill"
+            (root / "agents").mkdir(parents=True)
+            (root / "agents/openai.yaml").write_text("catalogue")
+            (root / "SKILL.md").write_text("---\nname: example\n---\nbody text")
+            row = route_cost.report({"schema_version": 1, "skill_dir": "skill", "routes":
+                                     [{"role": "finder", "mode": "standard", "reads": ["SKILL.md"]}]}, Path(tmp))["routes"][0]
+            self.assertEqual(row["body_words"], 2)
+            self.assertEqual(row["body_frontmatter_words"], 4)
+            self.assertEqual(row["observed_read_words"], 6)
+            self.assertEqual(row["declared_route_words"], 7)
 
     def test_invalid_measurements_and_missing_route_file_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:

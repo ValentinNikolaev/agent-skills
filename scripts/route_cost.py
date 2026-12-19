@@ -27,6 +27,16 @@ def _words(root: Path, names: set[str]) -> int:
     return sum(len(_file(root, name).read_text(encoding="utf-8-sig").split()) for name in names)
 
 
+def _body_parts(root: Path, name: str) -> tuple[int, int]:
+    text = _file(root, name).read_text(encoding="utf-8-sig")
+    lines = text.splitlines(keepends=True)
+    if lines and lines[0].strip() == "---":
+        for end in range(1, len(lines)):
+            if lines[end].strip() == "---":
+                return len("".join(lines[end + 1:]).split()), len("".join(lines[:end + 1]).split())
+    return len(text.split()), 0
+
+
 def report(data: dict, base: Path) -> dict:
     if data.get("schema_version") != 1:
         raise ValueError("schema_version must be 1")
@@ -37,6 +47,7 @@ def report(data: dict, base: Path) -> dict:
         raise ValueError("at least one route is required")
     catalogue = data.get("catalogue", "agents/openai.yaml")
     body = data.get("body", "SKILL.md")
+    body_words, frontmatter_words = _body_parts(root, body)
     routes = []
     all_reads: list[str] = []
     execution_route_words = 0
@@ -54,8 +65,10 @@ def report(data: dict, base: Path) -> dict:
                        "route_verified": verified,
                        "undeclared_reads": sorted(set(reads) - unique),
                        "catalogue_words": _words(root, {catalogue}),
-                       "body_words": _words(root, {body}),
+                       "body_words": body_words,
+                       "body_frontmatter_words": frontmatter_words,
                        "mandatory_reference_words": _words(root, mandatory - {catalogue, body}),
+                       "comparable_core_words": body_words + _words(root, mandatory - {catalogue, body}),
                        "conditional_reference_words": _words(root, conditional - mandatory),
                        "declared_route_words": _words(root, unique),
                        "complete_route_words": _words(root, unique) if verified else None,
