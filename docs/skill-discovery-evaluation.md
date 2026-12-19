@@ -1,13 +1,13 @@
 # Native skill discovery evaluation
 
-`scripts/evaluate_skill_discovery.py` is an opt-in, repository-only evaluator. Its default mode reads the 615 activation fixtures and writes a deterministic plan without calling a model. Each fixture has a thematic skill, prompt, category and expected skill list. The minimal profile installs that theme's plugin; marketplace installs all seven; mixed adds two inert synthetic competitors. A missing expected skill in the minimal profile is reported as `missing-ownership`, separately from a host choosing an installed wrong skill.
+`scripts/evaluate_skill_discovery.py` is an opt-in, repository-only evaluator. Its default mode reads the current 617 activation fixtures and writes a deterministic plan without calling a model. Each fixture has a thematic skill, prompt, category and expected skill list. The minimal profile installs that theme's plugin; marketplace installs all seven; mixed adds two inert synthetic competitors. A missing expected skill in the minimal profile is reported as `missing-ownership`, separately from a host choosing an installed wrong skill.
 
 ```powershell
 python scripts/evaluate_skill_discovery.py --output discovery-matrix.json
 python -m unittest discover -s tests -p test_skill_discovery_evaluation.py -v
 ```
 
-The first command produces 3,690 host/profile cells (615 × 3 × 2). The manifest contains the input hash, installed plugins and skills, expectation and ordering flag. For an explicitly ordered multi-skill fixture, add `"ordered": true` to that fixture; otherwise lists are compared without order. Positive, negative, incomplete and overlapping requests use the same grader. Empty expected and observed lists are `correct-abstention` only when invocation instrumentation is confirmed.
+The first command currently produces 3,702 host/profile cells (617 × 3 × 2). The manifest contains the input hash, installed plugins and skills, expectation and ordering flag. For an explicitly ordered multi-skill fixture, add `"ordered": true` to that fixture; otherwise lists are compared without order. Positive, negative, incomplete and overlapping requests use the same grader. Empty expected and observed lists are `correct-abstention` only when invocation instrumentation is confirmed.
 
 ## Frozen pilot matrix
 

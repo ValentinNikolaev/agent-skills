@@ -19,7 +19,13 @@ class DiscoveryEvaluationTests(unittest.TestCase):
         cls.owners = discovery.catalog()
 
     def test_every_fixture_classifies_in_every_profile(self):
-        self.assertEqual(615, len(self.cases))
+        self.assertEqual({"minimal", "marketplace", "mixed"}, set(discovery.PROFILES))
+        self.assertEqual({"codex", "claude"}, set(discovery.HOSTS))
+        source = json.loads(discovery.FIXTURES.read_text(encoding="utf-8"))
+        source_ids = [case["id"] for case in source]
+        self.assertEqual(len(source_ids), len(set(source_ids)))
+        self.assertEqual(set(source_ids), {case["id"] for case in self.cases})
+        self.assertEqual(len(source), len(self.cases))
         self.assertEqual(67, len(self.owners))
         seen = set()
         for case in self.cases:
@@ -161,8 +167,12 @@ class DiscoveryEvaluationTests(unittest.TestCase):
                                     capture_output=True, text=True, check=True)
             self.assertEqual("", result.stdout)
             rows = json.loads(output.read_text(encoding="utf-8"))
-            self.assertEqual(615 * 3 * 2, len(rows))
-            self.assertEqual({"codex", "claude"}, {row["host"] for row in rows})
+            source = json.loads(discovery.FIXTURES.read_text(encoding="utf-8"))
+            expected = {(case["id"], profile, host) for case in source
+                        for profile in discovery.PROFILES for host in discovery.HOSTS}
+            actual = [(row["case_id"], row["profile"], row["host"]) for row in rows]
+            self.assertEqual(len(expected), len(actual))
+            self.assertEqual(expected, set(actual))
             self.assertFalse(any("observation" in row for row in rows))
             guarded = subprocess.run([sys.executable, str(script), "--live", "--case", self.cases[0]["id"]],
                                      capture_output=True, text=True)
