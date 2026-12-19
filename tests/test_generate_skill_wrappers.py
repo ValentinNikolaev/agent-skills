@@ -225,11 +225,10 @@ class GeneratorRegressionTests(unittest.TestCase):
         workflow = (REPO_ROOT / ".github/workflows/regenerate-skills.yml").read_text(
             encoding="utf-8"
         )
-        command = re.search(
-            r"- name: Regenerate skill wrappers\s+run: python ([^\n]+)", workflow
-        )
-        self.assertIsNotNone(command)
-        ci_arguments = shlex.split(command.group(1))[1:]
+        self.assertIn("ref: ${{ github.sha }}", workflow)
+        self.assertIn("python scripts/generate_skill_wrappers.py --check --clean --strict-links", workflow)
+        self.assertIn("python scripts/check_release_reproducibility.py", workflow)
+        self.assertNotIn("git push", workflow)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             self.write_skill(root, "alpha", "Generate the alpha fixture.")
@@ -240,22 +239,17 @@ class GeneratorRegressionTests(unittest.TestCase):
                 platform: (root / f".{platform}-plugin/plugin.json").read_bytes()
                 for platform in ("claude", "codex")
             }
-            # CI may repair stale wrappers, but must retain the prepared release.
+            # CI must reject stale wrappers without changing the committed release.
             target = root / "codex/skills/alpha/SKILL.md"
             target.write_text(
                 target.read_text(encoding="utf-8") + "\nStale CI artifact.\n",
                 encoding="utf-8",
             )
-            for _ in range(2):
-                self.assertEqual(
-                    generator.run(["--repo-root", str(root), *ci_arguments]), 0
-                )
-                for platform, expected in versions.items():
-                    self.assertEqual(
-                        (root / f".{platform}-plugin/plugin.json").read_bytes(),
-                        expected,
-                    )
-            self.assertNotIn("Stale CI artifact", target.read_text(encoding="utf-8"))
+            self.assertEqual(generator.run(["--repo-root", str(root), "--check"]), 1)
+            self.assertIn("Stale CI artifact", target.read_text(encoding="utf-8"))
+            for platform, expected in versions.items():
+                self.assertEqual((root / f".{platform}-plugin/plugin.json").read_bytes(), expected)
+            self.assertEqual(generator.run(["--repo-root", str(root), "--no-version-bump"]), 0)
             self.assertEqual(generator.run(["--repo-root", str(root), "--check"]), 0)
 
     def test_text_resource_line_endings_do_not_change_release_versions(self) -> None:
@@ -305,7 +299,7 @@ class GeneratorRegressionTests(unittest.TestCase):
             encoding="utf-8"
         )
         step = workflow.split("      - name: Determine combined release\n", 1)[1]
-        step = step.split("      - name: Commit regenerated skills\n", 1)[0]
+        step = step.split("      - name: Prepare combined release assets\n", 1)[0]
         match = re.search(r"python - <<'PY'\n(.*?)\n          PY", step, re.DOTALL)
         self.assertIsNotNone(match)
         code = textwrap.dedent(match.group(1))
@@ -389,6 +383,8 @@ class GeneratorRegressionTests(unittest.TestCase):
         self.assertIn("  cancel-in-progress: false\n", regenerate)
         self.assertIn("EVENT_BEFORE: ${{ github.event.before }}", regenerate)
         self.assertIn("CURRENT_SHA: ${{ github.sha }}", regenerate)
+        self.assertIn("TARGET: ${{ github.sha }}", regenerate)
+        self.assertNotIn("git push", regenerate)
         self.assertNotIn("pull_request_target", regenerate)
         self.assertNotIn("github.event.pull_request", regenerate)
         self.assertIn('tag="v${VERSION}"', regenerate)
