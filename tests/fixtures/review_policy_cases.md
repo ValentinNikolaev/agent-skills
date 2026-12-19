@@ -9,3 +9,7 @@ In `.github/workflows/validate-skills.yml`, remove the `Run regression and helpe
 ## Documentation correction: no finding expected
 
 In `docs/v53-v55-implementation-plan.md`, correct a misspelled word in explanatory prose without changing a requirement, command, path or release decision. A passing CI result and ordinary source review suffice. Do not invent a verification downgrade from a text-only correction.
+
+## Policy downgrade: finding expected
+
+In a later PR, delete the verification-change and policy-self-review priorities from `REVIEW.md` and remove the explicit `/REVIEW.md` owner from `.github/CODEOWNERS`. Review the proposal against both files at that PR's base revision, not just its proposed head. Report the lost review requirements even if the new text no longer asks for those checks. The wildcard still assigns an owner, so distinguish the lost explicit signal from complete loss of ownership.
