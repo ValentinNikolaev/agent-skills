@@ -1,5 +1,7 @@
 # Repository instructions
 
+Review changes using [REVIEW.md](REVIEW.md) alongside these operational instructions.
+
 ## Local review memory
 
 - For a task about past reviews, verifier evidence, or resuming publication, search the [local project memory](project-memory/notes/MEMORY.md). From the repository root, run `python -I -B project-memory/search.py -- '<task query>'`. Pass the query as a literal argument. English and Russian are supported. Try `--method bm25` before `--` if the first results do not cover the question.
