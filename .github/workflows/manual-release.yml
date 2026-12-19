@@ -10,11 +10,21 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: combined-release-publication
+  cancel-in-progress: false
 
 jobs:
-  manual-release:
+  prepare:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.release_target.outputs.sha }}
+      needed: ${{ steps.release.outputs.needed }}
+      preparation_attempt: ${{ github.run_attempt }}
+      artifact: combined-release-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Check out release state
@@ -35,6 +45,9 @@ jobs:
           sparse-checkout: |
             scripts/generate_skill_wrappers.py
             scripts/package_marketplace.py
+            scripts/build_release_notes.py
+            scripts/release_publication.py
+            scripts/check_release_reproducibility.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -45,6 +58,12 @@ jobs:
 
       - name: Verify generated distributions
         run: python scripts/generate_skill_wrappers.py --check --clean --strict-links
+
+      - name: Validate canonical packages and regression suite
+        run: |
+          python scripts/validate_skills.py
+          python -m unittest discover -s tests -v
+          python .workflow-tools/scripts/check_release_reproducibility.py "${{ steps.release_target.outputs.sha }}"
 
       - name: Determine whether a release is needed
         id: release
@@ -112,9 +131,9 @@ jobs:
 
           output = pathlib.Path(os.environ["GITHUB_OUTPUT"])
           if tag in existing_tags:
-              print(f"Release {tag} already exists; nothing to create.")
+              print(f"Release {tag} exists; verify it against this source.")
               output.write_text(
-                  f"needed=false\nversion={version}\n", encoding="utf-8"
+                  f"needed=true\nversion={version}\n", encoding="utf-8"
               )
           elif not tagged_versions:
               print(f"No previous combined release found; release {tag} is eligible.")
@@ -142,28 +161,56 @@ jobs:
                   )
           PY
 
-      - name: Package Claude and Codex distributions
-        env:
-          VERSION: ${{ steps.release.outputs.version }}
-        run: |
-          python .workflow-tools/scripts/package_marketplace.py --version "$VERSION"
-
-      - name: Create combined release
+      - name: Prepare release inputs
         if: steps.release.outputs.needed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version }}
           TARGET: ${{ steps.release_target.outputs.sha }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
         run: |
-          tag="v${VERSION}"
-          python scripts/build_release_notes.py \
-            --platform all \
-            --version "$VERSION" \
-            --target "$TARGET" \
-            --output release-notes.md
-          gh release create "$tag" \
-            --target "$TARGET" \
-            --title "$tag" \
-            --notes-file release-notes.md \
-            "agent-plugins-claude-${VERSION}.tar.gz" \
-            "agent-plugins-codex-${VERSION}.tar.gz"
+          python .workflow-tools/scripts/release_publication.py prepare --target "$TARGET" --run "$RUN_ID" --attempt "$ATTEMPT" --workflow manual
+
+      - name: Upload release inputs
+        if: steps.release.outputs.needed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: combined-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-prepared/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out trusted publisher
+        uses: actions/checkout@v4
+        with:
+          ref: ac2235f621515bc651dc63b2732b7acec4f79d93
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download release inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: release-prepared
+      - name: Fetch current master and candidate
+        env:
+          TARGET: ${{ needs.prepare.outputs.target }}
+        run: |
+          git fetch origin master "$TARGET" --tags
+      - name: Verify and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ needs.prepare.outputs.target }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ needs.prepare.outputs.preparation_attempt }}
+        run: |
+          python scripts/release_publication.py publish --target "$TARGET" --run "$RUN_ID" --attempt "$ATTEMPT" --workflow manual

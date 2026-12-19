@@ -6,15 +6,20 @@ on:
       - master
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: regenerate-skills-master
+  group: combined-release-publication
   cancel-in-progress: false
 
 jobs:
   regenerate-skills:
     runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.release.outputs.needed }}
+      version: ${{ steps.release.outputs.version }}
+      preparation_attempt: ${{ github.run_attempt }}
+      artifact: combined-release-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Check out repository
@@ -146,30 +151,54 @@ jobs:
       - name: Prepare combined release assets
         if: steps.release.outputs.needed == 'true'
         env:
-          VERSION: ${{ steps.release.outputs.version }}
+          TARGET: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          python scripts/package_marketplace.py --version "$VERSION"
+          python scripts/release_publication.py prepare --target "$TARGET" --run "$RUN_ID" --attempt "$ATTEMPT" --workflow automatic --before "$BEFORE"
 
-      - name: Create combined plugin release
+      - name: Upload verified release inputs
         if: steps.release.outputs.needed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: combined-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-prepared/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: regenerate-skills
+    if: needs.regenerate-skills.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out trusted publisher
+        uses: actions/checkout@v4
+        with:
+          ref: ac2235f621515bc651dc63b2732b7acec4f79d93
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download release inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.regenerate-skills.outputs.artifact }}
+          path: release-prepared
+      - name: Fetch current master and tags
+        env:
+          TARGET: ${{ github.sha }}
+        run: git fetch origin master "$TARGET" --tags
+      - name: Verify and publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.release.outputs.version }}
           TARGET: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ needs.regenerate-skills.outputs.preparation_attempt }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          tag="v${VERSION}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists."
-            exit 0
-          fi
-          python scripts/build_release_notes.py \
-            --platform all \
-            --version "$VERSION" \
-            --target "$TARGET" \
-            --output release-notes.md
-          gh release create "$tag" \
-            --target "$TARGET" \
-            --title "$tag" \
-            --notes-file release-notes.md \
-            "agent-plugins-claude-${VERSION}.tar.gz" \
-            "agent-plugins-codex-${VERSION}.tar.gz"
+          python scripts/release_publication.py publish --target "$TARGET" --run "$RUN_ID" --attempt "$ATTEMPT" --workflow automatic --before "$BEFORE"
