@@ -1,11 +1,13 @@
 ---
 name: compare-skill-models
-description: Detect newly listed GPT successors, compare models on one pinned skill with matched cases and a grading key, or test skill variants with one instruction removed to see what it changes.
+description: Detect GPT successors, compare models or skill variants on pinned cases, or establish a reproducible behavioural evaluation baseline with offline controls and explicit model evidence limits.
 ---
 
 # Compare Skill Models
 
 Determine which model can perform a particular skill on the user's workload. Use a single-case review for feedback on a patch. When the instructions themselves are the variable, use the ablation section: remove one instruction and compare.
+
+For a release baseline, follow the [behavioural evaluation contract](references/behavioural-evaluation.md). It distinguishes offline harness controls from observed model behaviour and keeps missing trial cells visible.
 
 ## Check the GPT catalog
 

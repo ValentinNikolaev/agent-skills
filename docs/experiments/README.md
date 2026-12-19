@@ -1,5 +1,7 @@
 # Skill experiments
 
+The [v53 behavioural baseline](behavioural-baseline/README.md) freezes offline action, discovery and route-cost controls. Its model trials remain unevaluated.
+
 The [matched model comparison](compare-skill-models/README.md) runs the pinned review skill on K7, R2 and M4 and grades each model against the original key.
 
 The [Luna counterexample experiment](code-review-luna-counterexamples/README.md) tests an additional review pass on historical misses and ten new PRs, including four held back for the final comparison.

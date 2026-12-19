@@ -1,16 +1,16 @@
 # Upgrade from v37 or install the thematic marketplace
 
-The marketplace name is `valentin-agent-plugins`. Starting with v38 the existing plugin installs nine review and verification skills. Its review command stays `agent-plugins:code-review`. The other 49 commands require the plugin in the table. Use `plugin:skill` for a qualified call. For example, replace `agent-plugins:review-arch` with `architecture:review-arch`.
+The marketplace name is `valentin-agent-plugins`. Starting with v38 the existing plugin installs review and verification skills. Its review command stays `agent-plugins:code-review`. Use `plugin:skill` for a qualified call. For example, replace `agent-plugins:review-arch` with `architecture:review-arch`. This table covers the current public inventory. Files in a plugin's `support/` directory are dependencies, not discoverable commands.
 
 | Install this plugin | Use these skills |
 | --- | --- |
-| `agent-plugins` | `code-review`, `fix-pr`, `monitor-ci`, `plan-review`, `prove-checks`, `review-retrospective`, `review-spec`, `verify-impl`, `vet-dependency` |
+| `agent-plugins` | `code-review`, `fix-pr`, `monitor-ci`, `plan-review`, `prove-checks`, `review-replay`, `review-retrospective`, `review-spec`, `verify-impl`, `vet-dependency` |
 | `architecture` | `api-and-interface-design`, `planning-and-task-breakdown`, `review-arch`, `write-adr`, `write-spec` |
-| `development` | `claude-api`, `clean-code-comments`, `code-simplification`, `console-ux-design`, `debugging-and-error-recovery`, `deprecation-and-migration`, `fastapi-development`, `go-benchmark`, `go-security-audit`, `php-modernization`, `test-driven-development`, `typescript-type-design`, `uv-project-workflow`, `zod` |
-| `docs-and-pages` | `audit-docs`, `github-pages-audit`, `github-pages-content`, `github-pages-create`, `github-pages-design`, `github-pages-improve` |
+| `development` | `admin-dashboard-design`, `claude-api`, `clean-code-comments`, `code-simplification`, `console-ux-design`, `cross-repo-development`, `debugging-and-error-recovery`, `deprecation-and-migration`, `fastapi-development`, `go-benchmark`, `go-security-audit`, `php-modernization`, `test-driven-development`, `typescript-type-design`, `uv-project-workflow`, `zod` |
+| `docs-and-pages` | `audit-docs`, `github-pages-audit`, `github-pages-content`, `github-pages-create`, `github-pages-design`, `github-pages-improve`, `plan-docs`, `write-api-reference`, `write-developer-docs` |
 | `education` | `education-adaptive-tutoring`, `education-assessment-design`, `education-curriculum-analysis`, `education-exam-preparation`, `education-instructional-design`, `education-learning-analytics`, `education-learning-diagnostics`, `education-learning-science`, `education-materials-review`, `education-orchestrator` |
 | `writing-and-career` | `ai-detector`, `discussion-reply`, `editorial-writing`, `humanizer`, `linkedin-featured-proof`, `linkedin-profile-optimizer`, `write-cover-letter` |
-| `project-tools` | `audit-memory`, `business-viability-assessment`, `council`, `create-memory`, `ingest-memory`, `update-memory`, `wrap-agent-skill` |
+| `project-tools` | `audit-memory`, `business-viability-assessment`, `compare-skill-models`, `council`, `create-memory`, `end-of-task-report`, `flow-timing`, `ingest-memory`, `update-memory`, `wrap-agent-skill` |
 
 ## Install or upgrade
 
