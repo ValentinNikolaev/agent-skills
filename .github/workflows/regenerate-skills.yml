@@ -20,7 +20,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: master
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -28,7 +28,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Capture plugin versions before regeneration
+      - name: Verify triggering revision
+        env:
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$CURRENT_SHA" || { echo 'Checkout does not match triggering commit.' >&2; exit 1; }
+
+      - name: Verify committed generated distributions
+        run: python scripts/generate_skill_wrappers.py --check --clean --strict-links
+
+      - name: Capture committed plugin versions
         id: before
         run: |
           python -c 'import json, os, pathlib; output = pathlib.Path(os.environ["GITHUB_OUTPUT"]); claude = json.loads(pathlib.Path(".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]; codex = json.loads(pathlib.Path(".codex-plugin/plugin.json").read_text(encoding="utf-8"))["version"]; output.open("a", encoding="utf-8").write(f"claude_version={claude}\ncodex_version={codex}\n")'
@@ -39,58 +48,7 @@ jobs:
           EVENT_BEFORE: ${{ github.event.before }}
           CURRENT_SHA: ${{ github.sha }}
         run: |
-          base="$EVENT_BEFORE"
-          if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]]; then
-            base="$(git rev-parse "$CURRENT_SHA^" 2>/dev/null || true)"
-          fi
-
-          BASE_SHA="$base" python - <<'PY'
-          import json
-          import os
-          import pathlib
-          import subprocess
-
-          output = pathlib.Path(os.environ["GITHUB_OUTPUT"])
-          base = os.environ.get("BASE_SHA", "")
-
-          def read_json(path: str) -> dict:
-              if not base:
-                  return {}
-              result = subprocess.run(
-                  ["git", "show", f"{base}:{path}"],
-                  check=False,
-                  capture_output=True,
-                  text=True,
-              )
-              if result.returncode != 0:
-                  return {}
-              try:
-                  value = json.loads(result.stdout)
-              except json.JSONDecodeError:
-                  return {}
-              return value if isinstance(value, dict) else {}
-
-          current = {
-              "claude": json.loads(
-                  pathlib.Path(".claude-plugin/plugin.json").read_text(encoding="utf-8")
-              ),
-              "codex": json.loads(
-                  pathlib.Path(".codex-plugin/plugin.json").read_text(encoding="utf-8")
-              ),
-          }
-
-          lines = []
-          for platform in ("claude", "codex"):
-              path = f".{platform}-plugin/plugin.json"
-              previous_version = read_json(path).get("version")
-              current_version = current[platform].get("version")
-              changed = bool(current_version) and previous_version != current_version
-              lines.append(f"{platform}_changed={'true' if changed else 'false'}")
-              lines.append(f"{platform}_previous={previous_version or 'none'}")
-              lines.append(f"{platform}_current={current_version or 'unknown'}")
-
-          output.open("a", encoding="utf-8").write("\n".join(lines) + "\n")
-          PY
+          python scripts/release_push_versions.py "$EVENT_BEFORE" "$CURRENT_SHA" "$GITHUB_OUTPUT"
 
       - name: Validate canonical skill packages
         run: python scripts/validate_skills.py
@@ -98,8 +56,8 @@ jobs:
       - name: Run regression and helper smoke tests
         run: python -m unittest discover -s tests -v
 
-      - name: Regenerate skill wrappers
-        run: python scripts/generate_skill_wrappers.py --clean --no-version-bump
+      - name: Check isolated reproducibility
+        run: python scripts/check_release_reproducibility.py "$GITHUB_SHA"
 
       - name: Verify generated distributions
         run: python scripts/generate_skill_wrappers.py --check --clean --strict-links
@@ -185,24 +143,6 @@ jobs:
           )
           PY
 
-      - name: Commit regenerated skills
-        id: commit
-        run: |
-          if [ -z "$(git status --porcelain -- README.md claude/skills codex/skills plugins .agents/plugins/marketplace.json .claude-plugin .codex-plugin/plugin.json)" ]; then
-            echo "No generated skill changes to commit."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md claude/skills codex/skills plugins .agents/plugins/marketplace.json .claude-plugin .codex-plugin/plugin.json
-          git commit -m "chore: regenerate skill wrappers [skip ci]"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git push
-
       - name: Prepare combined release assets
         if: steps.release.outputs.needed == 'true'
         env:
@@ -215,7 +155,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
-          TARGET: ${{ steps.commit.outputs.sha }}
+          TARGET: ${{ github.sha }}
         run: |
           tag="v${VERSION}"
           if gh release view "$tag" >/dev/null 2>&1; then
