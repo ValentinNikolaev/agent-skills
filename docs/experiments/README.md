@@ -1,5 +1,7 @@
 # Skill experiments
 
+The [paired benchmark runner](paired.md) freezes task inputs, collects first attempts and replays independent grades offline.
+
 The [v53 behavioural baseline](behavioural-baseline/README.md) freezes offline action, discovery and route-cost controls. Its model trials remain unevaluated.
 
 The [matched model comparison](compare-skill-models/README.md) runs the pinned review skill on K7, R2 and M4 and grades each model against the original key.
