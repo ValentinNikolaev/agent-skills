@@ -21,6 +21,7 @@ CATEGORY_TIERS = {
 }
 VERDICTS = ("CONFIRMED", "PLAUSIBLE", "REFUTED")
 FINDER_REFERENCE = "references/finder-and-verifier.md"
+DEEP_REFERENCE = "references/deep-review.md"
 SMALL_DELTA_REFERENCE = "references/delta-small.md"
 DEPTHS = ("quick", "standard", "deep", "delta-small")
 REFUTATIONS = (
@@ -144,6 +145,9 @@ def prepare_report(
         required_reference = SMALL_DELTA_REFERENCE if depth == "delta-small" else FINDER_REFERENCE
         require(required_reference in references,
                 f"{depth} review is INCOMPLETE: coordinator must read {required_reference}")
+    if depth == "deep":
+        require(DEEP_REFERENCE in references,
+                f"deep review is INCOMPLETE: coordinator must read {DEEP_REFERENCE}")
     if depth == "delta-small":
         delta = document.get("delta")
         require(isinstance(delta, dict), "declare delta scope and required check results")

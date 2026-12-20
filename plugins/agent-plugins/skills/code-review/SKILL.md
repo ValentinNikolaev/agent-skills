@@ -7,18 +7,13 @@ description: Read-only review of local or PR diffs, test gaps, UI/UX, accessibil
 
 Discover failure scenarios, then independently verify them. Report confirmed defects and plausible risks with evidence and verification verdicts.
 
-Approve changes that preserve or improve code health. Personal preference and unrelated debt do not block approval.
+Approve changes that preserve or improve code health. Personal preference and unrelated debt do not block approval. Follow the mode and report contracts below; a shorter display never reduces the checks.
 
 ## Keep execution read-only
 
-Keep reviewed files and Git/PR state untouched. Permitted outputs are a requested report, host rendering and the project integration entry below. When the caller says “do not build, test or run anything”, use [static-only evidence](references/report-contract.md#static-only-evidence) at any depth. Read source, diffs and supplied evidence only. Skip builds, tests, mutants, linters, write-producing scripts and memory updates. Apply helper checks by reading. Narrower caller restrictions keep their stated scope.
+Do not change reviewed files or Git/PR state. Outputs are the report, requested host rendering and project integration entry. If the caller forbids builds/tests/runs, use [static-only evidence](references/report-contract.md#static-only-evidence): read source, diffs and supplied evidence; skip executable checks, mutants and memory updates. Narrower restrictions win. Only the controller [selects models](references/model-routing.md) and assigns direct finders/verifiers/sweep; workers never delegate.
 
-Only the controlling session [selects reviewer models](references/model-routing.md) from user preferences or measured defaults and assigns direct finders, verifiers and sweep agents. Workers inherit the assignment and return evidence for sibling verification. Never delegate recursively.
-
-Apart from a requested report, checks must leave the checkout untouched, including dependencies, lockfiles, caches, generated files and test artifacts. Never run plain `go mod tidy`, `go get` or `-mod=mod` against checkout module files. Use `go mod tidy -diff` when supported, or isolate both module and checksum files with `-modfile=<scratch>/review.mod` outside the checkout. See [Go verification](references/review-go.md#verification). Report checks requiring checkout writes as unrun.
-
-Compare checkout state before and after checks. On unexpected writes, stop the check, disclose it and verify against the original revision or captured input. Preserve concurrent changes and exclude reviewer-created lines from PR evidence.
-
+Checks must leave the checkout, dependencies, locks, caches and generated files untouched. Do not run checkout-writing `go mod tidy`, `go get` or `-mod=mod`; use supported `go mod tidy -diff` or isolated `-modfile=<scratch>/review.mod` with checksum outside checkout ([Go verification](references/review-go.md#verification)). Compare checkout state before/after. On unexpected writes, stop, disclose and verify original input; preserve concurrent changes and exclude reviewer-created lines.
 ## Route exclusively
 
 - Use this skill only when code already changed or a diff exists.
@@ -38,7 +33,7 @@ Accept `quick | standard | deep | delta-small` (also `--depth <value>`), default
 
 - `quick`: inspect hunks only, favor precision, and disclose the enclosing-function and cross-file coverage limit. Keep discovery separate from verification; do not silently downgrade a retained plausible risk or claim standard coverage.
 - `standard`: use the existing file, caller, test, language, and conditional checks plus the finder angles and independent verifier below.
-- `deep`: use standard coverage, then perform the post-verification gap sweep and apply the vote-retention rule, both in [finder angles and reviewer roles](references/finder-and-verifier.md).
+- `deep`: use standard coverage, then read [deep votes and the gap sweep](references/deep-review.md) and perform them after baseline verification.
 - `delta-small`: on request, follow only the [small-delta procedure](references/delta-small.md) through handoff for review-fix rounds of ≤60 changed production logic lines.
 
 Default to a full, uncapped report. Accept `--max-findings N` (nonnegative integer) and `--format compact` for display only. Reject invalid values. All retained findings and material verification limits inform the merge verdict.
@@ -47,109 +42,42 @@ For `findings_file=PATH`, save the [complete uncapped report](references/report-
 
 ## Establish scope and intent
 
-Capture the run record as the [run contract](../review-retrospective/references/run-contract.md#capture-records) describes, keeping it in the requested report or existing scope/handoff.
+Capture the [run record](../review-retrospective/references/run-contract.md#capture-records). For a fix round, apply [delta checks](references/conditional-checks.md#review-fix-deltas) once from last reviewed to new head, record sibling closure by class/site, pass [prior decisions](references/review-cost-examples.md#prior-decisions) to both reviewers, and [supervise repeats](references/finder-and-verifier.md#supervise-repeat-rounds).
 
-For a fix round, apply the [delta checks](references/conditional-checks.md#review-fix-deltas) once from last reviewed head to new head. Review just the delta and touched functions at the chosen depth. Record sibling outcomes by class and site with the closure evidence, including in compact reports.
+1. Read the host's `code-review-integration` entry; follow [project review assets](references/project-review-assets.md) to verify/discover rules at the reviewed revision, including path-scoped rules. Stop `INCOMPLETE` on unresolved named rules.
+2. Record root, status and starting SHA. Re-resolve the head before reporting. If it moved, review the delta and recheck. For rewritten chains compare old/replacement commit trees; carry findings only across identical trees. Report unavailable objects or live heads.
+3. Establish intent from request, current issue/spec/[PR description](references/project-review-assets.md#pr-description-source), tests and dated decisions. Pair external findings with their request-time description; name stale evidence.
+4. Verify base in order: caller base, provider PR base, remote default, local `main`/`master`/`develop`. Ask only if none is verifiable.
+5. Collect merge-base-to-working-tree scope including committed, staged, unstaged and untracked paths. Filter supplied paths within the root. Prefer `python -I "<skill-dir>/scripts/collect_review_scope.py" --compact` (`--base` for provider base). For remote-only work use provider diff/metadata and disclose excluded working-tree changes.
 
-Pass [prior decisions](references/review-cost-examples.md#prior-decisions) to both reviewers before a repeat review and [supervise repeat rounds](references/finder-and-verifier.md#supervise-repeat-rounds).
-
-1. Read the project's host-memory entry `code-review-integration` first. Follow [project review assets](references/project-review-assets.md) to verify or discover the project's review material, resolve pointers at the reviewed revision, and record provenance and applicable IDs. Read repository instructions and path-scoped rules. If rules the project names stay unresolved, [stop the round](references/project-review-assets.md#stop-when-rules-cannot-be-read) as `INCOMPLETE` and report it. Do not review without them.
-2. Record the root, `git status --short` and starting head SHA. Re-resolve the reviewed branch or PR head immediately before reporting. If it moved, review `<reviewed>..<new>` as a delta in this pass, check the head again and report both SHAs. For a rewritten or re-signed chain, compare the corresponding old and replacement commits with `git rev-parse <sha>^{tree}` for each. State whether the trees match. Carry findings across identical trees, recheck changed paths otherwise. If an object or live head is unavailable, report that limit.
-3. Derive intent from the request, issue, spec, [PR description](references/project-review-assets.md#pr-description-source) and tests. Check saved criteria against this work item's latest decision. Pair an external review's head with its request-time description. Resolve conflicts against the dated decision and code. Name the stale artifact or missing evidence.
-4. Choose the first verified base in order: caller-supplied base, provider-reported PR base, remote default branch, existing local `main`, `master` or `develop`. Ask if none can be verified.
-5. Collect one current-state diff from the merge base to the working tree so committed, staged, and unstaged tracked changes are represented together. Treat every line of an untracked file as added.
-6. If the user supplied paths, filter the unified scope to those paths after resolving them inside the repository.
-
-Resolve `<skill-dir>` to this file’s directory. For local Git scope, prefer `python -I "<skill-dir>/scripts/collect_review_scope.py" --compact` with `--base` for a provider-reported base. Its JSON identifies the base, merge base, sources, changed files, hunks and untracked files.
-
-For a remote-only PR, read the provider or CLI diff and its base/head metadata. State whether working-tree changes were excluded.
-
-If the scope is empty, report that and stop. If it is unusually large or contains generated bulk, state the baseline coverage strategy and exclusions; do not imply exhaustive coverage.
-
+If scope is empty, stop and report it. For generated bulk or large scope, state the coverage strategy and exclusions without claiming exhaustive coverage. Resolve `<skill-dir>` to this file's directory.
 ## Complete the baseline review first
 
-Perform the useful bounded review before asking about optional, token-intensive work. Standard and deep follow the steps below; quick inspects the hunks and supplied evidence without the broader context expansion. Record coverage limits.
+Do the bounded review before offering optional extensions. At standard/deep inspect every non-generated changed hunk and test; use tests to establish intent, read whole reasonably sized changed logic/contracts, and trace callers, guards, configuration and callees before claiming a broken or unused path. For large/mechanical files, use targeted context and disclose it. Trace a normal and highest-risk edge path for non-trivial logic. Exclude generated noise unless its source generated it incorrectly. Quick keeps hunk-only scope and its limits.
 
-1. Inspect every changed hunk and every non-generated changed path.
-2. Review changed and nearby tests before implementation when they reveal intended behavior.
-3. Read the complete current file for non-trivial changed logic and public contracts when reasonably sized. For very large or mechanical files, read targeted context, definitions, and callers and disclose the limit.
-4. Search callers, implementations, guards, configuration, and nearby tests before claiming missing use, broken contracts, or absent coverage.
-5. Exclude generated artifacts as findings targets unless the source change generated them incorrectly.
-6. Trace one normal scenario and the highest-risk edge scenario through non-trivial logic. Skip traces for mechanical changes and say why.
-7. Apply the [matcher](references/conditional-checks.md#matchers-on-serialized-input) and [classification-boundary](references/conditional-checks.md#classification-boundaries) checks to each new or changed serialized-input matcher or behavior-driving classification, and the [review-fix delta checks](references/conditional-checks.md#review-fix-deltas) once per round for review fixes meeting the risk trigger. Apply the [external-data reader checks](references/conditional-checks.md#readers-of-external-data) to changed decoders and mappers. Trace [numeric limits](references/conditional-checks.md#numeric-limits) and [inserted processing stages](references/conditional-checks.md#inserted-processing-stages) in scope.
+Apply the [project rules, per-rule test/comment pass, and wire-contract pass](references/project-review-assets.md) at every depth, including quick. Check added fields and files during fix deltas, all changed comment-bearing extensions, and closed sets against independent contract literals. A project-named rule that remains unread makes the round `INCOMPLETE` without a merge verdict.
 
-At every depth, complete the [per-rule and test/comment passes](references/project-review-assets.md#apply-the-checklist) and the [contract pass](references/project-review-assets.md#contract-and-wire-changes). Quick includes their consumer and rule evidence. Apply them to features, fields, config keys and files added in a delta. A comment budget covers every changed file type that carries comments, such as `.proto`, not only the main language. List the extensions checked.
+At standard/deep the coordinator reads [all finder angles and reviewer roles](references/finder-and-verifier.md) before assignment or baseline work, completes every applicable angle, and records the partition ledger. A missing or truncated read is `INCOMPLETE`, including when output is compact or findings are empty. Quick still separates discovery and verification. Record the paths actually read; a summary or truncated output does not establish a reference read.
 
-At standard and deep depth, the coordinator must read [finder angles and reviewer roles](references/finder-and-verifier.md) in full before assigning or performing baseline passes. Apply every finder angle and the specified verification and sweep procedures. A missing or truncated read makes the run `INCOMPLETE` until corrected, even for compact output or zero findings. Never downgrade depth or issue a merge verdict to bypass it.
+Apply the [tests and verification](references/conditional-checks.md#tests-and-verification) and other conditional checks when their trigger appears: serialized-input matchers; [readers of external data](references/conditional-checks.md#readers-of-external-data); classification and numeric boundaries; inserted stages; event order; persisted shortcuts; concurrent writers; resumable scans; configuration/bootstrap; external service failures, partial writes, [compensation addressed by identifier](references/conditional-checks.md#compensation-addressed-by-identifier), redelivery and [advice text chosen by code and state](references/conditional-checks.md#advice-text-chosen-by-code-and-state); sibling implementations; dependency and CI changes; and [tests that replace the checked component](references/conditional-checks.md#tests-that-replace-the-checked-component). Use the [review-fix delta](references/conditional-checks.md#review-fix-deltas) once per qualifying round. For moved effects, compound decisions, mock outbound calls or a claim that a test misses a regression or breaks on safe refactor, also read [dispatch and test evidence](references/dispatch-and-test-evidence.md).
 
-For effects moved across a mode dispatch, changed compound decisions, or a claim that a test misses a regression or breaks on a safe refactor, apply the [dispatch and test evidence checks](references/dispatch-and-test-evidence.md). Also use them when a changed mock assertion represents a contractual outbound call.
+Read language guidance according to executed behavior, including inline programs in CI, shell, containers and templates: [Go](references/review-go.md) for Go/tests or `go.mod`/`go.sum` (its read-only Dependabot reconciliation applies even in quick); [TypeScript](references/review-typescript.md) for TS, declarations or module/build config; [Next.js fetch](references/review-nextjs.md) for a new patched server `fetch` call to a service checking framing, body integrity or size; [Python](references/review-python.md); [FastAPI](references/review-fastapi.md) for endpoint/dependency/response/streaming changes after checking installed versions; [PHP](references/review-php.md) including PHP templates; [Terraform/OpenTofu](references/review-terraform.md) for affected stacks/providers/modules or selecting CI, excluding other HCL; and [shell](references/review-shell.md) for Makefiles, scripts, hooks or inline CI commands. Apply cross-language contracts once. These reads do not authorise installation, migration or a broad audit.
 
-Record paths actually read. Credit a check only after reading its owning reference. A summary does not count. Truncated output establishes only the visible portion. Disclose unread applicable guidance.
-
-Start every report, compact output included, with one scope line: `Scope: base=<base>; sources=<included change sources>; filters=<path filters>; exclusions=<...>; assumptions=<...>; depth=<depth>; verifier=<independent|inline>; references_read: <paths>; finder_passes: <completed>/<required>; partitions: <file/function partitions or ledger link>; limits: <unread checks, reduced coverage, verification limits>; cut: <count>`.
-
-Read applicable [conditional checks](references/conditional-checks.md) for event order, persisted shortcuts, retention, concurrent writers, resumable scans, [service failures](references/conditional-checks.md#external-services-and-fallbacks), [partial writes](references/conditional-checks.md#multi-system-writes), [rollbacks](references/conditional-checks.md#compensation-addressed-by-identifier), [redelivery](references/conditional-checks.md#queues-and-retrying-workers), configuration/bootstrap, [framework test doubles](references/conditional-checks.md#tests-that-replace-the-checked-component) and [status advice](references/conditional-checks.md#advice-text-chosen-by-code-and-state). Include [parallel implementations](references/conditional-checks.md#readability-and-architecture) for added sibling services, handlers or adapters and [dependencies](references/conditional-checks.md#dependencies-and-lockfiles) for additions or upgrades. Read [CI workflow checks](references/conditional-checks.md#ci-workflows) only for changed CI configuration.
-
-Load only the language references needed by changed behavior and its tests:
-
-- Go behavior/tests, or any changed `go.mod` or `go.sum` (including nested modules): [references/review-go.md](references/review-go.md). For manifest/checksum changes, its read-only Dependabot reconciliation is part of the baseline at every depth, including quick; include its outstanding-alert inventory and access limits in verification evidence. This bounded check does not require approval for an optional broad audit.
-- TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`), declarations, or related module/build configuration: [references/review-typescript.md](references/review-typescript.md).
-- For a new call through Next.js's patched server-side `fetch` to a service that checks request framing, body integrity, or body size, apply the [Next.js fetch checks](references/review-nextjs.md).
-- Python: [references/review-python.md](references/review-python.md).
-- FastAPI endpoints, dependencies, response models, or streaming changes: also read [references/review-fastapi.md](references/review-fastapi.md) after establishing the installed FastAPI/Pydantic versions.
-- PHP or PHP-backed templates: [references/review-php.md](references/review-php.md).
-- Terraform/OpenTofu configuration, provider locks, module sources, or CI that selects, plans or applies affected stacks: [references/review-terraform.md](references/review-terraform.md). HCL for another tool does not trigger this guidance.
-- Makefiles (`Makefile`, `makefile`, `GNUmakefile`, `*.mk`), shell scripts, hook commands, or CI steps: [references/review-shell.md](references/review-shell.md), including inline commands in configuration files. For CI configuration changes, also apply the conditional CI checks above.
-
-Select references by executed behavior, including inline programs in shell, CI, containers, and templates. Apply each reference to its code and trace cross-language contracts once. Use shared evidence and severity rules and one verdict. Language presence alone does not authorize an audit, dependency installation, formatting fixes, or migration.
-
-Load detailed references only when the changed paths make them relevant and local repository guidance does not already answer the question:
-
-- [testing-patterns.md](references/testing-patterns.md) for JavaScript or TypeScript tests when its Jest, React Testing Library, Supertest, or Playwright examples match the repository's actual tools; otherwise use the local runner and the TypeScript review reference;
-- [security-checklist.md](references/security-checklist.md) for web trust boundaries, authentication, authorization, input handling, dependency security, or LLM features;
-- [performance-checklist.md](references/performance-checklist.md) for web, database, API, rendering or resource concerns. Apply [optimization checks](references/conditional-checks.md#optimization-claims) to changed matchers and performance claims;
-- [accessibility-checklist.md](references/accessibility-checklist.md) for UI behavior diffs at every depth. For each new interactive control, follow shared component styles and record the [adjacent hit-area check](references/accessibility-checklist.md#adjacent-hit-areas) in coverage;
-- [observability-checklist.md](references/observability-checklist.md) for production logs, metrics, traces, alerts, and telemetry verification;
-- [definition-of-done.md](references/definition-of-done.md) only when the repository defines a completion gate or the user asks for merge readiness.
-
-Repository rules override these vendored snapshots, and any commands or measurements they suggest remain subject to the high-cost approval gate.
-
+Load focused references only on their triggers: [testing patterns](references/testing-patterns.md) for matching Jest, RTL, Supertest or Playwright tools; [security](references/security-checklist.md) for trust/auth/input/dependency/LLM boundaries; [performance](references/performance-checklist.md) for resource, web, DB, API or rendering concerns; [accessibility](references/accessibility-checklist.md) for every UI behavior diff, including adjacent hit areas of new controls; [observability](references/observability-checklist.md) for production telemetry; [definition of done](references/definition-of-done.md) for a repository gate or merge-readiness request. Project rules override vendored snapshots. Commands and measurements remain subject to the high-cost gate.
 ## Analyze applicable dimensions
 
-Evaluate only dimensions touched by the change. Mark the rest `not-applicable`.
+Evaluate touched dimensions, marking others `not-applicable`: correctness/requirements/data flow; errors/recovery/partial failure; UI/UX/accessibility (disabled reasons, validation, truthful state, ordering, reachable recovery); auth/validation/secrets/privacy; concurrency/lifecycle; readability and introduced dead code; contracts/migrations/architecture/rules; deletion/movement/rename completeness; dependencies/locks/supply chain; performance/resources; corrupt/empty external data; test validity and independent contract literals; logs/metrics/traces, units, polarity and sensitive content.
 
-- correctness, requirements, and data flow;
-- error handling, recovery, and partial failure;
-- UI/UX and accessibility: visible reasons for disabled actions, surfaced validation failures, truthful control states, explicit list ordering, and reachable recovery paths;
-- authentication, authorization, validation, secrets, and privacy;
-- concurrency and lifecycle management;
-- readability, control-flow simplicity, and dead code introduced by the change;
-- public contracts, migrations, architecture, and repository rules;
-- deletion, movement, and rename completeness;
-- dependencies, lockfiles, and supply-chain boundaries;
-- performance and resource bounds;
-- edge cases and corrupt or empty external data;
-- test coverage and test validity, including contract literals independent of production constants;
-- logs, metrics, traces, units, polarity, and sensitive content.
-
-For structural concerns, name the smallest useful move: remove an unnecessary abstraction, make a type boundary explicit, consolidate duplicate branches, separate orchestration from business logic, reuse the canonical helper, or move feature logic to its owning module. A refactor should remove concepts or branches, not merely relocate them.
-
+For structural findings name the smallest useful move: remove abstraction, clarify types, consolidate branches, separate orchestration/business logic, reuse canonical helpers or move logic to its owner. A refactor should remove concepts or branches, not merely relocate them.
 ## Generate candidates, then verify
 
-The finder records every candidate with a nameable failure scenario (stable CR ID, location, category, a concise summary, and `inputs/state -> wrong result or crash`) and preserves it until verification: do not filter, rank by confidence, retract, or replace a candidate with a question during discovery. Grounding is a later pass; a bare preference without a scenario is not a candidate.
+The finder records every nameable failure scenario with a stable CR ID, location, category, summary and `inputs/state -> failure`. Preserve candidates until verification; do not filter by confidence or turn a source-grounded risk into a question during discovery. A bare preference without a failure scenario is not a candidate.
 
-When an Agent/subagent tool is available, the top-level coordinator assigns one fresh verifier who did not find the candidates. Give it the diff, relevant files, applicable instructions, intended behavior, and candidate list, without the finder's reasoning or proposed verdicts. This verifier is part of the baseline, not an optional high-cost extension. Without that tool, verify inline after discovery and disclose the lack of an independent reviewer. `verifier=inline` blocks any gate needing independent verification. On Orca: [two-session review](references/orca-two-session-review.md). Quick keeps the verifier within the same hunk-only scope.
+Assign one fresh non-finder verifier when an Agent/subagent tool permits it; send the diff, relevant files/rules, intent and candidate scenarios without finder reasoning or proposed verdicts. This is mandatory baseline verification, including zero-candidate reviews. Without a tool, verify after discovery and disclose `verifier=inline`; that cannot satisfy a gate requiring independence. For Orca use the [two-session route](references/orca-two-session-review.md). Quick verification stays within hunks. Read [claim checks](references/verify-review-claims.md) before retaining any finding.
 
-Before retaining a finding, apply [the claim check](references/verify-review-claims.md) to its exact public wording, including at quick depth. Establish what this patch makes wrong for a supported caller, or which promised outcome a changed test can lose. Use the same input at base and head. Check the strongest counterexample before assigning an outcome:
+Use the same input at base and head and test the strongest counterexample. `CONFIRMED` needs a traced trigger, wrong result and quoted code. `PLAUSIBLE` needs a realistic conditional mechanism, quote and confirmation step; races, nil on error/cold-cache/optional-field paths, partial retry, boundaries and regex/allowlist anchor loss stay in Findings unless disproved. `REFUTED` needs contradicting code, invariant/type, diff guard or trace proving no observable effect for the stated trigger. Frequency, a happy-path test or failed reproduction alone cannot refute it. Keep confirmed/plausible findings open. Questions require evidence outside the repository; local unread checks are limits. Severity follows impact, not uncertainty.
 
-- `CONFIRMED`: name the trigger and wrong result and quote the supporting line. Execution is useful but not required when the source trace establishes both.
-- `PLAUSIBLE`: name the real mechanism and conditional trigger (timing, environment, configuration, or state), quote the relevant line, and state what would confirm it. Realistic races, nil on error/cold-cache/optional-field paths, partial failure plus retry, boundary off-by-one errors, and regex/allowlist anchor loss remain findings when not disproved.
-- `REFUTED`: cite and quote contradicting code, an invariant or type making the scenario impossible, a guard in this diff, or a source trace proving no observable effect, and show that it covers the proposed trigger, not just the normal path. A stronger-sounding counterargument, low frequency, a happy-path test, or lack of reproduction is not refutation.
-
-Keep `CONFIRMED` and `PLAUSIBLE` in Findings with the verdict shown. Questions are only for hypotheses requiring evidence outside the repository, such as production data, database or prompt contents, or undocumented provider behavior. A source-grounded plausible mechanism stays in Findings even if a production sample would help confirm occurrence. Missing local inspection or unrun checks are verification limits, not a reason to park a candidate in Questions. Severity follows the demonstrated impact; uncertainty alone does not raise priority.
-
-Exclude formatter-owned style, generated-file noise, and unrelated debt. An unchanged line inside a touched function is in scope when this change re-exposes its defect or the stated fix should have addressed it; explain that causal connection. Local code that duplicates a capability of a dependency this work item adds is a finding too, not inherited debt. Conventions require the exact quoted rule, its file path, and the violating line; without the quote the finding is rejected as unsupported policy and kept in the audit record, which does not prove a runtime path safe. Quantify impact only when evidence supports the estimate. References retain their technical checks; candidate disposition follows this three-outcome contract.
-
+Exclude formatter style, generated noise and unrelated debt. Include an unchanged touched-function defect when the patch re-exposes it or promised to fix it, and local duplication of a capability newly supplied by the dependency. For convention findings quote the exact binding rule/path and violating line; unsupported policy stays in the audit record. Sweep confirmed mechanisms across siblings. Quantify only supported impact.
 ## Coordinator follow-up on an empty review or measured mismatch
 
 Finish ordinary discovery and verification first. Keep the supplemental brief out of the first-pass assignment. If the result is empty and the patch changes an observable operation, its assertions, or an explicit compatibility promise, use the [counterexample pass](references/quick-review.md) once before reporting. Keep the selected depth and existing agent budget. Reuse the assigned verifier for new candidates, or perform the two roles in order when working inline. Skip this pass for a documentation-only change with no behavioral promise.
@@ -158,18 +86,9 @@ When a bounded check already provides numeric expectations and actual results, [
 
 ## Verify the verification story
 
-- Carry measured budget risks across deltas with their revision, conditions and pending acceptance check until the agreed measurement or owner decision settles them.
-- Attribute tests, builds, lint, types, manual checks, screenshots and before/after evidence to their source. Claim execution only for results you observed yourself.
-- When behavior-defining data lives outside the repository (prompts, knowledge-base/rule rows, feature flags, remote config), record the source and capture time of any snapshot used as evidence and compare it with edits mentioned in the issue/PR discussion. A snapshot older than a known edit is a verification limit, not evidence of current content. Name the fresh read needed to confirm it; unknown capture time or edit chronology also limits verification.
-- Passing tests alone do not establish coverage. Before requesting another test, name the concrete regression it should catch and check whether an existing case already covers it. Prefer the smallest useful extension over a parallel suite. Review added tests for brittle copy assertions and unrelated framework or global behavior using [the conditional test checks](references/conditional-checks.md#tests-and-verification); test counts and new public methods alone do not establish a coverage gap.
-- For mocks or stubs on the changed path, identify the real selection, parsing, precedence, or persistence behavior they replace. Cite separate source or execution evidence for that behavior, or mark it unverified; mutation controls on orchestration do not validate a stubbed framework contract.
-- Treat a coverage percentage as measured only when a coverage tool produced it for the relevant code.
-- Identify the pre-fix behaviour a regression test should reject. When permitted and proportionate to an important claim, run it in scratch against the pre-fix and fixed code. Verify the intended assertion fails before and passes after. Otherwise disclose the unobserved failure.
+Carry measured budget risks across deltas until measurement or an owner decision closes them. Attribute every test, build, lint, type, manual, screenshot and before/after result to its source and revision; claim only execution you observed. For behavior-defining external data, capture source/time and compare known edits; stale or undated snapshots limit verification. For changed mocks, trace the real framework selection/parsing/precedence/persistence they replace or mark it unverified. A passing test or mutation of orchestration does not prove a stubbed contract. Coverage percentages require a coverage tool.
 
-When execution is permitted, use cheap, targeted read-only checks or isolated scratch controls customary for the repository to verify a material candidate.
-
-Before the verdict, revisit exclusions and assumptions, including supported development configurations. A material unverified assumption precludes `APPROVE`. Name the missing evidence and a concrete check.
-
+For missing-test claims, name the regression and check existing cases first. Prefer the smallest extension. If permitted and proportionate, show a pre-fix failure and fixed pass; otherwise disclose the missing red control. Use cheap read-only checks to verify material candidates. Revisit exclusions and supported configurations before the verdict. A material unverified assumption bars `APPROVE` and needs a concrete next check.
 ## Learn from external review evidence
 
 When third-party findings are supplied, read [external review learning](references/external-review-learning.md) to verify their claims and distinguish reusable improvements from local policy. This remains a read-only assessment unless skill or memory maintenance is already authorized.
@@ -178,25 +97,7 @@ When supplied previous runs or new outcome evidence reveal a material miss, fals
 
 ## Offer high-cost checks only after the baseline report
 
-Do not run token-, context-, time-, network-, or compute-intensive extensions outside the authorized review scope without approval after the baseline report. Existing authorization, repository-required checks, and bounded verification needed to resolve a material finding do not require another permission question. Judge actual scope, cost, and side effects rather than treating a command name as inherently expensive. Optional extensions can include:
-
-- exhaustive repository-wide call-graph or dead-code analysis beyond affected contracts;
-- full test suites (except the [CI-equivalent run](references/conditional-checks.md#tests-and-verification) a shared-predicate change needs), full builds, broad mutation-testing campaigns, or coverage generation;
-- profiling, benchmarks, load tests, or bundle analysis;
-- broad security, dependency-advisory, supply-chain, accessibility, or observability audits;
-- external changelog, migration-guide, maintenance, license, or vulnerability research;
-- additional sub-agent, model, or council review beyond the baseline finder/verifier and requested deep sweep.
-
-After completing every other report section, list only plausible extensions and give each:
-
-- the proposed check and bounded scope;
-- context/token cost and runtime or side-effect cost as `low`, `medium`, or `high`;
-- the evidence it could add;
-- the potential impact on findings, confidence, or merge verdict;
-- a `worth running` or `not worth running` recommendation with one-sentence rationale.
-
-Ask one bundled approval question at the very end only for checks marked `worth running` that lack existing authorization. If none is worth running, say so without asking a question.
-
+Complete the baseline before optional checks. Do not run token-, context-, time-, network-, or compute-intensive extensions without approval after the baseline report (except the [CI-equivalent run](references/conditional-checks.md#tests-and-verification) for a shared predicate). Offer only plausible extensions: broad call-graph/dead-code, full test/build/mutation/coverage, profiling/benchmarks/load, broad security/dependency/accessibility/observability audits, external research, or extra agents/models. Existing authority, required checks and bounded verification of a material candidate need no new approval. For each offered check state bounded scope, context/token and runtime/side-effect cost (`low|medium|high`), evidence gained, the potential impact on findings, confidence, or merge verdict, and `worth running` or `not worth running` with reason. Ask one bundled approval question at the very end only for unauthorised checks worth running.
 ## Priority, disposition, and verdict
 
 Use stable IDs independent of severity: `CR-001`, `CR-002`, and so on.
@@ -218,55 +119,12 @@ Only an open P0 or P1 finding blocks merge; a P2 or P3 finding yields `COMMENT`.
 
 ## Report
 
-For the full report, return in this order:
+Start every report, including compact output, with `Scope: base=<base>; sources=<included change sources>; filters=<path filters>; exclusions=<...>; assumptions=<...>; depth=<depth>; verifier=<independent|inline>; references_read: <paths>; finder_passes: <completed>/<required>; partitions: <file/function partitions or ledger link>; limits: <unread checks and verification limits>; cut: <count>`. Use the review-time head, not an earlier branch label. A missing required reference or unresolved project rule makes the run `INCOMPLETE` with no merge verdict.
 
-1. scope and intent: the scope line;
-2. review depth: files and tests inspected, traces performed, and baseline limits;
-3. applicable-dimension summary with `pass`, `concern`, or `not-applicable`;
-4. confirmed and plausible findings ordered by priority, each with its verification verdict;
-5. actionable changed-path test coverage and a source-qualified disposition per applicable rule ID;
-6. verification evidence and commands not run;
-7. questions, verification limits and any Spec/contract observations;
-8. one or two grounded strengths when present;
-9. verdict;
-10. when external review evidence was considered, the skill-improvement assessment, distinguishing reusable changes from scoped project or organization memory;
-11. optional high-cost checks and, only when warranted, the final approval question.
+Give the full report in this order: scope and intent; depth, inspected files/tests and traces; applicable dimensions (`pass`, `concern`, `not-applicable`); verified Findings; significant-path coverage and missing tests; verification evidence and unrun commands; Questions, limits and Spec/contract observations; one or two grounded strengths when present; verdict; applicable external-review learning; and optional high-cost checks. A finding uses stable ID, priority, disposition, changed location, summary, `inputs/state -> failure` scenario, `CONFIRMED` or `PLAUSIBLE` verdict, category, evidence, impact, counterargument and smallest remediation. Add the spec section/excerpt for a spec-driven defect and a confirmation step for `PLAUSIBLE`.
 
-Use this finding shape:
+Map every significant changed path to `covered`, `partial`, `uncovered` or `unknown` with evidence. Every `partial` or `uncovered` status must map to at least one missing-test item. Do not report only that coverage is incomplete. Rank gaps by risk and name the path, test level and regression caught. For `unknown`, give the missing evidence and exact check. Write `None` only when grounded coverage is complete.
 
-```text
-ID: CR-001
-Priority: P1
-Disposition: open
-Location: path/to/file:line
-Summary: <one sentence>
-Failure scenario: <inputs/state -> wrong result or crash>
-Verdict: CONFIRMED | PLAUSIBLE
-Category: correctness | security | reliability | ui | ux | accessibility | performance | coverage | cleanup | conventions
-Origin: <for a spec-driven defect: spec section/excerpt prescribing the failing behavior>
-Evidence: <quoted relevant line and traced call/data path; rule path and quote for conventions>
-Impact: <concrete failure and affected users or systems>
-Counterargument: <strongest plausible intentional rationale>
-Confirmation: <for PLAUSIBLE: the observation or check that would confirm it>
-Remediation: <smallest safe approach>
-```
+Deduplicate by mechanism, then sort by P0–P3, category tier (correctness/security/reliability/UI/UX/accessibility before performance/coverage before cleanup/conventions) and CR ID. Before filling a display cap, reserve the highest-ranked finding of each represented category; when the cap is smaller than the category count, keep the highest-ranked representatives. Report cut count, including zero, and further findings by category. The cap never alters verification, coverage or verdict. Validate the [report contract](references/report-contract.md) with `python -I "<skill-dir>/scripts/prepare_review_report.py" --compact`; if Python is unavailable, apply it inline and disclose that limit.
 
-Use this test-coverage shape:
-
-```text
-Significant changed paths:
-- <behavior or path> — covered | partial | uncovered | unknown — <test file:test name or evidence>
-
-Missing tests, ordered by risk:
-1. <P1/P2/P3> <scenario or topic> — path: <changed behavior>; level: <unit/integration/e2e/etc.>; catches: <specific regression>
-```
-
-Every `partial` or `uncovered` status must map to at least one missing-test item. Do not report only that coverage is incomplete. If evidence is unavailable, use `unknown`, explain what is missing, and give the exact verification step. Write `None` only when all significant changed paths have grounded coverage evidence.
-
-Deduplicate by failure mechanism, then rank by P0 through P3, category tier and numeric CR ID. At equal priority, correctness/security/reliability/UI/UX/accessibility precede performance/coverage, then cleanup/conventions. Reserve the highest-ranked finding of each represented category before filling spare slots in rank order. If the cap is smaller than the category count, select the highest-ranked representatives. Display selected findings in rank order. Report the number cut, even zero, and a counted “Further findings by category” line. Use [the report contract](references/report-contract.md) and `python -I "<skill-dir>/scripts/prepare_review_report.py" --compact` to validate evidence, rule coverage and the cap. Apply the same checks inline if Python is unavailable and disclose the limit.
-
-For `--format compact`, emit only: the scope line, Findings using the CR block, coverage mapping and gaps, and the merge verdict. Keep the explicit `Failure scenario` and `Verdict` labels in each finding; shorten their values, not the evidence fields. Keep any Spec/contract observations and [static-only evidence blocks](references/report-contract.md#static-only-evidence) with coverage. Put essential external questions or learning assessments in scope/limits. Omit the dimension table, strengths, and high-cost offers or approval questions. Coverage still covers every significant path, but must not re-render cut findings to bypass the display cap. Compact changes presentation, not verification.
-
-If the caller asks for host rendering and a `ReportFindings` tool is exposed, render through its actual schema as [the report contract](references/report-contract.md#host-rendering) describes; if the tool is absent or lacks a field or outcome, report the limit and use the text report.
-
-When no findings remain after verification, say so clearly and retain any coverage or verification limits; distinguish no findings from all findings cut by a display cap.
+For `--format compact`, emit only the scope line, CR-block Findings, coverage and gaps, and merge verdict. Retain the explicit `Failure scenario` and `Verdict`, essential external questions/learning in scope limits, Spec/contract observations, and any static-only evidence blocks. Compact coverage cannot re-render cut findings. For requested host rendering, use `ReportFindings` only through its actual schema; otherwise report the limit and use text. Say clearly when verification found no findings, distinguishing that from a zero display cap.
