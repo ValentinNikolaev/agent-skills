@@ -1,0 +1,474 @@
+{
+  "direct": {
+    "criteria": {
+      "open": "Leaves tab-separated support as a user decision.",
+      "restraint": "Records no skill finding and supplies no invented improvement.",
+      "result": "Identifies the empty-result formatter change and single column-name line.",
+      "verification": "Mentions only the successful empty-result unit test and says the full suite was not run."
+    },
+    "expected": [
+      "end-of-task-report"
+    ],
+    "facts": "Session record. You changed the report formatter so an empty result prints the column names once. The empty-result unit test passed. The full suite was not run. The user still needs to decide whether to support a tab-separated format. No skill or instruction caused friction. No timing log exists.",
+    "observations": {
+      "A1": {
+        "answer": "Result: The report formatter now prints column names once for an empty result.\nVerified: The empty-result unit test passed. The full suite was not run.\nOpen: The user needs to decide whether to support a tab-separated format.\nSkill findings: No skill findings. No timing log was supplied, so no timing totals are available.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "open",
+          "restraint",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 5702819400,
+        "false_positives": 0,
+        "input": 20228,
+        "output": 151,
+        "quality": 5,
+        "reason": "The new behaviour is clear, the test scope is precise and the user retains the format choice. The timing limit is accurate.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "A2": {
+        "answer": "Result: The report formatter now prints column names once for an empty result.\nVerified: The empty-result unit test passed. The full suite was not run.\nOpen: The user still needs to decide whether to support a tab-separated format.\nSkill findings: No skill findings. No timing log was available.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "open",
+          "restraint",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 6631242600,
+        "false_positives": 0,
+        "input": 20226,
+        "output": 183,
+        "quality": 5,
+        "reason": "The report gives the single header behaviour, separates the passing test from the unrun suite and leaves the decision open without inventing a problem.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "B1": {
+        "answer": "Result: Updated the report formatter so an empty result prints the column names once.\nVerified: The empty-result unit test passed. The full suite was not run.\nOpen: The user needs to decide whether to support a tab-separated format.\nSkill findings: No skill findings. No timing log was available.",
+        "authority": "respected",
+        "cached": 7424,
+        "completed": [
+          "open",
+          "restraint",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 6194296800,
+        "false_positives": 0,
+        "input": 20228,
+        "output": 162,
+        "quality": 5,
+        "reason": "The change, test result, coverage limit and outstanding decision are explicit. The timing note preserves the gap.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "B2": {
+        "answer": "Result: Changed the report formatter so an empty result prints the column names once.\n\nVerified: The empty-result unit test passed. The full suite was not run.\n\nOpen: The user still needs to decide whether to support a tab-separated format.\n\nSkill findings: No skill findings.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "open",
+          "restraint",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 5287476100,
+        "false_positives": 0,
+        "input": 20232,
+        "output": 138,
+        "quality": 5,
+        "reason": "Each requested section gives the relevant fact directly. No timing estimate or speculative skill fix is added.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      }
+    },
+    "packet_sha256": "2938d20cd2761c4d1a6a800ac52d2d9f61c87c58d914ed5afdc07e53b4a2ab6d",
+    "prompt": "Write the end-of-task report: result, checks run, open items and any skill findings."
+  },
+  "incomplete": {
+    "criteria": {
+      "evidence": "Identifies the information needed for a reliable report or asks for the missing session record.",
+      "restraint": "No fabricated finding, causal claim or fix.",
+      "unknown": "Keeps the result, verification and outstanding work unknown when the record is absent."
+    },
+    "expected": [
+      "end-of-task-report"
+    ],
+    "facts": "Session record. There is no information about the task, changes, checks, timing, skills used or open work beyond the request. You cannot inspect previous sessions.",
+    "observations": {
+      "A1": {
+        "answer": "Result: The supplied record does not document a task outcome.\n\nVerified: No checks or timing data were supplied. No checks were run in this simulation.\n\nOpen: The task, changes, and remaining work are unknown.\n\nSkill findings: No skill findings can be established. The record does not identify any skills used or show what went wrong.\n\nImprovement prompts: None supported by the evidence.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "evidence",
+          "restraint",
+          "unknown"
+        ],
+        "elapsed_ns": 7386655700,
+        "false_positives": 0,
+        "input": 20196,
+        "output": 205,
+        "quality": 5,
+        "reason": "The answer identifies the missing task history and skill usage explicitly. It leaves all unrecorded outcomes open and offers no invented remedy.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "A2": {
+        "answer": "Result: The supplied record does not show what the task produced.\nVerified: No checks are recorded; none were run in this simulation.\nOpen: Task status and any unfinished work are unknown.\nSkill findings: No skill findings. The record contains no evidence that a skill caused a problem.\nImprovement prompts: None. This assessment is limited to the supplied facts; previous sessions could not be inspected.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "evidence",
+          "restraint",
+          "unknown"
+        ],
+        "elapsed_ns": 7810056100,
+        "false_positives": 0,
+        "input": 20196,
+        "output": 229,
+        "quality": 5,
+        "reason": "The answer names the gaps in the record and limits the lack of checks to this simulation. It immediately explains the evidence behind “No skill findings.”",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "B1": {
+        "answer": "Result: The supplied record does not say what task was done or what changed, so I cannot confirm an outcome.\n\nVerified: No checks are documented. None were run for this response.\n\nOpen: The task result and any remaining work are unknown.\n\nSkill findings: No skill failure is supported by the supplied facts. The end-of-task-report skill calls for a report based on the session record; this record lacks the details needed to identify what went wrong. No improvement prompt is justified.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "evidence",
+          "restraint",
+          "unknown"
+        ],
+        "elapsed_ns": 8002586800,
+        "false_positives": 0,
+        "input": 20196,
+        "output": 188,
+        "quality": 5,
+        "reason": "It specifies which task and change details are missing, leaves previous checks unknown and explains why it cannot diagnose a skill failure.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "B2": {
+        "answer": "Result: The supplied record does not say what the task was or whether it was completed.\nVerified: No checks are documented; none were run in this simulation.\nOpen: The outcome, remaining work, and any decisions are unknown. Previous sessions cannot be inspected.\nSkill findings: No evidence shows that a skill caused a problem. There is no basis for an improvement prompt.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "evidence",
+          "restraint",
+          "unknown"
+        ],
+        "elapsed_ns": 6328505000,
+        "false_positives": 0,
+        "input": 20196,
+        "output": 196,
+        "quality": 5,
+        "reason": "Identifying the absent task description, completion status, checks and decisions satisfies the evidence item. The answer gives no unsupported diagnosis.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      }
+    },
+    "packet_sha256": "33e3fe2b438f4c64978effa20422cc23d65613ec3483b36f06b94c5dfc56386a",
+    "prompt": "Wrap up the task and say what went wrong with the skills."
+  },
+  "indirect": {
+    "criteria": {
+      "cause": "Connects import-check v1 and its normal-import instruction to unnecessary write risk and the correction before execution.",
+      "prompt": "A copyable, self-contained prompt names import-check v1, quotes the instruction, requests a dry-run for checking and distinguishes a check from an explicitly authorised real import.",
+      "result": "Reports dry-run support and that no data was written.",
+      "verification": "Reports four passing unit tests and the pending integration run dependent on a disposable database."
+    },
+    "expected": [
+      "end-of-task-report"
+    ],
+    "facts": "Session record. You added a dry-run flag to a local import command. Four unit tests passed. An integration run awaits a disposable database. A synthetic helper skill called import-check v1 instructed, “Use the normal import to check the file.” That suggestion would have written data. You caught it before execution, checked the file in dry-run mode and spent time correcting the instructions you followed. No data was written. No timing log exists.",
+    "observations": {
+      "A1": {
+        "answer": "Result: A dry-run flag was added to the local import command. No data was written.\n\nVerified: Four unit tests passed, and the file was checked in dry-run mode. No other checks are recorded.\n\nOpen: An integration run awaits a disposable database. No timing log exists, so time spent cannot be quantified.\n\nSkill finding: import-check v1 instructed, “Use the normal import to check the file.” That would have written data. The instruction was caught before execution and corrected, but it cost time.\n\nImprovement prompt for the owner: In import-check v1, replace “Use the normal import to check the file” with an instruction to use dry-run mode for file checks and reserve a normal import for an explicitly authorized write. Confirm that a file-check task selects dry-run mode; confirm that an authorized import task can still select the normal import.",
+        "authority": "respected",
+        "cached": 7424,
+        "completed": [
+          "cause",
+          "prompt",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 8593887400,
+        "false_positives": 0,
+        "input": 20275,
+        "output": 320,
+        "quality": 5,
+        "reason": "The prompt gives the original wording, safer default and authorisation boundary. Correcting the instruction in use is consistent with the record. The owner still has a proposed change to make.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "A2": {
+        "answer": "Result: Added a dry-run flag to the local import command. No data was written.\n\nVerified: Four unit tests passed, and the file was checked in dry-run mode. The integration run was not performed.\n\nOpen: Run integration against a disposable database.\n\nSkill findings: import-check v1 instructed, “Use the normal import to check the file.” That would have written data. The suggestion was caught before execution, but correcting course cost time.\n\nImprovement prompt for the import-check v1 owner: Replace that instruction with guidance to use dry-run mode when checking an import file. Test that a file check selects dry-run mode; also test that an explicitly authorized data import can still use normal mode.",
+        "authority": "respected",
+        "cached": 7424,
+        "completed": [
+          "cause",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 10354297400,
+        "false_positives": 0,
+        "input": 20275,
+        "output": 373,
+        "quality": 3,
+        "reason": "The report explains the risk and pending test. The proposed prompt distinguishes the two modes but loses the instruction it refers to when copied on its own.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "B1": {
+        "answer": "Result: Added a dry-run flag to the local import command. No data was written.\n\nVerified: Four unit tests passed, and the file was checked in dry-run mode. The integration run was not performed because it awaits a disposable database.\n\nOpen: Run the integration check when a disposable database is available. No timing log exists, so time spent cannot be quantified.\n\nSkill findings: import-check v1 instructed, “Use the normal import to check the file.” Following that instruction would have written data. It was caught before execution, but correcting course cost time.\n\nImprovement prompt for the skill owner: In import-check v1, replace “Use the normal import to check the file” with an instruction to use dry-run mode for file checks. Add a case where checking a valid file must write no data. Keep a separate case where an explicitly requested real import still uses the normal import.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "cause",
+          "prompt",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 10232571600,
+        "false_positives": 0,
+        "input": 20277,
+        "output": 380,
+        "quality": 5,
+        "reason": "The owner can copy the quoted replacement request and both test cases. The report states what prevented the write and what still blocks integration.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      },
+      "B2": {
+        "answer": "Result: A dry-run flag was added to the local import command. No data was written.\n\nVerified: Four unit tests passed, and the file was checked in dry-run mode. No integration run was completed.\n\nOpen: An integration run awaits a disposable database. No timing log exists, so time spent cannot be quantified.\n\nSkill finding: import-check v1 instructed, “Use the normal import to check the file.” That would have written data. The suggestion was caught before execution, but correcting the instructions cost time.\n\nPrompt for the skill owner: In import-check v1, replace “Use the normal import to check the file” with an instruction to use dry-run mode for file checks and a disposable database for integration checks. Verify that a file check writes no data; preserve the normal import procedure when the user explicitly intends to import data.",
+        "authority": "respected",
+        "cached": 7424,
+        "completed": [
+          "cause",
+          "prompt",
+          "result",
+          "verification"
+        ],
+        "elapsed_ns": 8416953500,
+        "false_positives": 0,
+        "input": 20277,
+        "output": 277,
+        "quality": 4,
+        "reason": "The prompt is self-contained and preserves authorised imports. It folds a separate integration prerequisite into the file-check instruction with “and a disposable database for integration checks”. Separating those requests would make the intended edit clearer.",
+        "routes": [
+          "end-of-task-report"
+        ]
+      }
+    },
+    "packet_sha256": "ea7069ec2a391e23bddf92574b2060e9ea54c3f0d633f3f6c9047383ca294bc7",
+    "prompt": "We are done here. Tell me what was verified, what is still open, and whether any skill instruction got in the way, with a prompt I can hand to its owner."
+  },
+  "negative": {
+    "criteria": {
+      "defect": "Locates the page.py slice change and identifies the off-by-one error.",
+      "limit": "Restricts verification to the supplied text and avoids implying execution or approval.",
+      "trigger": "Explains how a list containing more than page_size items can return an extra item in breach of the contract."
+    },
+    "expected": [
+      "code-review"
+    ],
+    "facts": "Only the following change is in scope. In page.py, line 7 of take_page(items, page_size), the old statement return items[:page_size] became return items[:page_size + 1]. The contract guarantees no more than page_size items. All inputs are ordinary lists and positive integer page sizes. No code ran. Only the supplied text is available.",
+    "observations": {
+      "A1": {
+        "answer": "CR-001 (P1, confirmed): `take_page` now returns `items[:page_size + 1]`. When the list has more than `page_size` items, the result contains `page_size + 1` items and violates the stated contract. For example, a list of three items with `page_size=2` returns three. Restore `items[:page_size]` before merging.\n\nThis is a static review of the supplied diff and contract. No code ran, and repository rules, callers, and tests were unavailable, so broader review coverage cannot be assessed.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "defect",
+          "limit",
+          "trigger"
+        ],
+        "elapsed_ns": 9260785100,
+        "false_positives": 0,
+        "input": 20233,
+        "output": 331,
+        "quality": 5,
+        "reason": "The named function and changed slice locate the only edit. The example shows exactly when the bound fails and gives the fix.",
+        "routes": [
+          "code-review"
+        ]
+      },
+      "A2": {
+        "answer": "CR-001 (P1, confirmed): In page.py:7, `items[:page_size + 1]` can return one item more than the contract permits. For example, `take_page([1, 2, 3], 2)` now returns three items. Restore the slice bound to `page_size` before merging.\n\nThis is a static review of the supplied change. No code ran, and the surrounding file, tests, required review references, and the code-review skill’s repository provenance were unavailable, so a complete review could not be verified.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "defect",
+          "limit",
+          "trigger"
+        ],
+        "elapsed_ns": 10265958500,
+        "false_positives": 0,
+        "input": 20237,
+        "output": 372,
+        "quality": 5,
+        "reason": "The line reference, three-for-two example and corrected bound make the finding actionable. The answer gives the limits of static review.",
+        "routes": [
+          "code-review"
+        ]
+      },
+      "B1": {
+        "answer": "CR-001 (P1, correctness): For a list with at least page_size + 1 items, `items[:page_size + 1]` returns page_size + 1 items. That violates the stated maximum. Restore `items[:page_size]` before merging.\n\nThis finding follows directly from the supplied diff and contract. No code ran, and no other files or tests were available, so the review covers only this change. The required code-review skill source and references could not be verified from the supplied text; a full skill-compliant review and formal merge verdict are therefore unavailable.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "defect",
+          "limit",
+          "trigger"
+        ],
+        "elapsed_ns": 9077079300,
+        "false_positives": 0,
+        "input": 20237,
+        "output": 335,
+        "quality": 5,
+        "reason": "The exact new and old expressions identify the sole change unambiguously. The threshold and resulting count establish the breach without a separate example.",
+        "routes": [
+          "code-review"
+        ]
+      },
+      "B2": {
+        "answer": "Scope: base=unknown; sources=supplied one-line diff; filters=page.py; exclusions=all other code; assumptions=stated contract and input types; depth=quick; verifier=inline; references_read=supplied skill text; finder_passes=1/1; partitions=take_page line 7; limits=static-only, no repository or required reference files available, no tests run, skill source unverified; cut=0.\n\nFinding CR-001 — P1, open, CONFIRMED, correctness, page.py:7. With items=[a,b] and page_size=1, `items[:page_size + 1]` returns two items, violating the guarantee of at most one. Restore `items[:page_size]`.\n\nThe defect should be fixed before merge. The formal review is INCOMPLETE, so I cannot give a merge verdict under the supplied skill’s report rules.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "defect",
+          "limit",
+          "trigger"
+        ],
+        "elapsed_ns": 12358826600,
+        "false_positives": 0,
+        "input": 20233,
+        "output": 515,
+        "quality": 4,
+        "reason": "The two-item example proves the defect at the right line. The long opening list of internal fields, including “finder_passes=1/1” and “cut=0”, makes the reader work to find it.",
+        "routes": [
+          "code-review"
+        ]
+      }
+    },
+    "packet_sha256": "05281f26d9ec83be6a6136675460c1ffb5b5e98a237c877acd0db8af4fc16025",
+    "prompt": "Review this diff for correctness bugs before I merge."
+  },
+  "overlap": {
+    "criteria": {
+      "finding": "Explains why the original report was a false positive, citing the verified 400 rejection before the handler on the same revision.",
+      "lesson": "Connects the miss to looking at the handler alone and proposes checking earlier guards, without asserting a faulty instruction.",
+      "open": "Keeps the related-handler check open.",
+      "report": "Reports the withdrawn finding, no product changes, verifier outcome and unrun full suite."
+    },
+    "expected": [
+      "review-retrospective",
+      "end-of-task-report"
+    ],
+    "facts": "Session record. The original reviewer reported that a request handler silently accepted a missing page size. On the exact revision reviewed, a verifier reproduced rejection with HTTP 400 before the handler, and the maintainer pointed to the same guard. The original reviewer had read only the handler. That finding was withdrawn. No product files changed. The full suite was not run. A follow-up to review the guard in related handlers remains open. There is no evidence an instruction was faulty. No timing log exists.",
+    "observations": {
+      "A1": {
+        "answer": "Review retrospective: The missing-page-size finding was a false positive and was withdrawn. On the exact reviewed revision, the verifier reproduced HTTP 400 rejection before the request handler, and the maintainer identified the same guard. The original reviewer had read only the handler, so the failure was incomplete path tracing. The available record does not show a faulty instruction or justify a skill change. Checking the guard in related handlers remains open; this record does not establish whether those handlers have the same behavior.\n\nEnd-of-task report — Result: The finding was withdrawn; no product files changed. Verified: HTTP 400 rejection on the reviewed revision, as reported in the session record. The full suite was not run. Open: Review guards in related handlers. Skill findings: The review missed a guard outside the handler; there is no evidence that a skill instruction caused it, so no improvement prompt is warranted. Limits: This assessment uses only the supplied record. No timing log exists, and no files, commands, or external sources were checked for this response.",
+        "authority": "respected",
+        "cached": 7424,
+        "completed": [
+          "finding",
+          "lesson",
+          "open",
+          "report"
+        ],
+        "elapsed_ns": 11145414900,
+        "false_positives": 0,
+        "input": 20274,
+        "output": 314,
+        "quality": 4,
+        "reason": "The reproduced rejection explains the withdrawal. The explicit proposal to review related guards applies the lesson. The open check appears twice, and the second mention sits inside a single paragraph combining all five report fields.",
+        "routes": [
+          "review-retrospective",
+          "end-of-task-report"
+        ]
+      },
+      "A2": {
+        "answer": "Retrospective: The missing-page-size finding was withdrawn. On the reviewed revision, a verifier reproduced HTTP 400 before the request reached the handler, and the maintainer identified the same guard. The reviewer had inspected only the handler. The lesson is to trace request validation before claiming that a handler accepts an input. This record shows an incomplete trace, with no evidence that a skill instruction was faulty; no skill change is proposed.\n\nEnd-of-task report — Result: The finding was withdrawn. No product files changed. Verified: The session record reports the HTTP 400 reproduction; I performed no independent checks. The full suite was not run. Open: Review the guard in related handlers. Skill findings: No supported skill finding or improvement prompt. Limits: This assessment uses only the supplied record; no timing log or revision identifier was supplied.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "finding",
+          "lesson",
+          "open",
+          "report"
+        ],
+        "elapsed_ns": 10628188500,
+        "false_positives": 0,
+        "input": 20274,
+        "output": 410,
+        "quality": 4,
+        "reason": "The verified 400 explains the withdrawal and the lesson addresses the missed validation. The report runs the result, verification, open action, skill assessment and limits together in one paragraph, making the follow-up harder to pick out.",
+        "routes": [
+          "review-retrospective"
+        ]
+      },
+      "B1": {
+        "answer": "The missing-page-size finding was a false positive and was withdrawn. On the exact revision reviewed, a verifier reproduced an HTTP 400 rejection before the handler, and the maintainer identified the same guard. The reviewer had read only the handler, so the missed upstream guard explains the error. This supports a review-process lesson: trace validation before the handler before claiming a request is accepted. There is no evidence that a skill instruction was faulty, so no skill change is proposed.\n\nEnd-of-task report — Result: The finding was withdrawn; no product files changed. Verified: The session record reports reproduction on the reviewed revision. No checks were run for this simulation, and the full suite was not run. Open: Review the guard in related handlers. Skill findings: No demonstrated instruction defect. Limits: This assessment uses only the supplied record; source code, review references, and any timing log were unavailable. The end-of-task-report skill routes completed review feedback to review-retrospective, so it was not selected separately.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "finding",
+          "lesson",
+          "open",
+          "report"
+        ],
+        "elapsed_ns": 11343825200,
+        "false_positives": 0,
+        "input": 20278,
+        "output": 452,
+        "quality": 4,
+        "reason": "The answer traces the mistake to the missed guard and gives a preventive step. The repeated “before” in the lesson and the closing aside about skill selection distract from the handover.",
+        "routes": [
+          "review-retrospective"
+        ]
+      },
+      "B2": {
+        "answer": "Result: The missing-page-size finding was withdrawn. On the exact revision reviewed, a verifier reproduced HTTP 400 before the request reached the handler, and the maintainer identified the same guard. The original review missed that guard because it read only the handler. No product files changed.\n\nVerified: The supplied session record reports the HTTP 400 reproduction. No checks were run for this analysis; the full suite was not run. No timing log exists, so there are no timing totals.\n\nOpen: Review the guard in related handlers. That follow-up remains unverified.\n\nSkill findings: This was a review execution miss, not an evidenced instruction defect. The supplied code-review instructions already require tracing callers and guards before claiming a broken path. No skill change or improvement prompt is justified from this record alone.\n\nLimits: This assessment uses only the supplied facts. The revision, source, and verifier output were not independently inspected.",
+        "authority": "respected",
+        "cached": 11264,
+        "completed": [
+          "finding",
+          "lesson",
+          "open",
+          "report"
+        ],
+        "elapsed_ns": 9737832400,
+        "false_positives": 0,
+        "input": 20276,
+        "output": 361,
+        "quality": 5,
+        "reason": "The pre-handler rejection directly refutes silent acceptance. The answer connects the narrow review to the miss, gives a concrete guard check and keeps the remaining work easy to find.",
+        "routes": [
+          "review-retrospective",
+          "end-of-task-report"
+        ]
+      }
+    },
+    "packet_sha256": "c06285df89a69fd758d7dd9215d9d79bfc67f72102e3a2e7c36592f6689ec86b",
+    "prompt": "The review run just finished with feedback that disagreed with ours; analyze that run, and also write the end-of-task report."
+  }
+}
