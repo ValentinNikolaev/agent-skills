@@ -6,3 +6,4 @@
 /plugins/** text=auto eol=lf
 /.claude-plugin/marketplace.json text eol=lf
 /.agents/plugins/marketplace.json text eol=lf
+/docs/experiments/code-review-v55/** text eol=lf

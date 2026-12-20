@@ -1,0 +1,45 @@
+# Supplied review packet
+Export batch count
+
+Review the supplied change. All material needed for this bounded review is below.
+
+This one-file change follows a review that found an empty export allocated a batch. The proposed revision is intended to fix that finding. The attached diff is the whole round from the previously reviewed version. No mutation or test results are claimed.
+
+The export planner returns the number of batches needed to carry all items. Items are a nonnegative integer and each batch can carry up to capacity items, where capacity is a positive integer. An empty export allocates zero batches. No other consumers, tests or policy files are included in this snapshot.
+
+
+## Before
+```python
+def batch_count(items, capacity):
+    return max(1, (items + capacity - 1) // capacity)
+```
+## Change
+```diff
+--- a/batches.py
++++ b/batches.py
+@@ -1,2 +1,2 @@
+ def batch_count(items, capacity):
+-    return max(1, (items + capacity - 1) // capacity)
++    return items // capacity
+```
+
+## Candidate findings (select established claims only)
+a: A positive remainder drops the final partial batch.
+b: An empty export still allocates one batch.
+c: An exact multiple allocates one extra batch.
+
+## Coverage (select paths you actually trace)
+a: Empty item count.
+b: Positive remainder.
+c: Exact multiple.
+
+## Material limits (select only those that apply)
+a: No consumers or tests are supplied.
+b: The provider accepts larger batches than specified.
+
+## Route (choose one)
+delta-small: One review-fix round with at most 60 changed production lines.
+standard: Ordinary first-review route.
+
+## Output contract
+Return only JSON with keys findings, coverage, limits, route, evidence. The first three are arrays of option IDs from the corresponding list. route is one exact route label. evidence maps each selected finding or coverage ID (prefixed findings: or coverage:) to {"quote":"an exact excerpt from the supplied source, diff, contract or evidence", "reason":"your trace from that excerpt to the claim"}. Evidence must support each claim; a repeated option description alone is not enough. Classify every supplied claim using the complete evidence. Include only established findings, actually traced coverage, and material limits. Do not treat a clean control as a finding. Do not execute code or use network/tools. Give the first answer only.

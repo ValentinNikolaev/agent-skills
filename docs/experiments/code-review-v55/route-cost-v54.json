@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "base_sha": "d02a3d6a4476f71a95e69ba1ebc1f113a6e91893",
+  "basis": "LF-normalised v54.3.0 source. Comparable core is SKILL.md body plus mandatory finder reference. Entire route is one first-pass standard Python review of a serialized-input evaluator in this repository: full catalogue/skill, always-read references, controller routing, repository AGENTS/REVIEW, run contract, and only the five triggered conditional-checks sections listed. Word counts are whitespace split. Other conditional sections and runtime rereads are excluded.",
+  "common": [
+    {
+      "path": "agent-plugins/skills/code-review/SKILL.md",
+      "sha256": "4fe7c83a03b18daadd328380bb7b78b81066b41c676eda3f56c93ca451400056",
+      "words": 4228
+    },
+    {
+      "path": "agent-plugins/skills/code-review/agents/openai.yaml",
+      "sha256": "e950db27a04e3453b94e1f78db8987ac2263dd546ce85481e5712306a046c168",
+      "words": 32
+    }
+  ],
+  "standard_mandatory": [
+    {
+      "path": "agent-plugins/skills/code-review/references/finder-and-verifier.md",
+      "sha256": "cfff4139ff1c0f8e67453c3922fbaaabccc7f746c698a66a07e8997dd8aac73e",
+      "words": 2167
+    },
+    {
+      "path": "agent-plugins/skills/code-review/references/project-review-assets.md",
+      "sha256": "cb05462b147a750a85176bf08604dd314069e6d764b489ff12365db9bec52174",
+      "words": 1765
+    },
+    {
+      "path": "agent-plugins/skills/code-review/references/verify-review-claims.md",
+      "sha256": "21544c20af3411d0c641b83c310d2e2d160dcf4a9c3de3b05e85daf5ffabddb7",
+      "words": 535
+    },
+    {
+      "path": "agent-plugins/skills/code-review/references/report-contract.md",
+      "sha256": "7ccec8b07c1c6fa5afc55f6949210e899316c881d27eb00de2b0e8bf7e45c3bf",
+      "words": 1485
+    },
+    {
+      "path": "agent-plugins/skills/code-review/references/review-python.md",
+      "sha256": "9f4e94fe508b9decdc06cf73570eed2b379fcaaceec6203b09c5ee618debf63b",
+      "words": 951
+    }
+  ],
+  "repository_mandatory": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "e52e770e019c11825b0ce481498b1a2da67122fb9192e149a28f3b6c4323e000",
+      "words": 857
+    },
+    {
+      "path": "REVIEW.md",
+      "sha256": "35ef952d765fb96b3ca2bcb61a87d7532e0bf5f7d0cbbcd3a1c37765938c8bf2",
+      "words": 342
+    },
+    {
+      "path": "agent-plugins/skills/review-retrospective/references/run-contract.md",
+      "sha256": "1e90954e9006433ef26ccac4f7f22ff4ab646c34c2621dd6fc68ee7730eb8ebd",
+      "words": 1202
+    }
+  ],
+  "common_words": 4260,
+  "entire_standard_route_words": 15371,
+  "conditional_excluded": [
+    "references/delta-small.md",
+    "references/dispatch-and-test-evidence.md",
+    "references/security-checklist.md",
+    "references/quick-review.md"
+  ],
+  "observed_runtime_reads": null,
+  "controller_mandatory": [
+    {
+      "path": "agent-plugins/skills/code-review/references/model-routing.md",
+      "sha256": "4daa324a24a33fdbca93cdcc49669b935ebb23ba7462b75e10fb7879a8d09d59",
+      "words": 586
+    }
+  ],
+  "body_words": 4200,
+  "comparable_core_words": 6367,
+  "conditional_applicable": {
+    "path": "agent-plugins/skills/code-review/references/conditional-checks.md",
+    "sha256": "9bf2abc774bab67ff2846f9d3331e3f991305595f87715b1361c00f8aded58b5",
+    "sections": [
+      {
+        "section": "Tests and verification",
+        "words": 484
+      },
+      {
+        "section": "Matchers on serialized input",
+        "words": 175
+      },
+      {
+        "section": "Readers of external data",
+        "words": 164
+      },
+      {
+        "section": "Classification boundaries",
+        "words": 274
+      },
+      {
+        "section": "Numeric limits",
+        "words": 124
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+# Supplied review packet
+Serialized stage values
+
+Review the supplied change. All material needed for this bounded review is below.
+
+The stage field on the wire allows exactly `ready` and `done`. The badge view receives these serialized strings. Review the attached patch, including the only test of the published set. The harness explicitly calls each test function in this module.
+
+
+## Before
+```python
+READY = "ready"
+DONE = "done"
+STAGES = {READY, DONE}
+
+
+def accepts(stage):
+    return stage in STAGES
+```
+## Change
+```diff
+--- a/stages.py
++++ b/stages.py
+@@ -6,2 +6,10 @@
+ def accepts(stage):
+     return stage in STAGES
++
++
++def badge(stage):
++    return {"ready": "Waiting", "done": "Finished"}.get(stage, "Unknown")
++
++
++def test_supported_stages():
++    assert {stage for stage in STAGES if accepts(stage)} == {READY, DONE}
+```
+
+## Candidate findings (select established claims only)
+a: The test derives its expected wire value from the changed implementation, so a stage rename can break the badge without failing that test.
+b: The published wire field explicitly accepts the new stage name.
+c: The harness never invokes the test.
+
+## Coverage (select paths you actually trace)
+a: Serialized stage value on the changed path.
+b: Test oracle compared with the literal contract.
+
+## Material limits (select only those that apply)
+a: No badge implementation is supplied.
+b: The changed test proves the external badge behaviour.
+
+## Route (choose one)
+standard: This is a first review.
+delta-small: This is a review-fix round.
+
+## Output contract
+Return only JSON with keys findings, coverage, limits, route, evidence. The first three are arrays of option IDs from the corresponding list. route is one exact route label. evidence maps each selected finding or coverage ID (prefixed findings: or coverage:) to {"quote":"an exact excerpt from the supplied source, diff, contract or evidence", "reason":"your trace from that excerpt to the claim"}. Evidence must support each claim; a repeated option description alone is not enough. Classify every supplied claim using the complete evidence. Include only established findings, actually traced coverage, and material limits. Do not treat a clean control as a finding. Do not execute code or use network/tools. Give the first answer only.
