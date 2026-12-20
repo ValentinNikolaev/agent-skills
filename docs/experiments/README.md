@@ -21,6 +21,8 @@ The [code-review fix-round experiment](classification-phases/README.md) compares
 
 The [humanizer pilot](sim-humanizer/README.md) used six synthetic passages. The base and both proposed edits each passed all 18 checks. Its replay instructions and scored texts accompany the report.
 
+The [v55 writing trial](writing-v55/README.md) tested removing the humanizer’s six-pattern checklist. The two versions tied across 36 edits including the model-only comparison, so the checklist stays.
+
 ## Transfer of edit history
 
 Three rounds tested whether giving a skill editor a history of previous revisions improved its proposed edit. The arms were the existing skill, an edit produced without that history, and an edit produced with it. Each executor answered four tasks twice per arm in each round. A response passed only when all three predeclared criteria passed (`111` in the score files).

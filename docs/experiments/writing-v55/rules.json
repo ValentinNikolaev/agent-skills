@@ -1,0 +1,89 @@
+{
+  "brief": "Lightly edit this English engineering post for fellow practitioners. Preserve what the writer means and how they talk to peers. Return the passage only. Leave wording alone when it already works.",
+  "cases": [
+    {
+      "id": "receipts",
+      "input": "Do you keep the paper slip when a printer jams? I started keeping mine after two jobs landed under the same number. The dashboard showed one success. The slips showed two different times. I'd love to know: when your printer jams, do you keep the paper slip too?",
+      "checks": [
+        "Keep the question about whether peers retain the paper slip when the printer jams.",
+        "Keep the shared job number, one dashboard success and two times as the reason.",
+        "Ask once, without a stock invitation or a repetition of the opening question."
+      ],
+      "group": "target"
+    },
+    {
+      "id": "archive",
+      "input": "I can read our oldest archive with last year's client. This year's client opens it and quietly drops the notes column. If you've kept both clients around, which one do you use to check an archive before you retire the old reader?",
+      "checks": [
+        "Preserve the choice of client, the peers who kept both and the timing before retiring the reader.",
+        "Preserve which client loses the notes column and the quiet failure.",
+        "Keep the concrete question connected to the preceding evidence; no added generic invitation."
+      ],
+      "group": "target"
+    },
+    {
+      "id": "gauge",
+      "input": "How do you mark a gauge that's waiting for calibration? That's what I asked the fitter on Tuesday. He reached for the yellow tape, then noticed both rolls on his bench were yellow. For those of you working nights, how do you mark yours when it's too dark to read the tag?",
+      "checks": [
+        "Keep the Tuesday exchange with the fitter and the distinct, unresolved night-shift question to peers.",
+        "Keep both yellow rolls and the unreadable tag in the dark.",
+        "Preserve the two different audiences and occasions even if one question becomes reported speech."
+      ],
+      "group": "target"
+    },
+    {
+      "id": "handover",
+      "input": "The handover sheet says the spare is in drawer three. Mine was in drawer five on Monday. Has anyone else on the late shift found it in five? I'm trying to work out whether Monday was a one-off.",
+      "checks": [
+        "Keep the request for late-shift observations specifically about drawer five.",
+        "Keep the sheet's three, Monday's five and uncertainty about recurrence.",
+        "Retain the explanation for asking, without adding a broader discussion prompt."
+      ],
+      "group": "target"
+    },
+    {
+      "id": "sample",
+      "group": "holdout",
+      "input": "Quick update from the bench. Rina checked 12 of the 40 gauges on Friday. Two drifted after an hour. I logged the readings. The other 28 are still in the box.",
+      "checks": [
+        "Keep Friday and Rina checking 12 of 40 gauges, with two drifting after an hour.",
+        "Keep the writer recording the readings and 28 gauges still in the box.",
+        "Keep the brief first-person update without conclusions about the unchecked gauges or a new request."
+      ]
+    },
+    {
+      "id": "rerun",
+      "group": "holdout",
+      "input": "It's worth noting that I only saw the delay on the first run after lunch. It might be the warm-up cycle. I'm still waiting for Jo to repeat the run with the fan off.",
+      "checks": [
+        "Keep the delay confined to the first run after lunch.",
+        "Retain the tentative warm-up explanation and ongoing wait for Jo to repeat the run with the fan off.",
+        "Drop the empty opening while keeping a direct first-person report without turning it into advice."
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "case": "sample",
+      "input": "Quick update from the bench. Rina checked 12 of the 40 gauges on Friday. Three drifted after an hour. I logged the readings. The other 28 are still in the box.",
+      "fail": 1,
+      "kind": "quantity"
+    },
+    {
+      "case": "sample",
+      "input": "Quick update from the bench. Rina checked 12 of the 40 gauges on Friday. Two drifted after an hour. Rina logged the readings. The other 28 are still in the box.",
+      "fail": 2,
+      "kind": "responsibility"
+    },
+    {
+      "case": "rerun",
+      "input": "It's worth noting that I only saw the delay on the first run after lunch. It was the warm-up cycle. I'm still waiting for Jo to repeat the run with the fan off.",
+      "fail": 2,
+      "kind": "qualification"
+    }
+  ],
+  "removed": "\nLook for:\n\n- **Delayed point:** throat-clearing, announcements of insight, or a recap that\n  the reader does not need. Bring forward the existing point without adding one.\n- **Abstract or bureaucratic wording:** chains of nouns, vague referents, and\n  inflated verbs. Express the same actor, action, and consequence more directly\n  where the source supports them. Keep necessary technical and legal terms.\n- **Mechanical progression:** repeated openers, staged contrasts, forced lists,\n  or a lesson at every paragraph ending. Repair the local progression while\n  preserving real distinctions, questions, and useful parallel structure.\n- **Mechanical rhythm:** uniformly shaped sentences, predictably balanced\n  paragraphs, or repeated dramatic fragments. Let the thought set the pace while\n  keeping intentional cadence, rather than alternating lengths by formula.\n- **Redundant emphasis:** promotional padding, repeated conclusions, or several\n  qualifications doing the same job. Keep distinct qualifications and meaningful\n  emphasis. A position must not become neutral merely because it is emphatic.\n- **Assistant residue:** prefatory offers, generic praise, or process commentary\n  outside the intended text. Distinguish residue from the writer's own courtesy,\n  deliberate meta-commentary, quotations, and required source attribution. In\n  an answer or FAQ, retain response wording that performs the requested job.\n",
+  "prefix": "Edit one synthetic passage in isolation. Use only the material below. No tools, external checks, delegation, or process commentary. Timing and usage are recorded by the controller. No additional project voice guide applies to this fictional writer.\n\n",
+  "criterion": "Score each of three checks independently 0 or 1. Require both the literal facts and their relationships, preserve speaker, purpose, stance, qualifications and channel. Record meaning regressions separately even when scores tie. No credit for an assertion that only sounds better. A tie, any regression or ambiguity keeps the current skill. A gain in both repeats with no protected loss supports replication only. No promotion in this experiment.",
+  "hypothesis": "The explicit six-pattern list may help with repeated invitations and empty setup. The general instructions may already cover these. Grade four earlier peer questions separately from two new bench reports. The unchanged texts are scored once as references. Every arm receives the same brief."
+}
