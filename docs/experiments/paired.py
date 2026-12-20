@@ -67,6 +67,7 @@ def prepare(args):
                 "expected full commit ID")
     require(re.fullmatch(r"v\d+\.\d+\.\d+", args.tag), "invalid release")
     plan = gate.plan(args.tag, baseline, target)
+    require(args.aa or plan["deliveries"] != gate.DELIVERIES, "use native-56d for the reserved delivery")
     catalog = {}
     if args.aa:
         require(args.host and args.catalog and not args.settings, "supply --host and --catalog for A/A")
@@ -330,6 +331,11 @@ def replay(args, manifest):
 
 
 def main():
+    if sys.argv[1:2] == ["native-56d"]:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import native_56d
+        print(encode(native_56d.main(sys.argv[2:])).decode(), end="")
+        return
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     plan = commands.add_parser("plan", allow_abbrev=False)

@@ -57,6 +57,11 @@ jobs:
               ':(exclude).github/workflows/regenerate-skills.yml'
             exit 0
           fi
+          # Probe metadata access only during adoption of the native policy.
+          if [[ "$TRUSTED" == 323d1e874b2f417070eb518a5bc12edeb948c286 ]]; then
+            gh api repos/ValentinNikolaev/agent-skills/pulls/64 --jq '.merge_commit_sha' |
+              grep -Fx "$CANDIDATE"
+          fi
           git --no-replace-objects show "$TRUSTED:scripts/skill_regression.py" | python -I - check --target "$CANDIDATE"
 
       - name: Verify triggering revision

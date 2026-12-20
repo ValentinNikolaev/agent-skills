@@ -184,3 +184,10 @@ can themselves be edited in a PR, so maintainers must check those diffs and
 protect the required job externally. This check runs before candidate scripts
 in read-only preparation. Publication retains its separate pinned verifier
 and write token. No settings change or live evaluation is part of this gate.
+
+## Reserved native comparison
+
+The [56D procedure](../docs/experiments/native-56d.md) exclusively owns one
+registered pair of deliveries. Its plan ID differs from the policy-2 digest.
+Use its private recorder and v2 statement for that pair. The fixed-snapshot
+template and v1 confirmation remain in effect for all other comparisons.

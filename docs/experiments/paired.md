@@ -148,3 +148,7 @@ choose fresh output paths. Replay checks the existing gate decision before
 writing the sanitized summary. Review it for private details, then use it as
 `skill-regression.json` and follow the gate's separate owner receipt process.
 A/A emits paired observations only. Neither mode approves or posts anything.
+
+For the reserved 56D pair use the [native recorder](native-56d.md) through
+the `native-56d` subcommand. The generic import and packet modes cannot
+supply its required capture, assessment or owner receipt.
