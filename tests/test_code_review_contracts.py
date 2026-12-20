@@ -26,7 +26,7 @@ CASES = json.loads((ROOT / "tests/fixtures/code_review_contract_cases.json").rea
 def document(*candidates, mode="independent"):
     value = {
         "verification_mode": mode,
-        "references_read": ["references/finder-and-verifier.md"],
+        "references_read": ["references/finder-and-verifier.md", "references/deep-review.md"],
         "convention_coverage": [],
         "candidates": list(candidates),
     }
@@ -128,6 +128,13 @@ class ReviewContractTests(unittest.TestCase):
                 value.pop("references_read")
                 with self.assertRaisesRegex(contract.ContractError, "INCOMPLETE"):
                     contract.prepare_report(value, depth=depth)
+
+    def test_deep_requires_its_vote_and_sweep_reference(self):
+        value = document()
+        value["references_read"].remove(contract.DEEP_REFERENCE)
+        with self.assertRaisesRegex(contract.ContractError, "deep-review.md"):
+            contract.prepare_report(value, depth="deep")
+        self.assertEqual(contract.prepare_report(value, depth="standard")["findings"], [])
 
     def test_reference_ledger_is_preserved_and_quick_can_omit_it(self):
         value = document()
