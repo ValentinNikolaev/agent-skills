@@ -48,7 +48,7 @@ After each round count the new open P0/P1 (blockers) and P2 (warnings): findings
 - **Never cut** fail-closed behavior and silent data loss, security and privacy, money, migrations and ownership, the [contract pass](project-review-assets.md#contract-and-wire-changes), the independent verifier and the rules the project makes mandatory. These classes held the defects an external reviewer found after reviewers had finished. The budget bounds rounds and the depth of ordinary passes, never these checks.
 - **Report** what the budget left undone in `limits` as `budget(risk=<high|ordinary>, rounds=<used>/<allowed>, stopped=<reason|none>, not_checked=<paths or checks>)`. A `high` class listed as not checked is a material unverified assumption: no `APPROVE`.
 
-Stop on elapsed time alone only when the caller set that budget; otherwise report the unfinished work. While a round waits on CI or an outside reviewer, the controller's slot goes to its next ready review, with no new agent: finish the earlier-started one first and pause the later one.
+Stop on elapsed time alone only when the caller set that budget; otherwise report the unfinished work. When an external review or CI is pending, return its review identity, revision, last action and resume evidence to a coordinating workflow that can apply `planning-and-task-breakdown`'s Coordinated scheduling policy. That workflow owns task selection; without that policy or coordinator capability, continue the requested review within its wait boundary. Waiting alone does not justify another reviewer.
 
 ## Verification handoff
 

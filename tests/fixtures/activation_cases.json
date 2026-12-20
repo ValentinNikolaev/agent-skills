@@ -3678,6 +3678,24 @@
     ]
   },
   {
+    "id": "breakdown-coordinated-resume",
+    "skill": "planning-and-task-breakdown",
+    "category": "indirect",
+    "prompt": "I have two authorised PR fixes. One is waiting on CI; choose which task to resume when both become ready.",
+    "expected_skills": [
+      "planning-and-task-breakdown"
+    ]
+  },
+  {
+    "id": "breakdown-standalone-monitoring",
+    "skill": "planning-and-task-breakdown",
+    "category": "negative",
+    "prompt": "Monitor this one CI run until its required jobs finish; there is no other task to schedule.",
+    "expected_skills": [
+      "monitor-ci"
+    ]
+  },
+  {
     "id": "tdd-direct",
     "skill": "test-driven-development",
     "category": "direct",

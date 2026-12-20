@@ -171,14 +171,15 @@ class WaitingAndHungJobTests(unittest.TestCase):
                      "go mod download", "`timeout-minutes`", "With retries authorized"):
             self.assertIn(term, text)
 
-    def test_the_slot_rule_is_stated_for_waiters_and_planners(self):
-        for skill in ("monitor-ci", "fix-pr", "planning-and-task-breakdown"):
-            with self.subTest(skill=skill):
-                self.assertRegex(read(skill, "SKILL.md"), r"(earlier-started|begun earlier)")
+    def test_coordination_has_one_owner_and_standalone_fallbacks(self):
+        policy = read("planning-and-task-breakdown", "SKILL.md")
+        self.assertIn("earliest-started task first", policy)
+        self.assertIn("standalone wait", policy)
+        self.assertIn("## Coordinated scheduling", policy)
         for skill in ("monitor-ci", "fix-pr"):
-            self.assertIn("no new agent", read(skill, "SKILL.md"))
-        self.assertIn("earlier-started one first", read("code-review", "references", "finder-and-verifier.md"))
-        self.assertIn("paused for newer work", read("flow-timing", "SKILL.md"))
+            self.assertIn("`planning-and-task-breakdown`", read(skill, "SKILL.md"))
+            self.assertIn("without that policy or coordinator capability", read(skill, "SKILL.md").lower())
+        self.assertIn("without that policy or coordinator capability", read("code-review", "references", "finder-and-verifier.md"))
 
 
 class PullRequestCheckoutTests(unittest.TestCase):

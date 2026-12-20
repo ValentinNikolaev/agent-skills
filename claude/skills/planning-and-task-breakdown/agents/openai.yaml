@@ -1,4 +1,4 @@
 interface:
   display_name: "Planning and Task Breakdown"
-  short_description: "Create ordered, verifiable implementation steps"
+  short_description: "Plan implementation steps and coordinated task resumption"
   default_prompt: "Use $planning-and-task-breakdown to turn the stated requirements into an ordered plan with dependencies and acceptance checks."
