@@ -81,6 +81,21 @@ class SupervisionContractTests(unittest.TestCase):
         self.assertTrue(links_to_heading(read("code-review", "SKILL.md"), target, "Supervise repeat rounds"))
 
 
+class QuoteFidelityContractTests(unittest.TestCase):
+    """The review report must quote supplied evidence, including diff syntax."""
+
+    def test_findings_and_coverage_keep_exact_supplied_anchors(self):
+        claim_check = read("code-review", "references", "verify-review-claims.md")
+        report = read("code-review", "references", "report-contract.md")
+        for term in ("finding or coverage claim", "short verbatim single-line anchor",
+                     "supplied text", "diff prefixes and whitespace", "exact substring",
+                     "trace separately", "reconstructed code"):
+            self.assertIn(term, claim_check)
+        for term in ("findings and coverage", "exact substring", "supplied source, diff",
+                     "diff prefixes and whitespace", "Give the trace separately", "reconstructed code"):
+            self.assertIn(term, report)
+
+
 class FullRunContractTests(unittest.TestCase):
     """Case: a wire test pinned that a loopback-style address downloads; only touched packages were run."""
 

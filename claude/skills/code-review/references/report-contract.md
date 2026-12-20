@@ -1,6 +1,6 @@
 # Structured finding contract
 
-The reviewer establishes meaning and verifies quotes against current source (or named before-image). The helper validates fields, preserves plausible/deep votes and caps display; it cannot discover defects, prove quotes or measure recall. Standard/deep require an actual full read of `references/finder-and-verifier.md` in the scope ledger; deep also reads [its vote and sweep procedure](deep-review.md). Unread or truncated required material is `INCOMPLETE` even if JSON passes validation.
+For findings and coverage, verify each short quoted anchor is an exact substring of the supplied source, diff or named before-image; preserve diff prefixes and whitespace. Give the trace separately, never as reconstructed code presented as a direct quote. The helper validates fields, votes and display caps, but cannot prove quote fidelity, meaning or recall. Standard/deep must fully read `references/finder-and-verifier.md`; deep also reads [its vote and sweep procedure](deep-review.md). Unread or truncated required guidance is `INCOMPLETE` even if JSON passes.
 
 Run `python -I "<skill-dir>/scripts/prepare_review_report.py" --input <json-file> --depth standard --max-findings 5` (omit cap for all findings; `-` reads stdin). For each helper, launch it as `python -I`, or `py -3 -I` when `python` is missing. On Windows the `python3` name can be a Microsoft Store stub that hangs. Helpers are read-only; keep temporary input outside checkout. If Python is unavailable, apply this contract inline and disclose it.
 
