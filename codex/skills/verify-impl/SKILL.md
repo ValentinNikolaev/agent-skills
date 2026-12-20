@@ -22,6 +22,8 @@ Compare a named implementation scope with an authoritative specification. Produc
 
 ## Fix the authority and scope
 
+Without shared context, follow the ordinary procedure below. With `shared_context=PATH`, apply the [reuse checks](../plan-review/references/review-cost-examples.md#reuse-shared-evidence) and, for snapshots, the [shared facts contract](../review-retrospective/references/run-contract.md#optional-shared-facts) before reuse in every mode. Keep all required reads. Use current facts to locate evidence and avoid duplicate background research. Trace each obligation to current implementation evidence yourself. Reopen affected conformance checks when the specification or any implementation dependency changes. Mark unsettled obligations `UNVERIFIED`. Keep `verify-impl` outside v1 retrospective runs and upstream invocations.
+
 1. Identify the exact spec file or revision and the implementation paths, module, commit, or PR being checked. If either side is unavailable, report what is missing before assigning a verdict.
 2. Read applicable repository instructions, binding architecture decisions, and the spec in full. Note conflicts between sources rather than silently choosing one. Treat an explicitly superseded spec as historical, not authoritative.
 3. Extract each independently verifiable obligation into a stable ID. Preserve a short exact quote and source location; distinguish `must`, `should`, explanatory notes, and examples. Do not turn every sentence into a requirement or infer a target count from document length.

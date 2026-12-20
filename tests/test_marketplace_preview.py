@@ -135,6 +135,17 @@ class MarketplacePreviewTests(unittest.TestCase):
                             for target, _ in local_destinations(file):
                                 self.assertTrue(target.is_relative_to(plugin) and target.is_file(), (file, target))
                 required = extracted / "plugins/architecture/support/review-retrospective/references/run-contract.md"
+                for skill in ("plan-review", "review-spec", "review-arch", "verify-impl"):
+                    owner = "architecture" if skill == "review-arch" else "agent-plugins"
+                    entry = extracted / "plugins" / owner / "skills" / skill / "SKILL.md"
+                    contract = (required if owner == "architecture" else
+                                entry.parents[1] / "review-retrospective/references/run-contract.md")
+                    self.assertIn((contract.resolve(), "optional-shared-facts"), list(local_destinations(entry)))
+                    self.assertIn("## Optional shared facts", contract.read_text(encoding="utf-8"))
+                    examples = contract.parents[2] / "plan-review/references/review-cost-examples.md"
+                    self.assertIn((examples.resolve(), "reuse-shared-evidence"), list(local_destinations(entry)))
+                    self.assertIn("## Reuse shared evidence", examples.read_text(encoding="utf-8"))
+                    self.assertIn((contract.resolve(), "optional-shared-facts"), list(local_destinations(examples)))
                 self.assertTrue(required.is_file())
                 required.unlink()
                 spec = extracted / "plugins/architecture/skills/review-arch/SKILL.md"
