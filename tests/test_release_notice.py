@@ -91,7 +91,7 @@ class ReleaseNoticeTests(unittest.TestCase):
                 output = io.StringIO()
                 env = {"CODEX_HOME": str(self.profile), "CLAUDE_CONFIG_DIR": str(self.profile),
                        "ORCA_STRUCTURED_SESSION": "1"}
-                with patch.dict(os.environ, env, clear=True), patch.object(notice, "__file__", str(script)), \
+                with patch.object(os, "environ", env), patch.object(notice, "__file__", str(script)), \
                         patch.object(notice, "check", return_value="99.0.0") as check, \
                         patch.object(notice, "desktop_notice", return_value=False), contextlib.redirect_stdout(output):
                     notice.main(client)
@@ -102,16 +102,16 @@ class ReleaseNoticeTests(unittest.TestCase):
                 self.assertIn(result["systemMessage"], result["hookSpecificOutput"]["additionalContext"])
 
     def test_opt_out_does_not_open_network_or_profile(self):
-        with patch.dict(os.environ, {"VALENTIN_SKILLS_UPDATE_CHECK": "0"}), \
+        with patch.object(os, "environ", {**os.environ, "VALENTIN_SKILLS_UPDATE_CHECK": "0"}), \
                 patch.object(sqlite3, "connect") as database, patch.object(urllib.request, "urlopen") as network:
             notice.main("codex")
         database.assert_not_called()
         network.assert_not_called()
 
     def test_orca_headless_fallback_and_linux_desktop_delivery(self):
-        with patch.dict(os.environ, {"SSH_CONNECTION": "remote"}, clear=True):
+        with patch.object(os, "environ", {"SSH_CONNECTION": "remote"}):
             self.assertFalse(notice.desktop_notice("message"))
-        with patch.object(sys, "platform", "linux"), patch.dict(os.environ, {"DISPLAY": ":1"}, clear=True), \
+        with patch.object(sys, "platform", "linux"), patch.object(os, "environ", {"DISPLAY": ":1"}), \
                 patch.object(subprocess, "run") as run:
             run.return_value.returncode = 0
             self.assertTrue(notice.desktop_notice("message"))

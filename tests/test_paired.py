@@ -197,7 +197,7 @@ class Paired(unittest.TestCase):
 
     def test_preflight_rejects_api_login(self):
         with patch.object(study.shutil, "which", return_value=str(Path.cwd() / "codex")), \
-                patch.dict(os.environ, {"OPENAI_API_KEY": "synthetic"}), \
+                patch.object(os, "environ", {**os.environ, "OPENAI_API_KEY": "synthetic"}), \
                 patch.object(subprocess, "check_output", side_effect=[b"fixture", b"API key"]) as calls:
             with self.assertRaisesRegex(ValueError, "subscription"):
                 study.preflight("fixture")
