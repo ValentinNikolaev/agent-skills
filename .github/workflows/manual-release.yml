@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 concurrency:
   group: combined-release-publication
@@ -32,10 +33,28 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Capture checked-out release target
         id: release_target
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check skill regressions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUSTED: ${{ github.sha }}
+          CANDIDATE: ${{ steps.release_target.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          [[ "$TRUSTED" =~ ^[0-9a-f]{40}$ ]]
+          git --no-replace-objects show "$TRUSTED:scripts/skill_regression.py" | python -I - check --target "$CANDIDATE"
 
       - name: Check out current release-version tooling
         uses: actions/checkout@v4
@@ -50,11 +69,6 @@ jobs:
             scripts/check_release_reproducibility.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
 
       - name: Verify generated distributions
         run: python scripts/generate_skill_wrappers.py --check --clean --strict-links
