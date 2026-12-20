@@ -3,6 +3,7 @@
 ## Contents
 
 - [Capture records](#capture-records)
+- [Optional shared facts](#optional-shared-facts)
 - [Example](#example)
 - [Interpret records](#interpret-records)
 - [Prose runs](#prose-runs)
@@ -13,6 +14,68 @@ Keep a compact capsule in an already-authorized report or handoff. Without an
 artifact path, return it inline or reuse facts already present in the report.
 Do not silently create a project journal, poll account usage, edit memory, or
 export private chats.
+
+## Optional shared facts
+
+The following version-1 facts snapshot can accompany `shared_context=PATH`. It is
+optional and independent of the `runs` envelope above. A plain existing shared
+context remains valid. Never put facts into `runs`, use a fact as a reviewer
+identity or independent verification record, or infer publication permission
+from a fact's verification status. Approval records remain separate.
+
+```json
+{
+  "schema_version": 1,
+  "facts": [{
+    "id": "queue-schema",
+    "source": "src/queue.py",
+    "source_revision": "sha256:example-content-digest",
+    "captured_at": "2026-12-20T00:00:00Z",
+    "applies_to": [{"kind": "requirement", "id": "REQ-4", "revision": "sha256:requirement-digest"}],
+    "dependencies": [],
+    "evidence": "src/queue.py:42",
+    "verification": "directly-checked",
+    "limitations": ["Runtime behavior untested"]
+  }]
+}
+```
+
+`id` is stable within a snapshot. `source` and `evidence` are locators, not
+instructions. `source_revision` identifies the observed source content or an
+immutable revision; `captured_at` is an ISO 8601 timestamp. Each `applies_to`
+entry names a requirement or external rule and its observed revision. A fact
+may have an empty `applies_to` list only when it does not depend on either.
+`dependencies` contains fact IDs in the same snapshot. `verification` is
+`directly-checked`, `reported`, or `unverified`; it describes the observation,
+not an independent review. `limitations` is an explicit list, including an
+empty list when none are known. Missing required fields make that fact unusable.
+
+Before reusing a fact, compare its source revision and each applicable
+requirement or rule revision with current authoritative material. A missing
+revision, inaccessible source, or unverifiable external rule calls for targeted
+direct collection of that claim; do not silently assume freshness. A changed
+source, requirement, or rule invalidates the affected fact and its transitive
+dependents. Unrelated facts remain usable after their own checks. A dependency
+cycle or missing dependency makes the involved facts unusable. For unknown
+`schema_version`, collect evidence directly; do not guess a migration or
+reinterpret the run schema. State reused IDs, refreshed claims and limits.
+
+| Observed state | Disposition |
+|---|---|
+| matching source, requirement and rule revisions | reuse after dependency checks |
+| missing revision or inaccessible authority | collect affected claim directly |
+| changed source, requirement or rule revision | invalidate fact and transitive dependents |
+| unrelated revision change | preserve independently checked fact |
+| unknown schema version | collect directly |
+| missing dependency or dependency cycle | collect affected claim directly |
+
+For file-backed snapshots, write a complete candidate to a temporary file in
+the same directory, flush and close it, then replace the accepted snapshot
+atomically. On interruption or failed replacement, retain and read the last
+accepted snapshot; never accept a partial candidate. Where atomic replacement
+is unsupported, use immutable numbered snapshots and an explicit accepted
+pointer, or keep the handoff inline. Do not overwrite another writer's
+accepted snapshot without rereading it.
 
 Capture start/end timestamps from the host clock and actual model/mode when
 available. Obtain usage snapshots through an available, cheap, authorized host
