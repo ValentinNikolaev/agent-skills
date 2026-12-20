@@ -2,6 +2,8 @@
 
 The [paired benchmark runner](paired.md) freezes task inputs, collects first attempts and replays independent grades offline.
 
+The [v55.1.0 identical-packet calibration](identical-v55/README.md) replays ten pairs in both directions and separates input differences from route and quality failures.
+
 The [v53 behavioural baseline](behavioural-baseline/README.md) freezes offline action, discovery and route-cost controls. Its model trials remain unevaluated.
 
 The [matched model comparison](compare-skill-models/README.md) runs the pinned review skill on K7, R2 and M4 and grades each model against the original key.
