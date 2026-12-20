@@ -113,6 +113,14 @@ or contact the network. Without configured tools, executable checks report skips
 fixture structure checks still run. Other versions require an explicit compatibility
 evaluation. These tests validate examples, not model routing or skill effectiveness.
 
+## Check for skill regressions
+
+After committing your change, run `python -I scripts/skill_regression.py plan` from
+a trusted checkout. If the plan lists affected skills, follow the
+[comparison and owner confirmation steps](scripts/skill-regression.md) before
+merging. Validation and both release paths check the committed evidence.
+An unchanged delivery needs no evaluation.
+
 ## Pull Requests
 
 Keep each pull request focused on one change. In the pull request description:

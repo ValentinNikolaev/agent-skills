@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 concurrency:
   group: combined-release-publication
@@ -27,11 +28,36 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Check skill regressions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUSTED: ${{ github.event.before }}
+          CANDIDATE: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          [[ "$TRUSTED" =~ ^[0-9a-f]{40}$ ]]
+          # The first deployment has no base verifier. Allow only this infrastructure delta.
+          if [[ "$TRUSTED" == e78f975a561f81a9d15b5b1c893a305b1b39deea ]]; then
+            repo=repos/ValentinNikolaev/agent-skills
+            test "$(gh api "$repo/releases/latest" --jq .tag_name)" = v55.1.0
+            test "$(gh api "$repo/git/ref/tags/v55.1.0" --jq .object.sha)" = ec6672eb25a18a869fbc171de4667ac609584c85
+            git diff --exit-code --no-ext-diff --no-textconv --ignore-submodules=none "$TRUSTED" "$CANDIDATE" -- . \
+              ':(exclude)scripts/skill_regression.py' ':(exclude)scripts/skill-regression.md' \
+              ':(exclude)tests/test_skill_regression.py' ':(exclude)CONTRIBUTING.md' \
+              ':(exclude).github/workflows/validate-skills.yml' ':(exclude).github/workflows/manual-release.yml' \
+              ':(exclude).github/workflows/regenerate-skills.yml'
+            exit 0
+          fi
+          git --no-replace-objects show "$TRUSTED:scripts/skill_regression.py" | python -I - check --target "$CANDIDATE"
 
       - name: Verify triggering revision
         env:
