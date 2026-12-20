@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -243,13 +244,136 @@ def context_limit(baseline):
     return min(CAP, baseline + min(ALLOWANCE["max_extra"], extra))
 
 
+# Reserve the pair even when a legacy submission claims a fixed model.
+DELIVERIES = ["2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+              "43f6053beaaf7fe8400249f4ea1c1d0f04c9e7c56d664ecbe5f5a553bf39f121"]
+REGISTRATION = dict(
+    study="56D-native-01", format="native-56d-v2", comment=7890382584,
+    comparison="32b699a312688c21ec40a6f73ac6c59da34c3a629fbe01a1a5bed043bfe787a7",
+    facts="e49f0fe9b24ed864728324260c4f006046dbbd6bf775ab2a889b5930a376659f",
+    rubrics="5df64ce01706848d5f29b9a1ff25f1504a71955fb7fb680ff3306c202c963c54",
+    required="cbcc25c1274528c5681dce9de253ec9600080bb9c9c733ae58eae62bac8e300f",
+    recorder="f53ce47cdfdb5b7b1da9fec7fc917f3472591644d7b0d3ebf574018f561cd8a9",
+    settings="2130b8ad13b2cb5d7cfef43193d5980d152a4a1f4aae3addc8b8204039364ac5",
+)
+PACKAGE_TEST = "tests/test_skill_packages.py"
+TEST_ENTRY = "100644 blob 73194319fe886b66c61d575080d36d2a7d5c4be5"
+
+
+def native_plan(comparison):
+    require(comparison["deliveries"] == DELIVERIES and digest(comparison) == REGISTRATION["comparison"],
+            "unregistered release, delivery or policy 2 comparison")
+    return digest([REGISTRATION, DELIVERIES, sorted(comparison["cases"])])
+
+
+def slots(comparison):
+    identity = native_plan(comparison)
+    for key in sorted(comparison["cases"]):
+        for run in (1, 2):
+            for side in (("baseline", "candidate") if run == 1 else ("candidate", "baseline")):
+                yield dict(case=key, run=run, side=side, trial=digest([identity, key, run, side]))
+
+
+def manifest(comparison, base, candidate, environment, author):
+    require(all(re.fullmatch("[0-9a-f]{40}", x) for x in (base, candidate))
+            and re.fullmatch("[0-9a-f]{64}", environment) and label(author), "invalid execution identity")
+    return dict(plan=native_plan(comparison), slots=list(slots(comparison)), base=base, candidate=candidate,
+                environment=environment, author=author)
+
+
+def revision(commit):
+    return git("show", "-s", "--format=%T %P", commit).decode().split()
+
+
+def changed_paths(base, head):
+    return git("diff-tree", "-r", "--no-renames", "--name-only", "-z", "--no-commit-id",
+               base, head).decode().split("\0")[:-1]
+
+
+def verify_candidate(comparison, base, candidate):
+    native_plan(comparison)
+    require(revision(candidate)[1:] == [base] and
+            set(changed_paths(base, candidate)) == {*comparison["changed"], PACKAGE_TEST}
+            and git("ls-tree", candidate, PACKAGE_TEST).decode().strip() == TEST_ENTRY + "\t" + PACKAGE_TEST,
+            "unexpected candidate parent, test or non-delivery change")
+    require(digest(snapshot(base)) == DELIVERIES[0] and digest(snapshot(candidate)) == DELIVERIES[1],
+            "wrong base or candidate content")
+
+
+def native_summary(comparison, evidence):
+    fields(evidence, "format study plan base candidate environment manifest author assessor assessment "
+           "profile rubrics pairs comment")
+    r = REGISTRATION
+    identity = native_plan(comparison)
+    lock = manifest(comparison, evidence["base"], evidence["candidate"], evidence["environment"], evidence["author"])
+    require(evidence["format"] == r["format"] and evidence["study"] == r["study"]
+            and evidence["plan"] == identity and evidence["manifest"] == digest(lock)
+            and evidence["profile"] == r["settings"] and digest(evidence["rubrics"]) == r["required"]
+            and type(evidence["comment"]) is int and evidence["comment"] == r["comment"],
+            "incorrect study, manifest, profile, rubric or locator")
+    check_pairs(comparison, evidence, identity, r["settings"])
+    return digest(evidence)
+
+
+def native_statement(comparison, evidence, number, head):
+    summary = native_summary(comparison, evidence)
+    require(integer(number, 1, 2**63-1) and re.fullmatch("[0-9a-f]{40}", head), "expected PR and head")
+    base, candidate = evidence["base"], evidence["candidate"]
+    verify_candidate(comparison, base, candidate)
+    tree, *parents = revision(head)
+    require(parents == [candidate] and changed_paths(candidate, head) == [EVIDENCE]
+            and git("ls-tree", head, EVIDENCE).startswith(b"100644 blob "), "expected evidence-only commit")
+    return (f"I verified independent native assessment v2 {REPO} {evidence['study']} PR {number} "
+            f"base {base} head {head} tree {tree} manifest {evidence['manifest']} summary {summary}. "
+            "I accept the unknown backend snapshot and sampling seed.")
+
+
+def check_native(comparison, evidence, target):
+    event = parse(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    kind = os.environ["GITHUB_EVENT_NAME"]
+    base = evidence["base"]
+    require(kind in ("pull_request", "push") and os.environ["GITHUB_REPOSITORY"] == REPO
+            and event["repository"]["full_name"] == REPO and os.environ["GITHUB_SHA"] == target
+            and os.environ["TRUSTED"] == base, "wrong event, repository, checkout or trusted base")
+    tree, *parents = revision(target)
+    require(len(parents) == 2 and parents[0] == base, "expected merge from registered base")
+    head = parents[1]
+    require(revision(head)[0] == tree, "tested tree differs from head")
+    if kind == "pull_request":
+        number = event["number"]
+        pr = event["pull_request"]
+        require(os.environ["GITHUB_REF"] == f"refs/pull/{number}/merge"
+                and pr["base"]["sha"] == base and pr["head"]["sha"] == head
+                and pr["head"]["repo"]["full_name"] == REPO, "wrong PR event")
+        tip = base
+    else:
+        require(event["ref"] == os.environ["GITHUB_REF"] == "refs/heads/master"
+                and event["before"] == base and event["after"] == target
+                and event["forced"] is False and os.environ["GITHUB_RUN_ATTEMPT"] == "1",
+                "expected first automatic master push")
+        # No PR number in a push event. Only the pinned owner record can supply it.
+        record = api(f"issues/comments/{REGISTRATION['comment']}")
+        match = re.search(r" PR ([1-9][0-9]{0,18}) ", record["body"])
+        require(match, "no signed PR number")
+        number = int(match[1])
+        tip = target
+    statement = native_statement(comparison, evidence, number, head)
+    pr = api(f"pulls/{number}")
+    merged = kind == "push"
+    require(pr["number"] == number and pr["base"]["ref"] == "master"
+            and pr["base"]["repo"]["full_name"] == pr["head"]["repo"]["full_name"] == REPO
+            and pr["base"]["sha"] == base and pr["head"]["sha"] == head
+            and pr["state"] == ("closed" if merged else "open") and pr["merged"] is merged
+            and (not merged or pr["merge_commit_sha"] == target), "wrong live PR or merge")
+    require(api("git/ref/heads/master")["object"]["sha"] == tip, "master advanced or push superseded")
+    authorize(evidence["comment"], statement, reserved=True)
+
+
 def decision(comparison, evidence):
+    require(comparison['deliveries'] != DELIVERIES, 'reserved comparison requires native v2')
     fields(evidence, "plan author assessor assessment profile changes rubrics pairs comment")
     require(comparison.get("policy") == POLICY and comparison.get("context_allowance") == ALLOWANCE
             and comparison.get("context_cap") == CAP and evidence["plan"] == digest(comparison), "stale plan")
-    require(label(evidence["author"]) and label(evidence["assessor"])
-            and evidence["author"].lower() != evidence["assessor"].lower()
-            and re.fullmatch("[0-9a-f]{64}", evidence["assessment"]), "missing independent assessment")
     profile = evidence["profile"]
     fields(profile, "model settings")
     require(label(profile["model"]) and re.fullmatch("[0-9a-f]{64}", profile["settings"]),
@@ -257,6 +381,15 @@ def decision(comparison, evidence):
     changes = evidence["changes"]
     require(isinstance(changes, dict) and set(changes) == set(comparison["added"] + comparison["removed"])
             and all(isinstance(s, str) and s.strip() for s in changes.values()), "explain additions/removals")
+    check_pairs(comparison, evidence, evidence["plan"], digest(profile))
+    return "I verified independent skill assessment v1 " + digest(
+        {k: v for k, v in evidence.items() if k != "comment"})
+
+
+def check_pairs(comparison, evidence, identity, profile_hash):
+    require(label(evidence["author"]) and label(evidence["assessor"])
+            and evidence["author"].lower() != evidence["assessor"].lower()
+            and re.fullmatch("[0-9a-f]{64}", evidence["assessment"]), "missing independent assessment")
     rubrics = evidence["rubrics"]
     require(isinstance(rubrics, dict) and rubrics.keys() == comparison["cases"].keys(), "missing rubrics")
     pending = {(key, run) for key in rubrics for run in range(1, REPEATS + 1)}
@@ -274,8 +407,8 @@ def decision(comparison, evidence):
         a, b = pair["baseline"], pair["candidate"]
         for side, catalog in zip(("baseline", "candidate"), comparison["catalogs"]):
             result = pair[side]
-            observation(result, catalog, digest(profile), required, key,
-                        digest([evidence["plan"], key, run, side]))
+            observation(result, catalog, profile_hash, required, key,
+                        digest([identity, key, run, side]))
             require(result["trace"] not in traces, "reused run trace")
             traces.add(result["trace"])
         require(set(b["routes"]) == set(expected) - set(comparison["removed"])
@@ -284,13 +417,15 @@ def decision(comparison, evidence):
                 and b["context_tokens"] <= context_limit(a["context_tokens"]),
                 f"candidate floor or regression {key} run {run}")
     require(not pending, f"missing {len(pending)} pairs")
-    return "I verified independent skill assessment v1 " + digest(
-        {k: v for k, v in evidence.items() if k != "comment"})
 
 
-def authorize(comment, statement):
+def authorize(comment, statement, reserved=False):
     require(integer(comment, 1, 2**63-1), "set owner comment ID")
     record = api(f"issues/comments/{comment}")
+    require(reserved or comment != REGISTRATION["comment"], "reserved locator requires native v2")
+    if reserved:
+        require(record["issue_url"] == f"https://api.github.com/repos/{REPO}/issues/64"
+                and comment == REGISTRATION["comment"], "wrong reserved comment")
     require(record["id"] == comment and record["user"]["id"] == 435393
             and record["user"]["type"] == "User" and record["body"] == statement
             and record["author_association"] == "OWNER", "missing or stale owner confirmation")
@@ -300,20 +435,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["plan", "template", "statement", "check"])
     parser.add_argument("--target", default="HEAD")
+    parser.add_argument("--pr", type=int)
     args = parser.parse_args()
     target = git("rev-parse", "--verify", "--end-of-options", args.target + "^{commit}").decode().strip()
     if args.command == "check":
         require(target == git("rev-parse", "HEAD").decode().strip(), "wrong checkout target")
     tag, baseline = published()
     comparison = plan(tag, baseline, target)
+    native = comparison["deliveries"] == DELIVERIES
+    if native:
+        identity = native_plan(comparison)
     if args.command == "template":
+        require(not native, "use the native 56D recorder")
         print(json.dumps(template(comparison), sort_keys=True, indent=2))
         return
     if args.command == "plan":
-        print(json.dumps(dict(plan=digest(comparison), comparison=comparison), sort_keys=True, indent=2))
+        print(json.dumps(dict(plan=identity if native else digest(comparison), comparison=comparison), sort_keys=True, indent=2))
         return
     if comparison["affected"]:
         evidence = parse(git("cat-file", "blob", f"{target}:{EVIDENCE}"))
+        if native:
+            if args.command == "statement":
+                print(native_statement(comparison, evidence, args.pr, target))
+                return
+            check_native(comparison, evidence, target)
+            print(f"Verified native plan {identity}")
+            return
         statement = decision(comparison, evidence)
         if args.command == "statement":
             print(statement)
