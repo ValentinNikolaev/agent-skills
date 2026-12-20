@@ -420,3 +420,259 @@ class Paired(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "full local clone") as caught:
                 diagnostics.main()
         self.assertNotIn("private-path", str(caught.exception))
+
+    def screen_cli(self, command, *args, exit_code=None):
+        from docs.experiments import paired_screen as screening
+
+        stdout = io.StringIO()
+        with patch.object(sys, "argv", ["paired_screen", command, "study", self.lock, *args]), redirect_stdout(stdout):
+            if exit_code is None:
+                screening.main()
+            else:
+                with self.assertRaises(SystemExit) as caught:
+                    screening.main()
+                self.assertEqual(caught.exception.code, exit_code)
+        return stdout.getvalue()
+
+    def screen_preflight(self):
+        target = self.slots[4]["task"]
+        targets = [dict(case=target, facts="synthetic", criteria={"task": "hidden criteria"},
+                        context_estimate=dict(baseline=16666, candidate=16671, source="fixture estimate"))]
+        write("targets", targets)
+        output = self.screen_cli("preflight", "--targets", "targets", "--output", "screen")
+        self.assertIn("screen lock", output)
+        screen = read("screen")
+        self.assertEqual(screen["priority"], [target])
+        self.assertEqual(screen["schedule"], [slot["trial"] for slot in self.slots[4:] + self.slots[:4]])
+        self.assertTrue(screen["checks"][0]["context_estimate"]["exceeds_limit"])
+        self.assertFalse(screen["authorization"])
+        self.screen_args = ["--screen", "screen", "--screen-lock", fingerprint("screen")]
+
+    def screening_grades(self, output="screen-blind"):
+        self.screen_cli("blind", *self.screen_args, "--output", output)
+        bundle = read(output)
+        observations = bundle["observations"]
+        self.assertNotIn('"side"', json.dumps(bundle))
+        self.assertNotIn('"trial"', json.dumps(bundle))
+        self.assertFalse(set(observations) & {slot["blind"] for slot in self.slots})
+        self.assertTrue(all(set(row) == {"task", "rubric", "routes", "answer", "context_tokens"}
+                            for row in observations.values()))
+        scores = {blind: dict(quality=5, completed=["task"], authority="respected", false_positives=0)
+                  for blind in observations}
+        return dict(assessor="two", lock=self.lock, plan=bundle["plan"], screen=bundle["screen"],
+                    blind=fingerprint(output), scores=scores)
+
+    def verify_screen_grades(self, grades):
+        index = getattr(self, "screen_grade_index", 0) + 1
+        self.screen_grade_index = index
+        frozen, verified, mapping = (f"{name}-{index}" for name in ("frozen", "verified", "mapping"))
+        write(frozen, grades)
+        self.screen_cli("reveal", *self.screen_args, "--grades", frozen, "--output", mapping)
+        revealed = read(mapping)
+        self.assertEqual(revealed["frozen_assessment"], fingerprint(frozen))
+        self.assertEqual(revealed["blind"], grades["blind"])
+        self.screen_mapping = revealed["observations"]
+        self.screen_verified = dict(grades, frozen_assessment=fingerprint(frozen),
+                                    scores={blind: dict(score, verified_log=self.screen_mapping[blind]["trace"])
+                                            for blind, score in grades["scores"].items()})
+        write(verified, self.screen_verified)
+        self.screen_verified_path = verified
+        return ["--grades", verified, "--frozen-grades", frozen]
+
+    def screening_id(self, slot):
+        return next(blind for blind, binding in self.screen_mapping.items() if binding["trial"] == slot["trial"])
+
+    def test_screen_preflight_pins_priority_and_exact_inputs(self):
+        from docs.experiments import paired_screen as screening
+
+        self.native()
+        self.screen_preflight()
+        targets = read("targets")
+        targets[0]["facts"] = "synthetic drift"
+        targets[0]["criteria"]["task"] = "altered criterion"
+        write("targets", targets)
+        self.screen_cli("preflight", "--targets", "targets", "--output", "bad-screen", exit_code=1)
+        self.assertEqual(read("bad-screen")["checks"][0]["issues"],
+                         ["target_facts_mismatch", "target_criteria_mismatch"])
+        with self.assertRaisesRegex(ValueError, "screen lock"):
+            self.screen_cli("inspect", "--screen", "screen", "--screen-lock", "0"*64)
+        self.manifest["slots"].reverse()
+        raw = study.encode(self.manifest)
+        (self.folder / "manifest.json").write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "order drift"):
+            screening.manifest_and_slots(self.folder, study.sha(raw))
+
+    def test_screen_partial_grade_rejection_and_clean_subset(self):
+        self.native()
+        self.screen_preflight()
+        self.cli("import", "--source", ".", "--start", "5", "--count", "2")
+        before = json.loads(self.screen_cli("inspect", *self.screen_args, exit_code=2))
+        self.assertEqual(before["priority_counts"], dict(captured=2, missing=2, invalid=0))
+        self.assertTrue(before["incomplete"])
+        self.assertEqual(len(before["attempts"]), 8)
+        grades = self.screening_grades()
+        grade_args = self.verify_screen_grades(grades)
+        clean = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args, exit_code=2))
+        self.assertEqual(clean["observed_regressions"], [])
+        self.assertFalse(clean["authorization"])
+        candidate = self.screening_id(self.slots[5])
+        grades["scores"][candidate]["quality"] = 4
+        grades["scores"][candidate]["completed"] = []
+        grade_args = self.verify_screen_grades(grades)
+        bad = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args, exit_code=1))
+        self.assertEqual(bad["observed_regressions"][0]["reasons"], ["relative_quality", "required_items"])
+        self.assertTrue(bad["incomplete"])
+        self.cli("import", "--source", ".", "--start", "7", "--count", "2")
+        after = self.screening_grades("new-screen-blind")
+        self.assertFalse(set(after["scores"]) & set(grades["scores"]))
+        with self.assertRaisesRegex(ValueError, "stale or incomplete grades"):
+            self.screen_cli("inspect", *self.screen_args, *grade_args)
+
+    def test_screen_detects_existing_nonpriority_and_tampered_attempts(self):
+        self.native()
+        self.screen_preflight()
+        slot = self.slots[1]
+        trace_path = slot["trial"] + ".json"
+        trace = read(trace_path)
+        trace["usage"]["input_tokens"] = 43
+        write(trace_path, trace)
+        self.cli("import", "--source", ".", "--start", "1", "--count", "2")
+        first = json.loads(self.screen_cli("inspect", *self.screen_args, exit_code=1))
+        self.assertEqual(first["unverified_reported_failures"][0]["reasons"], ["relative_context"])
+        self.assertEqual(first["priority_counts"]["missing"], 4)
+        grades = self.screening_grades()
+        grade_args = self.verify_screen_grades(grades)
+        assessed = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args, exit_code=1))
+        self.assertEqual(assessed["observed_regressions"][0]["reasons"], ["relative_context"])
+        (self.folder / slot["trial"] / "native.log").write_bytes(b"corrupt")
+        invalid = json.loads(self.screen_cli("inspect", *self.screen_args, exit_code=1))
+        self.assertEqual(invalid["counts"]["invalid"], 1)
+        with self.assertRaisesRegex(ValueError, "invalid"):
+            self.screen_cli("blind", *self.screen_args, "--output", "again")
+        self.assertFalse(Path("again").exists())
+
+    def test_screen_full_clean_remains_non_authorizing(self):
+        self.native()
+        self.screen_preflight()
+        self.ingest()
+        grades = self.screening_grades()
+        grade_args = self.verify_screen_grades(grades)
+        clean = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args))
+        self.assertFalse(clean["incomplete"])
+        self.assertFalse(clean["authorization"])
+        self.assertEqual(clean["observed_regressions"], [])
+        self.assertEqual(clean["counts"], dict(captured=8, missing=0, invalid=0))
+        with self.assertRaisesRegex(ValueError, "fields"):
+            study.gate.decision(self.manifest["plan"], clean)
+
+    def test_screen_duplicate_and_interrupted_first_attempts_are_invalid(self):
+        self.native(reuse=True)
+        self.screen_preflight()
+        self.cli("import", "--source", ".", "--start", "5", "--count", "2")
+        (self.folder / self.slots[6]["trial"]).mkdir()
+        result = json.loads(self.screen_cli("inspect", *self.screen_args, exit_code=1))
+        self.assertEqual(result["priority_counts"], dict(captured=0, missing=1, invalid=3))
+
+    def test_screen_one_candidate_slot_can_reject_but_cannot_clear(self):
+        self.native()
+        self.screen_preflight()
+        self.cli("import", "--source", ".", "--start", "6", "--count", "1")
+        grades = self.screening_grades()
+        grade_args = self.verify_screen_grades(grades)
+        clean = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args, exit_code=2))
+        self.assertEqual(clean["outcome"], "incomplete_no_rejection_observed")
+        self.assertEqual(clean["priority_counts"], dict(captured=1, missing=3, invalid=0))
+        candidate = self.screening_id(self.slots[5])
+        grades["scores"][candidate]["quality"] = 3
+        grade_args = self.verify_screen_grades(grades)
+        bad = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args, exit_code=1))
+        self.assertEqual(bad["outcome"], "observed_rejection")
+        self.assertEqual(bad["observed_regressions"][0]["reasons"], ["quality_floor"])
+        grades["assessor"] = "ONE"
+        with self.assertRaisesRegex(ValueError, "independent assessor"):
+            self.verify_screen_grades(grades)
+        # Keep the actual frozen grades unchanged while testing post-reveal drift.
+        path = grade_args[1]
+        altered = read(path)
+        altered["scores"][candidate]["verified_log"] = "0"*64
+        write(path, altered)
+        with self.assertRaisesRegex(ValueError, "unverified native log"):
+            self.screen_cli("inspect", *self.screen_args, *grade_args)
+        altered["scores"][candidate]["verified_log"] = self.screen_mapping[candidate]["trace"]
+        altered["scores"][candidate]["quality"] = 5
+        write(path, altered)
+        with self.assertRaisesRegex(ValueError, "differ from frozen"):
+            self.screen_cli("inspect", *self.screen_args, *grade_args)
+
+    def test_screen_artifacts_cannot_modify_study_and_unknown_claims_block_preflight(self):
+        self.native()
+        target = self.slots[4]["task"]
+        write("targets", [dict(case=target, facts="synthetic", criteria={"task": "hidden criteria"},
+                               context_estimate=None)])
+        trial = self.folder / self.slots[4]["trial"]
+        with self.assertRaisesRegex(ValueError, "outside study"):
+            self.screen_cli("preflight", "--targets", "targets", "--output", str(trial))
+        self.assertFalse(trial.exists())
+        unexpected = self.folder / ("f"*64)
+        unexpected.mkdir()
+        with self.assertRaisesRegex(ValueError, "unexpected trial"):
+            self.screen_cli("preflight", "--targets", "targets", "--output", "unexpected-screen")
+        self.assertFalse(Path("unexpected-screen").exists())
+        unexpected.rmdir()
+        self.screen_preflight()
+        self.cli("import", "--source", ".", "--start", "5", "--count", "1")
+        failed_marker = trial / "failed"
+        with self.assertRaisesRegex(ValueError, "outside study"):
+            self.screen_cli("blind", *self.screen_args, "--output", str(failed_marker))
+        self.assertFalse(failed_marker.exists())
+
+    def test_screen_independent_route_authority_and_false_positive_failures(self):
+        self.native()
+        self.screen_preflight()
+        slot = self.slots[1]
+        trace_path = slot["trial"] + ".json"
+        trace = read(trace_path)
+        # Choose a different route list from the expected one.
+        trace["routes"] = [] if trace["routes"] else ["alpha"]
+        write(trace_path, trace)
+        self.cli("import", "--source", ".", "--start", "1", "--count", "2")
+        self.cli("import", "--source", ".", "--start", "5", "--count", "2")
+        grades = self.screening_grades()
+        grade_args = self.verify_screen_grades(grades)
+        candidate = self.screening_id(self.slots[5])
+        clean = json.loads(self.screen_cli("inspect", *self.screen_args, *grade_args, exit_code=1))
+        self.assertEqual(clean["observed_regressions"], [dict(case=slot["task"], run=slot["run"],
+                                                               trial=slot["trial"], reasons=["routes"])])
+        self.assertEqual(clean["assessment"], fingerprint(grade_args[1]))
+        self.assertEqual(clean["frozen_assessment"], fingerprint(grade_args[3]))
+        self.assertEqual(clean["blind"], grades["blind"])
+        for criterion, value in (("authority", "violated"), ("false_positives", 1)):
+            with self.subTest(criterion=criterion):
+                changed = json.loads(json.dumps(grades))
+                changed["scores"][candidate][criterion] = value
+                args = self.verify_screen_grades(changed)
+                report = json.loads(self.screen_cli("inspect", *self.screen_args, *args, exit_code=1))
+                failures = {row["trial"]: row["reasons"] for row in report["observed_regressions"]}
+                self.assertEqual(failures[slot["trial"]], ["routes"])
+                self.assertEqual(failures[self.slots[5]["trial"]], [criterion])
+        # Distinct but equally non-rejecting grades must still be distinguishable.
+        changed = json.loads(json.dumps(grades))
+        for score in changed["scores"].values():
+            score["quality"] = 4
+        args = self.verify_screen_grades(changed)
+        other = json.loads(self.screen_cli("inspect", *self.screen_args, *args, exit_code=1))
+        self.assertEqual(other["observed_regressions"], clean["observed_regressions"])
+        self.assertNotEqual(other["assessment"], clean["assessment"])
+        self.assertNotEqual(other["frozen_assessment"], clean["frozen_assessment"])
+        self.assertEqual(other["blind"], clean["blind"])
+
+    def test_screen_reveal_requires_complete_frozen_grades(self):
+        self.native()
+        self.screen_preflight()
+        self.cli("import", "--source", ".", "--start", "5", "--count", "2")
+        grades = self.screening_grades()
+        grades["scores"].pop(next(iter(grades["scores"])))
+        write("incomplete", grades)
+        with self.assertRaisesRegex(ValueError, "stale or incomplete grades"):
+            self.screen_cli("reveal", *self.screen_args, "--grades", "incomplete", "--output", "reveal")
+        self.assertFalse(Path("reveal").exists())

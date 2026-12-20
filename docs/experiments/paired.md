@@ -216,3 +216,141 @@ missing and environment-failed slots remain
 ineligible until the existing workflow has complete evidence. No result from
 this command constitutes a gate assessment, owner confirmation or permission
 to publish.
+
+## Screen before dispatch and after first attempts
+
+Use the offline companion with an already frozen generic native study. It has
+no host, dispatch, retry, reservation or release operation. It excludes A/A and
+56D. Keep its artifacts private and save the printed screen lock separately,
+as with the manifest lock.
+
+Before any attempt, prepare a private ordered array of priority case
+requirements. Each case must already belong to the exact gate plan. The
+`facts` value must match the complete frozen task facts, and each required
+criterion ID and definition must match the frozen rubric. Select these
+requirements based on the specific failure being investigated, including a
+control where preserving the original behaviour matters. The tool checks
+their presence and exact text. The operator must establish that the passages
+fit their original activation prompts and that the criteria distinguish the
+failure from valid behaviour. It cannot determine semantic coverage.
+
+```json
+[
+  {
+    "case": "<actual case hash>",
+    "facts": "<complete synthetic source passage>",
+    "criteria": {"preserve": "<exact definition from rubric>"},
+    "context_estimate": {
+      "baseline": 16666,
+      "candidate": 16671,
+      "source": "<local token estimate method and provenance>"
+    }
+  }
+]
+```
+
+Set `context_estimate` to `null` if no estimate exists. Estimates are optional
+risk indicators against the exact per-pair context allowance. They cannot
+establish native resource usage or a measured regression. The example exceeds
+the allowance by one token. That estimate alone does not block the screen. A
+mismatch in facts or required definitions blocks
+the screen. Fix the frozen study before dispatch under its existing workflow.
+
+```bash
+screen=docs/experiments/paired_screen.py
+python -I -B "$screen" preflight ../update "$lock" \
+  --targets ../targets.json --output ../screen.json
+```
+
+The screen validates the pinned runner, gate plan, tasks, profile, rubric
+structure and full slot schedule. Its schedule lists every trial ID once.
+Priority cases come first in the order declared in the target array, followed
+by all remaining cases in their original order. Each case retains both
+repetitions, both arms, input hashes, identities and the original arm order
+within each pair. The existing manifest stays untouched. An authorized
+external executor can use this priority order and the original one-based
+contiguous import ranges. This tool neither runs nor imports any attempt.
+
+Check already imported first attempts at any point, including attempts outside
+the declared priority cases. An absent trial is missing. Claims without a
+valid completion receipt, changed logs, invalid identities and reused
+observations are invalid. The report retains every slot's status. Native
+summaries may flag route and context failures before grading, but these
+remain unverified reported failures until an independent assessor verifies
+the originating logs.
+
+```bash
+python -I -B "$screen" inspect ../update "$lock" \
+  --screen ../screen.json --screen-lock "$screen_lock"
+```
+
+If there are captured observations and no invalid claims, export a private
+blind screen bundle. It contains every captured observation at that instant,
+sorted by screen-specific opaque ID, with its task, rubric, answer, routes and
+context count. The identifiers change when the captured set changes and are
+distinct from the manifest identifiers used in full replay. The scoring file
+omits trial IDs and original log and summary hashes.
+
+Give only the blind file to an independent assessor with no access to the
+manifest, screen schedule, earlier unblinding, source logs or original
+dispatch order. Use the existing score definitions. Save the frozen grades
+as a private file with `assessor`, `lock`, `plan`, `screen` (the screen
+lock), `blind` (the blind file SHA-256), and `scores`. Supply every captured
+score without `verified_log`. There is no `changes` field.
+
+```bash
+python -I -B "$screen" blind ../update "$lock" \
+  --screen ../screen.json --screen-lock "$screen_lock" --output ../screen-blind.json
+python -I -B "$screen" reveal ../update "$lock" \
+  --screen ../screen.json --screen-lock "$screen_lock" \
+  --grades ../screen-frozen-grades.json --output ../screen-private-map.json
+```
+
+The reveal command validates all frozen scores and writes a private map linking
+each opaque ID to its trial ID and original log and normalized summary
+digests. Only after freezing scores, give the assessor this map and the
+original evidence for independent verification. Add `verified_log` to each
+score and the exact frozen file SHA-256 as the top-level `frozen_assessment`
+field. Save this verified copy at a new path. Inspect requires both files and
+checks the verified scores against the frozen scores, the current bundle and
+the original log hashes. The tool cannot establish when a person saw the
+evidence. Preserve the frozen file and use fresh assessors after any disclosure,
+including a different independent assessor for the final full gate who has
+had no access to prior unblinding. A later capture changes the bundle and
+makes earlier grades stale. Keep the original grade file, use a fresh path for
+each new bundle and preserve all original first attempts.
+
+```bash
+python -I -B "$screen" inspect ../update "$lock" \
+  --screen ../screen.json --screen-lock "$screen_lock" \
+  --grades ../screen-verified-grades.json --frozen-grades ../screen-frozen-grades.json
+```
+
+Write every screen artifact outside the study directory and the checkout.
+The screen rejects extra trial directories, including during preflight.
+
+The report exposes case hashes, trial IDs, arm, run, counts and failed
+criteria names. It omits facts, responses, raw logs, rubric definitions and
+session IDs. The blind bundle digest and exact frozen and verified assessment
+digests identify the evidence used. Assessment digests are null when
+inspection is ungraded. A verified candidate failure in routing, required items,
+authority, false positives, quality or context is sufficient reason to stop
+further spending, even with missing slots. A relative quality or context
+comparison requires the corresponding baseline. Check reported unverified
+failures and invalid attempts before drawing conclusions about the delivery.
+The operator and assessor remain responsible for actual log provenance and
+independence. Hashes detect drift against the trusted saved locks.
+
+Exit code 1 means blocked inputs, invalid evidence, a reported or observed
+failure, or an input verification error. Exit code 2 from inspect means the
+evidence remains incomplete without a detected failure. Exit code 0 from
+inspect means the inspected, independently graded evidence contains no
+detected failure. The `outcome` names the rejection, unverified report,
+blocked evidence or absence of detected rejection. The separate `incomplete`
+flag and counts remain visible when a rejection exists. Every report has
+`authorization: false`, even with all
+observations captured and graded. The screen never writes release evidence,
+and its grade format cannot be used directly for full replay. Continue
+under existing authorization through full collection, independent grading,
+replay and the gate's owner confirmation process. Never discard an attempt,
+replace it with a pilot or select a smaller set for acceptance.
