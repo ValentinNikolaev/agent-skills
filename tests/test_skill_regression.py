@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -25,12 +26,12 @@ def cases(name):
                  expected_skills=[] if kind == "negative" else [name]) for kind in ("direct", "negative")]
 
 
-def measured(comparison):
+def measured(comparison, rubrics=None):
     data = gate.template(comparison)
     data.update(author="session-1", assessor="session-2", assessment="a"*64, comment=42,
                 profile=dict(model="fixed-1", settings="b"*64))
     for key in data["rubrics"]:
-        data["rubrics"][key] = ["answer", "constraints"]
+        data["rubrics"][key] = rubrics[key] if rubrics else ["answer", "constraints"]
     for pair in data["pairs"]:
         key = pair["case"]
         expected = comparison["cases"][key]["expected_skills"]
@@ -38,7 +39,7 @@ def measured(comparison):
             token = fingerprint([data["plan"], key, pair["run"], side])
             pair[side].update(profile=fingerprint(data["profile"]), status="ok",
                               routes=sorted(set(expected)-set(absent)), quality=5,
-                              completed=["answer", "constraints"], false_positives=0,
+                              completed=data["rubrics"][key].copy(), false_positives=0,
                               authority="respected", context_tokens=900, trace=fingerprint(token))
     return data
 
@@ -71,7 +72,8 @@ class Comparison(unittest.TestCase):
         path.write_text(body, encoding="utf-8")
 
     def skill(self, name, body):
-        self.write(f"agent-plugins/skills/{name}/SKILL.md", body)
+        self.write(f"agent-plugins/skills/{name}/SKILL.md",
+                   f"---\nname: {name}\ndescription: Handle requests for the specified fixture skill only.\n---\n{body}")
 
     def commit(self):
         self.write("tests/fixtures/activation_cases.json", json.dumps(self.rows))
@@ -109,6 +111,88 @@ class Comparison(unittest.TestCase):
         self.base = self.git("rev-parse", "HEAD")
         self.write("future-layout/payload", "unexpected root")
         self.assertEqual(len(self.compare()["affected"]), 4)
+
+    def boundary(self):
+        # beta excludes alpha, gamma consumes beta. No textual beta -> alpha link.
+        self.skill("beta", "standalone")
+        self.rows[3]["expected_skills"] = ["alpha"]
+        self.base = self.commit()
+
+    def test_body_edit_keeps_boundary_without_unrelated_consumers(self):
+        self.boundary()
+        self.skill("alpha", "new body")
+        comparison = self.compare()
+        self.assertEqual(comparison["affected"], ["alpha"])
+        self.assertEqual(set(comparison["cases"]), {fingerprint(self.rows[i]) for i in (0, 1, 3)})
+        data = measured(comparison)
+        gate.decision(comparison, data)
+        boundary = next(p for p in data["pairs"] if p["case"] == fingerprint(self.rows[3]))
+        boundary["candidate"]["routes"] = ["beta"]
+        with self.assertRaisesRegex(ValueError, "floor"):
+            gate.decision(comparison, data)
+        self.skill("alpha", "base")
+        self.skill("beta", "edit owner")
+        comparison = self.compare()
+        self.assertEqual(comparison["affected"], ["beta", "gamma"])
+        self.assertEqual(set(comparison["cases"]), {fingerprint(r) for r in self.rows[2:6]})
+
+    def test_discovery_or_unknown_change_preserves_expansion(self):
+        self.boundary()
+        self.skill("alpha", "edit")
+        path = Path("agent-plugins/skills/alpha/SKILL.md")
+        text = path.read_text(encoding="utf-8")
+        for header in (text.replace("specified fixture skill only", "entire catalog"),
+                       "missing header", "preamble\n" + text):
+            self.write(path, header)
+            self.assertEqual(self.compare()["affected"], ["alpha", "beta", "gamma"])
+        self.write(path, text)
+        self.write("plugins/demo/skills/alpha/agents/openai.yaml", "interface: {}")
+        self.assertEqual(self.compare()["affected"], ["alpha", "beta", "gamma"])
+        self.write(path, "---\nname: alpha\ndescription: [invalid\n---\nold")
+        self.base = self.commit()
+        self.write(path, "---\nname: alpha\ndescription: [invalid\n---\nnew")
+        self.assertEqual(self.compare()["affected"], ["alpha", "beta", "gamma"])
+
+    def test_parallel_dependencies_still_propagate(self):
+        self.boundary()
+        for category in ("direct", "overlap"):
+            self.rows[2].update(category=category, expected_skills=["beta", "alpha"])
+            self.base = self.commit()
+            self.skill("alpha", category)
+            self.assertEqual(self.compare()["affected"], ["alpha", "beta", "gamma"])
+        self.rows[2] = cases("beta")[0]
+        for root in ("agent-plugins/skills", "plugins/demo/support", "codex/skills", "claude/skills"):
+            path = Path(root) / "beta/references/example.md"
+            self.write(path, "See $alpha")
+            self.base = self.commit()
+            self.skill("alpha", root)
+            self.assertEqual(self.compare()["affected"], ["alpha", "beta", "gamma"])
+            path.unlink()
+
+    def test_generated_discovery_change_restores_all_negative_edges(self):
+        self.boundary()
+        path = "plugins/demo/skills/alpha/SKILL.md"
+        original = Path("agent-plugins/skills/alpha/SKILL.md").read_text(encoding="utf-8")
+        self.write(path, original)
+        self.base = self.commit()
+        self.skill("alpha", "body")
+        self.write(path, original + " body")
+        self.assertEqual(self.compare()["affected"], ["alpha"])
+        self.write(path, original.replace("specified fixture skill only", "entire catalog"))
+        self.assertEqual(self.compare()["affected"], ["alpha", "beta", "gamma"])
+
+    def test_changed_fixtures_seed_both_sides_and_keep_other_boundaries(self):
+        self.boundary()
+        self.rows.append(dict(self.rows[1], id="extra", expected_skills=["other"]))
+        self.base = self.commit()
+        old = fingerprint(self.rows[-1])
+        self.rows[-1].update(category="direct", expected_skills=["alpha"])
+        comparison = self.compare()
+        self.assertEqual(comparison["affected"], ["alpha", "beta", "gamma", "other"])
+        self.assertEqual(set(comparison["cases"]), {old, *map(fingerprint, self.rows)})
+        self.rows.pop()
+        comparison = self.compare()
+        self.assertEqual(set(comparison["cases"]), {old, *map(fingerprint, self.rows)})
 
     def test_preserve_old_prompt_and_negative(self):
         original = fingerprint(self.rows[1])
@@ -155,6 +239,35 @@ class Comparison(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "floor"):
             gate.decision(comparison, evidence)
 
+    def test_allowance_per_observation_and_stale_policy(self):
+        self.skill("other", "new")
+        comparison = self.compare()
+        self.assertEqual(comparison["policy"], 2)
+        self.assertEqual(comparison["context_allowance"], dict(max_extra=6, numerator=3, denominator=10000))
+        data = measured(comparison)
+        data["pairs"][0]["candidate"]["context_tokens"] = 1
+        pair = data["pairs"][1]
+        for baseline, limit in [(3333, 3333), (3334, 3335), (19999, 20004), (20000, 20006),
+                                (50000, 50006), (131070, 131072)]:
+            with self.subTest(baseline=baseline):
+                pair["baseline"]["context_tokens"] = baseline
+                pair["candidate"]["context_tokens"] = limit
+                gate.decision(comparison, data)
+                pair["candidate"]["context_tokens"] += 1
+                with self.assertRaisesRegex(ValueError, "regression"):
+                    gate.decision(comparison, data)
+        previous = dict(comparison, policy=1)
+        del previous["context_allowance"]
+        for stale in (previous, dict(comparison, context_allowance={})):
+            old = measured(stale)
+            with self.assertRaisesRegex(ValueError, "stale plan"):
+                gate.decision(stale, old)
+            with self.assertRaisesRegex(ValueError, "stale plan"):
+                gate.decision(comparison, old)
+            old["plan"] = data["plan"]
+            with self.assertRaisesRegex(ValueError, "failed observation"):
+                gate.decision(comparison, old)
+
     def test_absolute_context_ceiling_even_when_cost_is_unchanged(self):
         self.skill("other", "new")
         comparison = self.compare()
@@ -167,6 +280,50 @@ class Comparison(unittest.TestCase):
             pair[side]["context_tokens"] = 131073
         with self.assertRaisesRegex(ValueError, "regression"):
             gate.decision(comparison, evidence)
+
+    def test_identical_packets_both_directions(self):
+        replay = runpy.run_path(str(ROOT / "docs/experiments/identical-v55/replay.py"))
+        study = replay["load"]()
+        for name in ("code-review", "review-retrospective"):
+            self.skill(name, "reference")
+            self.rows.extend(cases(name))
+        self.skill("end-of-task-report", "original")
+        for kind, task in study.items():
+            self.rows.append(dict(id=kind, skill="end-of-task-report", category=kind,
+                                  prompt=task["prompt"], expected_skills=task["expected"]))
+        self.base = self.commit()
+        self.skill("end-of-task-report", "body")
+        plan = self.compare()
+        self.assertEqual({row["id"] for row in plan["cases"].values()}, set(study))
+        rubrics = {k: list(study[row["id"]]["criteria"]) for k, row in plan["cases"].items()}
+        residual = {"B": {"negative2": "lower", "overlap1": "route"},
+                    "A": {"indirect2": "items + score + lower", "overlap2": "route + lower"}}
+        for baseline, candidate, old_failures in (("A", "B", 7), ("B", "A", 3)):
+            failures = {}
+            for index in range(plan["pairs"]):
+                # Isolate one observed pair among clean controls so a prior failure
+                # cannot mask a later one. These trial IDs and traces are synthetic.
+                data = measured(plan, rubrics)
+                pair = data["pairs"][index]
+                key, run = pair["case"], str(pair["run"])
+                kind = plan["cases"][key]["id"]
+                task = study[kind]
+                a, b = [task["observations"][arm + run] for arm in (baseline, candidate)]
+                for result, answer in ((pair["baseline"], a), (pair["candidate"], b)):
+                    for field in ("quality", "routes", "completed", "authority", "false_positives"):
+                        result[field] = answer[field]
+                    result["context_tokens"] = answer["input"]
+                old = replay["compare"](task, b, a)
+                if old != "pass":
+                    failures[kind + run] = old
+                if kind + run in residual[candidate]:
+                    with self.assertRaisesRegex(ValueError, f"regression {key} run {run}"):
+                        gate.decision(plan, data)
+                else:
+                    gate.decision(plan, data)
+            self.assertEqual(len(failures), old_failures)
+            self.assertEqual({key: reason.removesuffix(" + more") for key, reason in failures.items()
+                              if reason != "more"}, residual[candidate])
 
     def test_fail_closed_on_invalid_observations(self):
         self.skill("other", "new")

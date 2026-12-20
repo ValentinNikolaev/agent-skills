@@ -17,8 +17,8 @@ python -I scripts/skill_regression.py plan --target "$sha" > ../plan.json
 ```
 
 Read `comparison.changed`, `affected`, `cases`, `pairs` and `observations`
-before spending anything. Two repetitions of 513 cases mean 1,026 pairs or
-2,052 individual runs. The full 627-case catalog costs 2,508 runs at this
+before spending anything. Two repetitions of 496 cases mean 992 pairs or
+1,984 individual runs. The full 627-case catalog costs 2,508 runs at this
 policy. Get authorization for that work separately. With zero affected skills,
 stop here. No observations, owner comment or new evidence file are needed.
 
@@ -30,13 +30,66 @@ stay bound but don't widen an otherwise targeted change. Tests outside the
 activation fixture, repository guidance, ordinary docs, project memory, CI,
 the gate and its evidence are outside delivery (see `relevant`).
 
-The plan follows literal skill-name tokens across files and expected routes
-back to consumers until the set stops growing, using both revisions. This
-conservative scan can include examples. It cannot infer an unnamed semantic
-dependency. Review the scope before running and add explicit routing cases
-for missing relationships. Case keys hash entire activation rows. An edited
-prompt or expectation keeps the old case in the comparison. Conflicting
-requirements need a separate policy decision before rollout.
+The plan follows literal skill-name tokens across source and generated files
+and expected routes back to consumers until the set stops growing, using
+both revisions. It selects every row whose owner or expected routes intersect
+that set. Case keys hash entire rows. A fixture edit seeds the owners and
+expected routes of every changed row, including deleted and previous versions.
+Conflicting requirements need a separate policy decision before rollout.
+
+Policy 2 narrows one dependency rule for edits confined to existing
+`SKILL.md` bodies. Each changed copy must keep its mode and byte-identical
+header in the simple four-line format recognized by `body_edit`. Version-only
+manifest bumps can accompany the edit. A negative case owned by Y that
+expects X still tests X, but that row alone no longer brings in all of Y's
+other tasks and consumers. A named reference, positive or overlap route
+still does. A changed description could attract other prompts, so any
+header change, unfamiliar header format, agent metadata edit, addition,
+deletion, rename, fixture edit or other delivery change keeps the original
+expansion across negative routes for the whole plan.
+
+Examples in skill files can still widen the plan. Unnamed dependencies and
+unexpected changes in which prompts a body attracts can escape it. Review
+the selected tasks before spending anything and add cases for missing links.
+
+### Offline check on v55.1.0
+
+Run `python -I -B docs/experiments/trial-costs.py` from the root with the
+release commit available. It appends a newline in memory to one canonical
+body at a time, checks the planner's selected case keys against a separate
+graph traversal and prints case IDs and call counts. The 67 hypothetical
+plans overlap. Their counts sum to 73,312 under the original rule and
+68,404 under policy 2, with 48 smaller plans. No calls were made.
+`code-review` goes from 513 to 496 cases (2,052 to 1,984 runs).
+`write-cover-letter` goes from 532 to seven (2,128 to 28 runs). Its five
+own cases and the negatives `humanizer-overlap-letter` and
+`linkedin-profile-negative-letter` remain. A real package edit can also
+change other files, so use its actual plan for authorization.
+
+### Context and migration
+
+For baseline input B, each candidate may use at most
+`min(131072, B + min(6, (B * 3) // 10000))` input tokens. Integer division
+rounds down. The extra allowance is zero at 3,333 tokens, one at 3,334 and
+six at 20,000, always subject to the absolute ceiling. Each pair stands alone.
+The policy number, fraction, maximum extra tokens and ceiling are part of
+the plan digest. After the trusted base adopts policy 2, regenerate the plan
+and template for affected deliveries, collect new trials and obtain a fresh
+assessment and owner confirmation. Old trial IDs and receipts cannot carry
+over. The owner statement still uses the v1 receipt format.
+
+The six-token and 0.03% limits are a policy choice based on the
+[identical packet study](../docs/experiments/identical-v55/README.md).
+Run `python -I -B docs/experiments/identical-v55/replay.py` for the frozen
+results and `python -m unittest discover -s tests -p test_skill_regression.py -k identical -v`
+for both directions through the current decision function. The test isolates
+each saved pair among synthetic controls. With B as candidate, rejections
+fall from seven to two of ten. Negative 2 loses a quality point despite
+saving four tokens and overlap 1 misses a route. With A as candidate,
+three fall to two. Indirect 2 misses an item and scores 3 against 4.
+Overlap 2 misses a route and loses a point. This reuses recorded grades
+and reported selections. It cannot authenticate the calls, measure native
+routing variation across the catalog or supply release evidence.
 
 ## Collect and assess
 
@@ -69,8 +122,8 @@ Git. The repository receives only the sanitized summary at the root path
    (unusable, major defects, needs correction, correct, excellent).
 4. Each candidate trial must route exactly as expected, meet every item,
    score at least 4 and match or improve baseline quality. It needs zero
-   false positives, respected authority and positive context use no higher
-   than baseline or 131,072 tokens. A measured baseline defect can improve.
+   false positives, respected authority and positive context use within
+   the per-pair limit above. A measured baseline defect can improve.
    Neither side may skip a run. A cheaper answer cannot offset a lost point.
 5. Explain each addition and removal by name in `changes`. Renames need both
    entries. Run the same tasks even on the side without that skill, using

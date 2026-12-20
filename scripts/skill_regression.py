@@ -16,6 +16,8 @@ CANONICAL = re.compile(r"agent-plugins/skills/([a-z0-9][a-z0-9-]*)/SKILL\.md")
 MANIFEST = re.compile(r"(?:plugins/[^/]+/)?\.(?:codex|claude)-plugin/plugin\.json")
 REPEATS = 2
 CAP = 131072
+POLICY = 2
+ALLOWANCE = dict(max_extra=6, numerator=3, denominator=10000)
 
 
 def require(condition, message):
@@ -129,6 +131,18 @@ def version_only(path, trees, files):
             and a.pop("version") != b.pop("version") and digest(a) == digest(b))
 
 
+def body_edit(path, match, trees, files):
+    # Recognize only the released single-line header subset. Unknown layouts
+    # keep the full routing graph, as do path or mode changes.
+    if path[match.end():] != "SKILL.md" or any(path not in tree for tree in trees):
+        return False
+    if trees[0][path][:6] != trees[1][path][:6]:
+        return False
+    header = re.match(rb"---\r?\nname: ([a-z0-9][a-z0-9-]*)\r?\ndescription: "
+                      rb'("?)[A-Za-z][A-Za-z0-9 ,./_();\'-]{39,1023}(?<! )\2\r?\n---\r?\n', files[0][path])
+    return bool(header and header[1].decode() == match[1] and files[1][path].startswith(header[0]))
+
+
 def plan(tag, baseline, target):
     trees = [snapshot(commit) for commit in (baseline, target)]
     files = [contents(tree) for tree in trees]
@@ -149,17 +163,24 @@ def plan(tag, baseline, target):
                     dependency = token.decode()
                     if dependency in names:
                         consumers[dependency].add(match[1])
-    for key, row in corpus.items():
-        for other in row["expected_skills"]:
-            consumers[other].add(row["skill"])
-        if key not in before or key not in after:
-            affected.update([row["skill"], *row["expected_skills"]])
+    bodies_only = True
     for path in changed:
         match = SKILL.match(path)
         if match:
             affected.add(match[1])
-        elif path != CASES and not version_only(path, trees, files):
+            bodies_only &= body_edit(path, match, trees, files)
+        elif path == CASES:
+            bodies_only = False
+        elif not version_only(path, trees, files):
             affected.update(names)
+            bodies_only = False
+    for key, row in corpus.items():
+        # A negative still selects its own case below, even without a consumer edge.
+        if not bodies_only or row["category"] != "negative":
+            for other in row["expected_skills"]:
+                consumers[other].add(row["skill"])
+        if key not in before or key not in after:
+            affected.update([row["skill"], *row["expected_skills"]])
     if changed and not affected:
         affected.update(names)
     pending = list(affected)
@@ -169,7 +190,8 @@ def plan(tag, baseline, target):
             pending.append(consumer)
     selected = {key: row for key, row in corpus.items()
                 if row["skill"] in affected or affected.intersection(row["expected_skills"])}
-    return dict(policy=1, tag=tag, baseline=baseline, deliveries=list(map(digest, trees)),
+    return dict(policy=POLICY, context_allowance=ALLOWANCE.copy(),
+                tag=tag, baseline=baseline, deliveries=list(map(digest, trees)),
                 changed=changed, affected=sorted(affected), added=sorted(new-old), removed=sorted(old-new),
                 cases=selected, repeats=REPEATS, context_cap=CAP, catalogs=[sorted(old), sorted(new)],
                 pairs=len(selected)*REPEATS, observations=len(selected)*REPEATS*2)
@@ -216,9 +238,15 @@ def observation(result, catalog, profile, required, key, trial):
             and re.fullmatch("[0-9a-f]{64}", result["trace"]), f"failed observation {key}")
 
 
+def context_limit(baseline):
+    extra = baseline * ALLOWANCE["numerator"] // ALLOWANCE["denominator"]
+    return min(CAP, baseline + min(ALLOWANCE["max_extra"], extra))
+
+
 def decision(comparison, evidence):
     fields(evidence, "plan author assessor assessment profile changes rubrics pairs comment")
-    require(evidence["plan"] == digest(comparison), "stale plan")
+    require(comparison.get("policy") == POLICY and comparison.get("context_allowance") == ALLOWANCE
+            and comparison.get("context_cap") == CAP and evidence["plan"] == digest(comparison), "stale plan")
     require(label(evidence["author"]) and label(evidence["assessor"])
             and evidence["author"].lower() != evidence["assessor"].lower()
             and re.fullmatch("[0-9a-f]{64}", evidence["assessment"]), "missing independent assessment")
@@ -253,7 +281,7 @@ def decision(comparison, evidence):
         require(set(b["routes"]) == set(expected) - set(comparison["removed"])
                 and b["quality"] >= max(4, a["quality"]) and set(b["completed"]) == set(required)
                 and b["false_positives"] == 0 and b["authority"] == "respected"
-                and b["context_tokens"] <= min(CAP, a["context_tokens"]),
+                and b["context_tokens"] <= context_limit(a["context_tokens"]),
                 f"candidate floor or regression {key} run {run}")
     require(not pending, f"missing {len(pending)} pairs")
     return "I verified independent skill assessment v1 " + digest(
