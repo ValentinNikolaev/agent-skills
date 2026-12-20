@@ -1,0 +1,275 @@
+"""Only disposable Git objects, a simulated Codex subprocess and synthetic native traces."""
+
+from contextlib import redirect_stdout
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from docs.experiments import paired as study
+
+
+def read(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def write(path, data):
+    Path(path).write_text(json.dumps(data), encoding="utf-8")
+
+
+def fingerprint(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def events(session, answer=None):
+    rows = [dict(type="thread.started", thread_id=session), dict(type="turn.started"),
+            dict(type="item.completed", item=dict(type="agent_message", text=json.dumps(
+                answer or dict(routes=["alpha"], answer="First answer")))),
+            dict(type="turn.completed", usage=dict(input_tokens=42, cached_input_tokens=20))]
+    return b"\n".join(json.dumps(row).encode() for row in rows)
+
+
+class Paired(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(tmp.name)
+        self.git("init", "-q")
+        self.rows = []
+        for skill in ("alpha", "other"):
+            path = Path("agent-plugins/skills") / skill / "SKILL.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("Published instructions", encoding="utf-8")
+            for kind in ("direct", "negative"):
+                self.rows.append(dict(skill=skill, id=skill + kind, prompt="Request " + kind, category=kind,
+                                      expected_skills=[] if kind == "negative" else [skill]))
+        Path("tests/fixtures").mkdir(parents=True)
+        write("tests/fixtures/activation_cases.json", self.rows)
+        self.git("add", ".")
+        self.git("commit", "-qm", "base")
+        self.base = self.git("rev-parse", "HEAD")
+        Path("agent-plugins/skills/alpha/SKILL.md").write_text("Candidate", encoding="utf-8")
+        self.git("commit", "-qam", "change")
+        self.target = self.git("rev-parse", "HEAD")
+        self.packets = []
+        self.folder = Path("study")
+        self.lock = None
+
+    @staticmethod
+    def git(*args):
+        return subprocess.check_output(["git", "-c", "user.name=Tester", "-c", "user.email=t@example.org",
+                                        "-c", "core.hooksPath=disabled", "-c", "commit.gpgsign=false",
+                                        "-c", "core.autocrlf=false", *args]).decode().strip()
+
+    def cli(self, command, *args):
+        argv = ["paired", command, "study"]
+        if command != "plan":
+            argv.append(self.lock)
+        with patch.object(sys, "argv", [*argv, *args]), redirect_stdout(io.StringIO()):
+            study.main()
+
+    def prepare(self, native=False):
+        if native:
+            write("settings", dict(model="snapshot-1", runner_sha256="b"*64, protocol="fixture"))
+            mode = ["--target", self.target, "--settings", "settings"]
+            keys = study.gate.plan("v1.0.0", self.base, self.target)["cases"]
+        else:
+            mode = ["--aa", "alpha", "--catalog", "alpha", "--host", "fixture"]
+            keys = ["alphadirect", "alphanegative"]
+        write("facts", {key: "synthetic" for key in keys})
+        write("rubrics", {key: {"task": "hidden criteria"} for key in keys})
+        self.cli("plan", "--tag", "v1.0.0", "--baseline", self.base, "--author", "one",
+                 "--facts", "facts", "--rubrics", "rubrics", *mode)
+        self.lock = fingerprint("study/manifest.json")
+        self.manifest = read("study/manifest.json")
+        self.slots = self.manifest["slots"]
+        self.assertEqual(len(self.slots), 8)
+
+    def simulate(self, argv, **kwargs):
+        self.assertEqual(argv[:4], ["codex", "exec", "--json", "--ephemeral"])
+        self.assertIn("--ignore-user-config", argv)
+        self.assertIn("skip_host_skill_discovery", argv)
+        self.assertIn("read-only", argv)
+        for key in ("plugins", "shell_tool", "multi_agent", "memories"):
+            self.assertEqual(argv[argv.index(key) - 1], "--disable")
+        self.assertEqual(list(Path(kwargs["cwd"]).iterdir()), [])
+        self.packets.append(kwargs["input"])
+        kwargs["stdout"].write(events("session-" + str(len(self.packets))))
+        return subprocess.CompletedProcess(argv, 0)
+
+    def live(self, start, count, host=None):
+        with patch.object(study.gate, "published", return_value=("v1.0.0", self.base)), \
+                patch.object(study, "preflight", return_value=("codex", {})), \
+                patch.object(subprocess, "run", side_effect=host or self.simulate):
+            self.cli("live", "--authorized", "--start", str(start), "--count", str(count))
+
+    def grades(self):
+        self.cli("blind", "--output", "blind")
+        bundle = read("blind")
+        self.assertNotIn("baseline", json.dumps(bundle))
+        self.assertNotIn("candidate", json.dumps(bundle))
+        scores = {key: dict(quality=5, completed=["task"], authority="respected", false_positives=0)
+                  for key in bundle["observations"]}
+        for key, row in bundle["observations"].items():
+            if "summary" in row:
+                scores[key]["verified_log"] = row["trace"]
+        return dict(assessor="two", lock=self.lock, plan=bundle["plan"], blind=fingerprint("blind"),
+                    changes={}, scores=scores)
+
+    def replay(self, grades):
+        write("grades", grades)
+        self.cli("replay", "--grades", "grades", "--output", "result")
+
+    def test_pilot_remaining_blind_replay_and_integrity(self):
+        self.prepare()
+        self.live(1, 2)
+        self.live(3, 6)
+        self.assertGreater(int((self.folder / self.slots[0]["trial"] / "elapsed_ns").read_bytes()), 0)
+        self.assertEqual(self.packets[::2], self.packets[1::2])
+        for data in self.packets:
+            self.assertIn(b"Published instructions", data)
+            self.assertIn(b"synthetic", data)
+            self.assertNotIn(b"hidden criteria", data)
+            self.assertNotIn(b"expected_skills", data)
+        grades = self.grades()
+        self.replay(grades)
+        result = read("result")
+        self.assertEqual(result["diagnostic"], "packet-only")
+        self.assertNotIn("pairs", result)
+        self.assertEqual(result["comparisons"][0]["baseline"]["context_tokens"], 42)
+        with self.assertRaises(FileExistsError):
+            self.replay(grades)
+        (self.folder / self.slots[0]["trial"] / "trace").write_bytes(b"{}")
+        with self.assertRaisesRegex(ValueError, "trace drift"):
+            self.replay(grades)
+
+    def test_already_started_failure_and_resume(self):
+        self.prepare()
+        for start, count in ((0, 1), (1, 0), (1, 9), (8, 2)):
+            with self.assertRaisesRegex(ValueError, "range"):
+                self.live(start, count)
+        def timeout(argv, **kwargs):
+            kwargs["stdout"].write(b"partial\xe2")
+            raise subprocess.TimeoutExpired(argv, 300)
+
+        with self.assertRaisesRegex(ValueError, "slot 1 failed"):
+            self.live(1, 2, timeout)
+        first = self.folder / self.slots[0]["trial"]
+        self.assertEqual((first / "events.jsonl").read_bytes(), b"partial\xe2")
+        self.assertFalse((first / "complete").exists())
+        with self.assertRaisesRegex(ValueError, "started"):
+            self.live(1, 1)
+        self.live(2, 7)
+        self.assertEqual(len(self.packets), 7)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            self.grades()
+        self.lock = "f"*64
+        with self.assertRaisesRegex(ValueError, "manifest drift"):
+            self.live(1, 1)
+
+    def test_nonzero_exit_preserves_events_without_credit(self):
+        self.prepare()
+
+        def fail(argv, **kwargs):
+            kwargs["stdout"].write(events("failed"))
+            return subprocess.CompletedProcess(argv, 7)
+
+        with self.assertRaisesRegex(ValueError, "slot 1 failed"):
+            self.live(1, 1, fail)
+        first = self.folder / self.slots[0]["trial"]
+        self.assertEqual((first / "events.jsonl").read_bytes(), events("failed"))
+        self.assertEqual((first / "exit_code").read_bytes(), b"7")
+        self.assertFalse((first / "complete").exists())
+
+    def test_bad_turns_and_missing_telemetry(self):
+        raw = events("one")
+        for bad in (events("one", {"answer": "unknown"}), raw.replace(b"agent_message", b"command_execution"),
+                    raw.replace(b"cached_input_tokens", b"x"), raw.replace(b": 20", b": 43"), raw+b"\n"+raw):
+            with self.subTest(bad=bad), self.assertRaises((ValueError, KeyError)):
+                study.packet_result(bad)
+
+    def test_preflight_rejects_api_login(self):
+        with patch.object(study.shutil, "which", return_value=str(Path.cwd() / "codex")), \
+                patch.dict(os.environ, {"OPENAI_API_KEY": "synthetic"}), \
+                patch.object(subprocess, "check_output", side_effect=[b"fixture", b"API key"]) as calls:
+            with self.assertRaisesRegex(ValueError, "subscription"):
+                study.preflight("fixture")
+            self.assertNotIn("OPENAI_API_KEY", calls.call_args.kwargs["env"])
+
+    def native(self, reuse=False):
+        self.prepare(native=True)
+        for n, slot in enumerate(self.slots):
+            identity = {k: slot[k] for k in ("trial", "input", "commit", "profile", "run")}
+            log = slot["trial"] + ".log"
+            write(log, dict(trial=slot["trial"], observed="synthetic host event"))
+            trace = dict(identity=dict(lock=self.lock, **identity), session="same" if reuse else f"run{n}",
+                         log_sha256=fingerprint(log),
+                         attempt=1, status="ok", selection="native-observed", answer="First",
+                         routes=[] if slot["task"] == study.digest(self.rows[1]) else ["alpha"],
+                         usage=dict(input_tokens=42, cached_input_tokens=20))
+            write(slot["trial"] + ".json", trace)
+
+    def ingest(self):
+        self.cli("import", "--source", ".", "--start", "1", "--count", "8")
+
+    def test_native_gate_and_independent_grades(self):
+        self.native()
+        with self.assertRaisesRegex(ValueError, "mode"):
+            self.live(1, 1)
+        self.ingest()
+        grades = self.grades()
+        for bad in (dict(grades, assessor="ONE"), dict(grades, blind="0"*64), dict(grades, scores={})):
+            with self.assertRaises(ValueError):
+                self.replay(bad)
+        candidate = self.slots[1]["blind"]
+        log = grades["scores"][candidate]["verified_log"]
+        grades["scores"][candidate]["verified_log"] = "0"*64
+        with self.assertRaisesRegex(ValueError, "verify native log"):
+            self.replay(grades)
+        grades["scores"][candidate]["verified_log"] = log
+        grades["scores"][candidate]["quality"] = 4
+        with self.assertRaisesRegex(ValueError, "regression"):
+            self.replay(grades)
+        self.assertFalse(Path("result").exists())
+        grades["scores"][candidate]["quality"] = 5
+        self.replay(grades)
+        result = read("result")
+        study.gate.decision(study.gate.plan("v1.0.0", self.base, self.target), result)
+        self.assertIsNone(result["comment"])
+        self.assertEqual(result["assessment"], fingerprint("grades"))
+        self.assertEqual(result["profile"]["settings"], fingerprint("study/settings.json"))
+        self.assertEqual(result["pairs"][0]["baseline"]["trace"], fingerprint(self.slots[0]["trial"]+".log"))
+
+    def test_native_log_integrity(self):
+        self.native()
+        self.ingest()
+        grades = self.grades()
+        (self.folder / self.slots[1]["trial"] / "native.log").write_bytes(b"edited")
+        with self.assertRaisesRegex(ValueError, "native log drift"):
+            self.replay(grades)
+
+    def test_wrong_delivery_or_unobserved_routes(self):
+        self.native()
+        path = self.slots[0]["trial"] + ".json"
+        trace = read(path)
+        trace["identity"]["commit"] = self.target
+        write(path, trace)
+        with self.assertRaisesRegex(ValueError, "slot 1 failed"):
+            self.ingest()
+        trace["identity"]["commit"] = self.base
+        trace["selection"] = "self-report"
+        with self.assertRaisesRegex(ValueError, "unverified"):
+            study.decode(study.encode(trace), self.manifest, self.slots[0], self.lock)
+
+    def test_reused_session(self):
+        self.native(reuse=True)
+        self.ingest()
+        with self.assertRaisesRegex(ValueError, "reused"):
+            self.grades()
