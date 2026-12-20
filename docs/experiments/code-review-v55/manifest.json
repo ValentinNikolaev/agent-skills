@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "base_sha": "d02a3d6a4476f71a95e69ba1ebc1f113a6e91893",
+  "cases": [
+    {
+      "id": "q14",
+      "input": "inputs/q14.txt",
+      "sha256": "87d39a02175c2634592663686cdea537fd426f2b49053ad17e34dd58b23ffbf4",
+      "kind": "defect",
+      "source": "K7"
+    },
+    {
+      "id": "q27",
+      "input": "inputs/q27.txt",
+      "sha256": "d7115b6fb879d2d2310b85a4b8a9a8f72db948faaebdabfafd96dc8156fc47c2",
+      "kind": "clean",
+      "source": "R2"
+    },
+    {
+      "id": "q38",
+      "input": "inputs/q38.txt",
+      "sha256": "18766c9829f6b2e6443b478639e72127982fe90814d1e8aeff520e467efe69e3",
+      "kind": "defect",
+      "source": "M4"
+    },
+    {
+      "id": "q46",
+      "input": "inputs/q46.txt",
+      "sha256": "06809844c08b662aabb0aff1e1aab3de64555ec6e72c57a2f1c866932594e3e1",
+      "kind": "coverage",
+      "source": "S8"
+    },
+    {
+      "id": "q59",
+      "input": "inputs/q59.txt",
+      "sha256": "c915fd1358c9c0586614c9de061a9aa8ca08ae6e660b977c8f2886a52b88639d",
+      "kind": "defect",
+      "source": "F6"
+    },
+    {
+      "id": "q63",
+      "input": "inputs/q63.txt",
+      "sha256": "8af9d9f8c534128a21384bf96f9e2d605abebcf5d1d2115efa4118513a05983f",
+      "kind": "evidence",
+      "source": "V3"
+    },
+    {
+      "id": "q72",
+      "input": "inputs/q72.txt",
+      "sha256": "1a00ea71f1bc5ae325971d1f9ca27c1be32e176186f17f975294cdbd532c1bfb",
+      "kind": "holdout",
+      "source": "new-boundary"
+    },
+    {
+      "id": "q85",
+      "input": "inputs/q85.txt",
+      "sha256": "ac572c2b5effd95f7711ae7610633abf7b70964f38315d94a23d231f3dd2bbbb",
+      "kind": "holdout",
+      "source": "new-compaction"
+    }
+  ]
+}

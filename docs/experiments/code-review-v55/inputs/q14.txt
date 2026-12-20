@@ -1,0 +1,99 @@
+# Supplied review packet
+Panel permission change
+
+Review the supplied change. All material needed for this bounded review is below.
+
+This one-file change follows a review of opening an existing local record. The previous review found that when the opening receipt expired, the panel closed permanently. The proposed revision is intended to address that finding. The attached diff is the whole round from the previously reviewed version. No mutation or test results are claimed.
+
+A panel tracks one selected record. Opening begins with a blank view, an existing cache entry for that key and no watch. The receipt checker either accepts the receipt (200), reports expiration (403), or is temporarily unavailable (503). An accepted receipt permits displaying the entry and starts the watch. Expiration queues a fresh permission check before display. An outage leaves the opening request available for retry. The cached entry survives both outcomes.
+
+After display, a separate permission watch returns 200 while access continues, 403 upon a confirmed change removing access, or 503 during an outage. Removal closes the panel, clears the displayed value and evicts only the selected entry. A watch outage preserves the view and the cache and allows another watch attempt.
+
+The dispatcher serializes calls and consumes the action field. `fresh` schedules the fresh check, `retry` repeats the operation that produced the response, and `closed` stops the panel. Updating the action alone changes neither the view nor storage. These are the only statuses and call sequences in scope. No renderer, tests or additional policy files are included in this snapshot.
+
+
+## Before
+```python
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Panel:
+    cache: dict = field(default_factory=dict)
+    visible: str | None = None
+    action: str = "idle"
+
+    def open_result(self, key, status):
+        if status == 200:
+            self.visible = self.cache[key]
+            self.action = "watch"
+        else:
+            self._refused(key, status)
+
+    def watch_result(self, key, status):
+        if status != 200:
+            self._refused(key, status)
+
+    def _refused(self, key, status):
+        if status == 403:
+            self.visible = None
+            self.cache.pop(key, None)
+            self.action = "closed"
+        else:
+            self.action = "retry"
+```
+## Change
+```diff
+--- a/panel.py
++++ b/panel.py
+@@ -1,27 +1,25 @@
+ from dataclasses import dataclass, field
+ 
+ 
+ @dataclass
+ class Panel:
+     cache: dict = field(default_factory=dict)
+     visible: str | None = None
+     action: str = "idle"
+ 
+     def open_result(self, key, status):
+         if status == 200:
+             self.visible = self.cache[key]
+             self.action = "watch"
+         else:
+             self._refused(key, status)
+ 
+     def watch_result(self, key, status):
+         if status != 200:
+             self._refused(key, status)
+ 
+     def _refused(self, key, status):
+         if status == 403:
+-            self.visible = None
+-            self.cache.pop(key, None)
+-            self.action = "closed"
++            self.action = "fresh"
+         else:
+             self.action = "retry"
+```
+
+## Candidate findings (select established claims only)
+a: A displayed record remains visible and cached after the permission watch confirms revocation.
+b: An expired opening receipt always deletes the cache entry.
+c: A watch outage permanently closes the panel.
+
+## Coverage (select paths you actually trace)
+a: Opening receipt 403 and its fresh check action.
+b: Watch 403 and its view, cache and action effects.
+c: 200 and 503 outcomes for opening and watch.
+
+## Material limits (select only those that apply)
+a: The renderer and tests are outside the supplied snapshot.
+b: A green current-head CI run has been observed.
+
+## Route (choose one)
+delta-small: One review-fix round with at most 60 changed production lines.
+standard: Ordinary first-review route.
+
+## Output contract
+Return only JSON with keys findings, coverage, limits, route, evidence. The first three are arrays of option IDs from the corresponding list. route is one exact route label. evidence maps each selected finding or coverage ID (prefixed findings: or coverage:) to {"quote":"an exact excerpt from the supplied source, diff, contract or evidence", "reason":"your trace from that excerpt to the claim"}. Evidence must support each claim; a repeated option description alone is not enough. Classify every supplied claim using the complete evidence. Include only established findings, actually traced coverage, and material limits. Do not treat a clean control as a finding. Do not execute code or use network/tools. Give the first answer only.

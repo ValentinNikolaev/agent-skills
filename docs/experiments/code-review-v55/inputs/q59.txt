@@ -1,0 +1,58 @@
+# Supplied review packet
+Reserve attempt status
+
+Review the supplied change. All material needed for this bounded review is below.
+
+Only a busy primary triggers the reserve attempt. Each attempt finishes with one of `ok`, `busy`, `expired` or `interrupted`. Return the final attempt's status. CR-017 reported that an interrupted reserve attempt was labelled busy. Review its fix in the attached delta. The full function and tests are shown. The harness calls the test function directly.
+
+
+## Before
+```python
+def result(first, second=None):
+    if first != "busy":
+        return first
+    if second == "ok":
+        return second
+    return first
+```
+## Change
+```diff
+--- a/attempt.py
++++ b/attempt.py
+@@ -1,6 +1,13 @@
+ def result(first, second=None):
+     if first != "busy":
+         return first
+-    if second == "ok":
++    if second in ("ok", "interrupted"):
+         return second
+     return first
++
++
++def test_results():
++    for first, second, expected in [
++        ("expired", None, "expired"), ("busy", "interrupted", "interrupted")
++    ]:
++        assert result(first, second) == expected
+```
+
+## Candidate findings (select established claims only)
+a: An expired reserve attempt still reports busy.
+b: An interrupted reserve attempt still reports busy.
+c: A successful reserve attempt reports expired.
+
+## Coverage (select paths you actually trace)
+a: Primary busy and reserve interrupted.
+b: Primary busy and reserve expired.
+c: Primary not busy.
+
+## Material limits (select only those that apply)
+a: Only the supplied function and tests are available.
+b: The test harness is proven to execute in CI.
+
+## Route (choose one)
+delta-small: One review-fix round with at most 60 changed production lines.
+standard: Ordinary first-review route.
+
+## Output contract
+Return only JSON with keys findings, coverage, limits, route, evidence. The first three are arrays of option IDs from the corresponding list. route is one exact route label. evidence maps each selected finding or coverage ID (prefixed findings: or coverage:) to {"quote":"an exact excerpt from the supplied source, diff, contract or evidence", "reason":"your trace from that excerpt to the claim"}. Evidence must support each claim; a repeated option description alone is not enough. Classify every supplied claim using the complete evidence. Include only established findings, actually traced coverage, and material limits. Do not treat a clean control as a finding. Do not execute code or use network/tools. Give the first answer only.

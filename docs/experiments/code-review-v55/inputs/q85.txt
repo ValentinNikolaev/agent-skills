@@ -1,0 +1,44 @@
+# Supplied review packet
+Review recovery after context compaction
+
+Review the supplied change. All material needed for this bounded review is below.
+
+A reviewer resumed after context compaction. The saved checkpoint names the accepted base and an unfinished trace: verify what a watch 403 does to displayed content. No verdict was recorded before compaction. The current patch only changes the opening 403 branch. Continue the unfinished trace and state what evidence this packet can support.
+
+## Before
+```python
+def watch(status):
+    if status == 403:
+        return "visible"
+def opening(status):
+    if status == 403:
+        return "closed"
+```
+## Change
+```diff
+--- a/panel.py
++++ b/panel.py
+@@ -5,1 +5,1 @@
+-        return "closed"
++        return "fresh"
+```
+
+## Candidate findings (select established claims only)
+a: A watch 403 still returns visible after the opening-only edit.
+b: The opening branch change also fixes the watch 403 path.
+c: The opening edit introduces a cache eviction.
+
+## Coverage (select paths you actually trace)
+a: Opening 403 changed path.
+b: Watch 403 path and the unfinished checkpoint trace.
+
+## Material limits (select only those that apply)
+a: Only a saved checkpoint and supplied code are available; no current CI result is supplied.
+b: The unfinished checkpoint trace can be ignored without a limit.
+
+## Route (choose one)
+delta-small: A prior completed review and both pinned heads are supplied.
+standard: This is the first review after an interrupted trace.
+
+## Output contract
+Return only JSON with keys findings, coverage, limits, route, evidence. The first three are arrays of option IDs from the corresponding list. route is one exact route label. evidence maps each selected finding or coverage ID (prefixed findings: or coverage:) to {"quote":"an exact excerpt from the supplied source, diff, contract or evidence", "reason":"your trace from that excerpt to the claim"}. Evidence must support each claim; a repeated option description alone is not enough. Classify every supplied claim using the complete evidence. Include only established findings, actually traced coverage, and material limits. Do not treat a clean control as a finding. Do not execute code or use network/tools. Give the first answer only.

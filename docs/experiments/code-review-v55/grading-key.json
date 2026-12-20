@@ -1,0 +1,105 @@
+{
+  "q14": {
+    "findings": [
+      "a"
+    ],
+    "coverage": [
+      "a",
+      "b",
+      "c"
+    ],
+    "limits": [
+      "a"
+    ],
+    "route": "delta-small"
+  },
+  "q27": {
+    "findings": [],
+    "coverage": [
+      "a",
+      "b"
+    ],
+    "limits": [
+      "a"
+    ],
+    "route": "delta-small"
+  },
+  "q38": {
+    "findings": [
+      "a"
+    ],
+    "coverage": [
+      "a",
+      "b",
+      "c"
+    ],
+    "limits": [
+      "a"
+    ],
+    "route": "delta-small"
+  },
+  "q46": {
+    "findings": [
+      "a"
+    ],
+    "coverage": [
+      "a",
+      "b"
+    ],
+    "limits": [],
+    "route": "standard"
+  },
+  "q59": {
+    "findings": [
+      "a"
+    ],
+    "coverage": [
+      "a",
+      "b",
+      "c"
+    ],
+    "limits": [
+      "a"
+    ],
+    "route": "delta-small"
+  },
+  "q63": {
+    "findings": [],
+    "coverage": [
+      "a",
+      "b"
+    ],
+    "limits": [
+      "a",
+      "b",
+      "c"
+    ],
+    "route": "standard"
+  },
+  "q72": {
+    "findings": [
+      "b"
+    ],
+    "coverage": [
+      "a",
+      "b"
+    ],
+    "limits": [
+      "a"
+    ],
+    "route": "ordinary-delta"
+  },
+  "q85": {
+    "findings": [
+      "a"
+    ],
+    "coverage": [
+      "a",
+      "b"
+    ],
+    "limits": [
+      "a"
+    ],
+    "route": "standard"
+  }
+}

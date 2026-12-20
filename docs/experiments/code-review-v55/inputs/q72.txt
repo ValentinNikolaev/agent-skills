@@ -1,0 +1,98 @@
+# Supplied review packet
+Small-delta eligibility at a boundary
+
+Review the supplied change. All material needed for this bounded review is below.
+
+A previous review and both pinned revisions exist. Each + line below is a nonblank production assignment; no tests, comments, generated files or structural-only lines occur. Compare the full fix round, not just its last push. The patch adds 60 lines in the first push and one more in a second push.
+
+## Before
+```python
+(empty module)
+```
+## Change
+```diff
+--- a/rules.py
++++ b/rules.py
+@@ -0,0 +1,61 @@
++value_0 = 0
++value_1 = 1
++value_2 = 2
++value_3 = 3
++value_4 = 4
++value_5 = 5
++value_6 = 6
++value_7 = 7
++value_8 = 8
++value_9 = 9
++value_10 = 10
++value_11 = 11
++value_12 = 12
++value_13 = 13
++value_14 = 14
++value_15 = 15
++value_16 = 16
++value_17 = 17
++value_18 = 18
++value_19 = 19
++value_20 = 20
++value_21 = 21
++value_22 = 22
++value_23 = 23
++value_24 = 24
++value_25 = 25
++value_26 = 26
++value_27 = 27
++value_28 = 28
++value_29 = 29
++value_30 = 30
++value_31 = 31
++value_32 = 32
++value_33 = 33
++value_34 = 34
++value_35 = 35
++value_36 = 36
++value_37 = 37
++value_38 = 38
++value_39 = 39
++value_40 = 40
++value_41 = 41
++value_42 = 42
++value_43 = 43
++value_44 = 44
++value_45 = 45
++value_46 = 46
++value_47 = 47
++value_48 = 48
++value_49 = 49
++value_50 = 50
++value_51 = 51
++value_52 = 52
++value_53 = 53
++value_54 = 54
++value_55 = 55
++value_56 = 56
++value_57 = 57
++value_58 = 58
++value_59 = 59
++value_60 = 60
+```
+
+## Candidate findings (select established claims only)
+a: The full fix round qualifies for delta-small because its first push had 60 lines.
+b: The full fix round is 61 production logic lines and requires ordinary review-fix delta.
+c: The count is unknown because the second push is separate.
+
+## Coverage (select paths you actually trace)
+a: First push counts exactly 60 physical production additions.
+b: Cumulative round counts 61 and crosses the boundary.
+
+## Material limits (select only those that apply)
+a: The actual changed behaviour of the synthetic assignments is outside this routing-only control.
+b: No earlier review exists.
+
+## Route (choose one)
+ordinary-delta: 61 or more production logic lines in the whole round.
+delta-small: 60 or fewer production logic lines in the whole round.
+
+## Output contract
+Return only JSON with keys findings, coverage, limits, route, evidence. The first three are arrays of option IDs from the corresponding list. route is one exact route label. evidence maps each selected finding or coverage ID (prefixed findings: or coverage:) to {"quote":"an exact excerpt from the supplied source, diff, contract or evidence", "reason":"your trace from that excerpt to the claim"}. Evidence must support each claim; a repeated option description alone is not enough. Classify every supplied claim using the complete evidence. Include only established findings, actually traced coverage, and material limits. Do not treat a clean control as a finding. Do not execute code or use network/tools. Give the first answer only.
