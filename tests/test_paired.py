@@ -273,3 +273,150 @@ class Paired(unittest.TestCase):
         self.ingest()
         with self.assertRaisesRegex(ValueError, "reused"):
             self.grades()
+
+    def test_diagnostics_counts_failed_attempts_and_missing_telemetry(self):
+        from docs.experiments import paired_diagnostics as diagnostics
+
+        self.prepare()
+        self.live(1, 8)
+        grades = self.grades()
+        direct = [slot for slot in self.slots if slot["task"] == "alphadirect"]
+        candidate = next(slot for slot in direct if slot["side"] == "candidate")
+        grades["scores"][candidate["blind"]].update(quality=2, completed=[], authority="violated", false_positives=1)
+        write("grades", grades)
+        (self.folder / direct[0]["trial"] / "elapsed_ns").unlink()
+        report = diagnostics.report(self.folder, self.lock, Path("grades"))
+        arm = report["arms"]["candidate"]
+        self.assertEqual((arm["attempts"], arm["fully_correct_answers"]), (4, 1))
+        self.assertEqual(arm["cost"]["input_tokens"]["per_fully_correct_answer"], 168)
+        self.assertEqual(arm["cost"]["cached_input_tokens"]["total"], 80)
+        self.assertIsNone(arm["cost"]["output_tokens"]["total"])
+        self.assertEqual(arm["cost"]["output_tokens"]["missing"], 4)
+        self.assertEqual(report["matched_transitions"], dict(pass_to_pass=1, pass_to_fail=1,
+                                                             fail_to_pass=0, fail_to_fail=2))
+        row = next(row for row in report["attempts"] if row["trial"] == candidate["trial"])
+        item = study.digest([row["case"], "task"])
+        self.assertEqual(set(row["failed_criteria"]), {"quality", "authority", "false_positives", "required:" + item})
+        self.assertEqual(arm["tasks"][row["case"]]["required_items"][item]["outcome"], "split")
+        self.assertEqual(report["assessment"], fingerprint("grades"))
+        encoded = json.dumps(report)
+        for private in ("First answer", "session-1", "hidden criteria", '"assessor"', '"author"'):
+            self.assertNotIn(private, encoded)
+        self.assertIsNone(next(row for row in report["attempts"] if row["trial"] == direct[0]["trial"])["elapsed_ns"])
+
+    def test_diagnostics_native_includes_failing_gate_and_output(self):
+        from docs.experiments import paired_diagnostics as diagnostics
+
+        self.native()
+        for slot in self.slots:
+            trace_path = slot["trial"] + ".json"
+            trace = read(trace_path)
+            trace["usage"]["output_tokens"] = 0 if slot["side"] == "baseline" else 8
+            write(trace_path, trace)
+        self.ingest()
+        grades = self.grades()
+        for slot in self.slots:
+            if slot["side"] == "candidate":
+                grades["scores"][slot["blind"]]["quality"] = 1
+        write("grades", grades)
+        report = diagnostics.report(self.folder, self.lock, Path("grades"))
+        candidate = report["arms"]["candidate"]
+        self.assertEqual(candidate["fully_correct_answers"], 0)
+        self.assertEqual(candidate["cost"]["output_tokens"]["total"], 32)
+        self.assertIsNone(candidate["cost"]["output_tokens"]["per_fully_correct_answer"])
+        self.assertEqual(candidate["cost"]["elapsed_ns"]["missing"], 4)
+        self.assertEqual(report["arms"]["baseline"]["cost"]["output_tokens"]["total"], 0)
+        self.assertEqual(report["matched_transitions"]["pass_to_fail"], 4)
+        grades["scores"][self.slots[0]["blind"]]["verified_log"] = "0" * 64
+        write("grades", grades)
+        with self.assertRaisesRegex(ValueError, "unverified"):
+            diagnostics.report(self.folder, self.lock, Path("grades"))
+
+    def test_diagnostics_rejects_stale_incomplete_and_duplicate_evidence(self):
+        from docs.experiments import paired_diagnostics as diagnostics
+
+        self.prepare()
+        self.live(1, 8)
+        grades = self.grades()
+        write("grades", grades)
+        with self.assertRaisesRegex(ValueError, "manifest drift"):
+            diagnostics.report(self.folder, "0" * 64, Path("grades"))
+        self.manifest["slots"].append(self.slots[0])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            diagnostics.validated_slots(self.manifest)
+        self.manifest["slots"].pop()
+        self.slots[0]["run"] = 9
+        with self.assertRaisesRegex(ValueError, "unpaired"):
+            diagnostics.validated_slots(self.manifest)
+        grade = grades["scores"].pop(self.slots[0]["blind"])
+        write("grades", grades)
+        with self.assertRaisesRegex(ValueError, "stale or incomplete"):
+            diagnostics.report(self.folder, self.lock, Path("grades"))
+        grades["scores"][self.slots[0]["blind"]] = grade
+        write("grades", grades)
+        (self.folder / self.slots[0]["trial"] / "complete").unlink()
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            diagnostics.report(self.folder, self.lock, Path("grades"))
+
+    def test_diagnostics_absolute_quality_and_input_boundaries(self):
+        from docs.experiments import paired_diagnostics as diagnostics
+
+        self.native()
+        baseline = [slot for slot in self.slots if slot["side"] == "baseline"]
+        candidate = [slot for slot in self.slots if slot["side"] == "candidate"]
+        for slot, total in ((baseline[1], 131072), (candidate[1], 131073)):
+            trace_path = slot["trial"] + ".json"
+            trace = read(trace_path)
+            trace["usage"]["input_tokens"] = total
+            write(trace_path, trace)
+        self.ingest()
+        grades = self.grades()
+        grades["scores"][baseline[0]["blind"]]["quality"] = 4
+        grades["scores"][candidate[0]["blind"]]["quality"] = 3
+        write("grades", grades)
+        report = diagnostics.report(self.folder, self.lock, Path("grades"))
+        rows = {row["trial"]: row for row in report["attempts"]}
+        self.assertTrue(rows[baseline[0]["trial"]]["passed"])
+        self.assertEqual(rows[candidate[0]["trial"]]["failed_criteria"], ["quality"])
+        self.assertTrue(rows[baseline[1]["trial"]]["passed"])
+        self.assertEqual(rows[candidate[1]["trial"]]["failed_criteria"], ["input_cap"])
+        totals = report["arms"]["candidate"]["cost"]["input_tokens"]
+        self.assertEqual(totals["per_attempt"], (131073 + 3 * 42) / 4)
+
+    def test_diagnostics_historical_native_gate_excludes_reserved_delivery(self):
+        from docs.experiments import paired_diagnostics as diagnostics
+
+        self.native()
+        self.ingest()
+        write("grades", self.grades())
+        with patch.object(diagnostics.study.gate, "DELIVERIES"):
+            del diagnostics.study.gate.DELIVERIES
+            report = diagnostics.report(self.folder, self.lock, Path("grades"))
+            self.assertEqual(report["arms"]["candidate"]["fully_correct_answers"], 4)
+            # Stand in for a historical plan of the reserved delivery without creating its real objects.
+            self.manifest["plan"]["deliveries"] = [
+                "2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+                "43f6053beaaf7fe8400249f4ea1c1d0f04c9e7c56d664ecbe5f5a553bf39f121",
+            ]
+            with patch.object(diagnostics.study.gate, "plan", return_value=self.manifest["plan"]):
+                with self.assertRaisesRegex(ValueError, "reserved comparison"):
+                    diagnostics.validated_slots(self.manifest)
+
+    def test_diagnostics_cli_unicode_stdout_and_missing_git_objects(self):
+        from docs.experiments import paired_diagnostics as diagnostics
+
+        argv = ["paired_diagnostics", "study", "0" * 64, "--grades", "grades"]
+        # Valid case IDs can contain Unicode. Windows redirected stdout may use a legacy code page.
+        expected = dict(attempts=[dict(case="a" * 64, task="\u0442\u0435\u0441\u0442")])
+        output = io.BytesIO()
+        with io.TextIOWrapper(output, encoding="cp1251") as stdout:
+            with patch.object(sys, "argv", argv), patch.object(diagnostics, "report", return_value=expected), \
+                    redirect_stdout(stdout):
+                diagnostics.main()
+            stdout.flush()
+            self.assertEqual(json.loads(output.getvalue().decode("utf-8")), expected)
+        error = subprocess.CalledProcessError(128, ["git", "private-path"], stderr=b"private-path")
+        with patch.object(sys, "argv", argv), patch.object(diagnostics, "report", side_effect=error):
+            with self.assertRaisesRegex(SystemExit, "full local clone") as caught:
+                diagnostics.main()
+        self.assertNotIn("private-path", str(caught.exception))

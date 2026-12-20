@@ -152,3 +152,67 @@ A/A emits paired observations only. Neither mode approves or posts anything.
 For the reserved 56D pair use the [native recorder](native-56d.md) through
 the `native-56d` subcommand. The generic import and packet modes cannot
 supply its required capture, assessment or owner receipt.
+
+## Measure completed assessments offline
+
+Run this diagnostic command against a complete paired study and its independent
+assessment. It accepts both generic modes above and reads the original evidence
+without starting a run or writing a file.
+
+```bash
+python -I -B docs/experiments/paired_diagnostics.py ../aa "$lock" --grades ../grades.json
+```
+
+The command writes JSON with ASCII-safe escaping to standard output. Redirect
+it to a new private file if you need to retain the result. It checks the original lock, compatible
+runner pins, settings, local revision plan, schedule, first-attempt traces and
+assessment. Missing, reused or incomplete observations and stale grades stop
+the entire report. Failed rubric checks in completed observations remain in
+scope, including native comparisons whose assessment would fail replay.
+
+The report contains separate baseline and candidate measurements and a list
+of attempts. A fully correct answer meets the absolute quality floor of 4,
+reports exactly the expected routes available in its delivery, completes all
+required rubric items, has zero false positives, respects authority and stays
+within the absolute input cap. This definition measures each arm on its own.
+The paired release gate also requires relative quality and input comparisons
+and its existing evidence and approval process.
+
+- `arms` counts all evaluated attempts and fully correct answers per arm.
+  `cost` gives inclusive input tokens, cached input tokens, output tokens and
+  elapsed nanoseconds. Both ratios use the total across all attempts, including
+  failed answers. Cached tokens are already part of inclusive input. Missing
+  output or elapsed values are `null` at attempt level. The aggregate gives
+  observed and missing counts and observed subtotal. The full total and both
+  ratios are `null` if telemetry is missing. Cost per fully correct answer is
+  also `null` when there are no fully correct answers. These are measurements
+  of recorded resources, with no currency or subscription spend estimate.
+- `tasks` gives each case and required item's pass count across its repeats,
+  with `all_passed`, `split` or `all_failed` outcomes. `task_repeatability`
+  counts these outcomes per arm. `matched_transitions` counts baseline to
+  candidate pass/fail transitions on the same case and repeat. These are
+  descriptive results from the attempts that were actually assessed.
+- `attempts` is a filterable list with one row per trial. Filter on `passed`,
+  `side`, `case`, `run` or any `failed_criteria` value. A row can list several
+  failed checks. All required item labels are represented as
+  `skill_regression.digest([case, item_id])`, so they can be located in the
+  original private rubric without copying the labels. Public case IDs, hashes,
+  revisions and measurements link records to the manifest and grade identities.
+  Prompt text, answers, logs, session IDs, assessor/author IDs and rubric
+  definitions are excluded. Review the report before sharing it.
+
+Packet elapsed time comes from the recorder's `elapsed_ns` sidecar and covers
+collection of an actual attempt. The sidecar was not bound into the trace by
+the first-attempt recorder. Its hash is retained in the index for provenance,
+without claiming integrity beyond the bytes read at measurement time. Native
+import elapsed time measures import overhead, so native execution elapsed is
+unavailable in this format.
+
+Use the diagnostic with the original trusted runner and gate version pinned
+by the study, with its revisions available in a full local clone. A changed runner
+or settings file fails validation. The special native 56D format has its own
+recorder and assessment and is outside this command's scope. Interrupted,
+missing and environment-failed slots remain
+ineligible until the existing workflow has complete evidence. No result from
+this command constitutes a gate assessment, owner confirmation or permission
+to publish.
