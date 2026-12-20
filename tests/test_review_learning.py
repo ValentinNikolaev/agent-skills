@@ -60,6 +60,15 @@ class ReviewLearningTests(unittest.TestCase):
                           ("review-arch", "skipped-invocation-unknown"),
                           ("review-spec", "eligible")])
 
+    def test_verify_impl_is_neither_a_v1_run_nor_an_upstream_invocation(self):
+        with self.assertRaisesRegex(ValueError, "unsupported review skill"):
+            self.prepare([run_record("impl-1", "verify-impl")])
+        code = run_record()
+        code["upstream"] = [{"skill": "verify-impl", "invoked": True, "run_id": "impl-1",
+                             "invocation_evidence": "task-log#impl"}]
+        with self.assertRaisesRegex(ValueError, "invalid or duplicate upstream skill"):
+            self.prepare([code])
+
     def test_known_invocation_without_run_is_unavailable_not_a_review_miss(self):
         code = run_record()
         code["upstream"] = [{"skill": "plan-review", "invoked": True, "run_id": "absent"}]

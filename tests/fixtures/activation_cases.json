@@ -5422,5 +5422,77 @@
     "category": "negative",
     "prompt": "Run the repository's existing offline unit tests and report failures. No model comparison or behavioural baseline is needed.",
     "expected_skills": []
+  },
+  {
+    "id": "review-spec-shared-facts-indirect",
+    "skill": "review-spec",
+    "category": "indirect",
+    "prompt": "Are the acceptance cases in this proposal testable? Use shared_context=facts.json.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
+    "id": "verify-impl-shared-facts-negative",
+    "skill": "verify-impl",
+    "category": "negative",
+    "prompt": "Assess the testability of the proposed requirements before implementation. Use shared_context=facts.json.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
+    "id": "plan-review-shared-facts-indirect",
+    "skill": "plan-review",
+    "category": "indirect",
+    "prompt": "Can this ordered rollout plan meet its time budget? Use shared_context=facts.json.",
+    "expected_skills": [
+      "plan-review"
+    ]
+  },
+  {
+    "id": "review-arch-shared-facts-negative",
+    "skill": "review-arch",
+    "category": "negative",
+    "prompt": "Check the sequence and worst-case capacity of this implementation plan. Use shared_context=facts.json.",
+    "expected_skills": [
+      "plan-review"
+    ]
+  },
+  {
+    "id": "review-arch-shared-facts-indirect",
+    "skill": "review-arch",
+    "category": "indirect",
+    "prompt": "Assess the trade-offs of moving queue ownership across the service boundary. Use shared_context=facts.json.",
+    "expected_skills": [
+      "review-arch"
+    ]
+  },
+  {
+    "id": "plan-review-shared-facts-negative",
+    "skill": "plan-review",
+    "category": "negative",
+    "prompt": "Compare these two system designs for failure isolation and queue ownership. Use shared_context=facts.json.",
+    "expected_skills": [
+      "review-arch"
+    ]
+  },
+  {
+    "id": "verify-impl-shared-facts-indirect",
+    "skill": "verify-impl",
+    "category": "indirect",
+    "prompt": "Trace each obligation in this spec to the current implementation. Use shared_context=facts.json.",
+    "expected_skills": [
+      "verify-impl"
+    ]
+  },
+  {
+    "id": "review-spec-shared-facts-negative",
+    "skill": "review-spec",
+    "category": "negative",
+    "prompt": "Does the existing retry code conform to every requirement of this spec? Use shared_context=facts.json.",
+    "expected_skills": [
+      "verify-impl"
+    ]
   }
 ]
