@@ -129,8 +129,8 @@ class DiscoveryEvaluationTests(unittest.TestCase):
                 calls.append((argv, kwargs["env"]))
                 return subprocess.CompletedProcess(argv, 0, "codex 1.0" if len(calls) == 1 else
                     '{"type":"thread.started"}\n{"type":"turn.completed"}\n', "")
-            with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "openai-secret",
-                                                "ANTHROPIC_API_KEY": "anthropic-secret"}), mock.patch.object(
+            with mock.patch.object(os, "environ", {**os.environ, "OPENAI_API_KEY": "openai-secret",
+                                                  "ANTHROPIC_API_KEY": "anthropic-secret"}), mock.patch.object(
                                                     discovery.subprocess, "run", side_effect=fake_run):
                 receipt = discovery.execute_bundle(bundle, 5)
             self.assertEqual(0, receipt["returncode"])
