@@ -115,7 +115,7 @@ Inspect repository instructions and manifests, then run the narrowest available 
 5. focused tests;
 6. broader tests when the change warrants them. When a fix changes a shared predicate, safety rule or default that tests may pin, run the project's full CI test command, not only the touched packages, and `git grep` the tests for literals that fix the old behavior.
 
-Use documented commands first. Request any command permission the host requires; do not weaken or skip a check silently because a platform-specific allowlist is absent. Separate edit-caused failures from pre-existing, environment, or provider failures. While CI or an outside reviewer is pending, the caller's free slot starts its next ready work, with no new agent, and the earlier-started item is finished first.
+Use documented commands first. Request any command permission the host requires; do not weaken or skip a check silently because a platform-specific allowlist is absent. Separate edit-caused failures from pre-existing, environment, or provider failures. When a coordinator owns multiple tasks and can apply `planning-and-task-breakdown`'s Coordinated scheduling policy, return the waiting PR identity, current head, last action and evidence needed to resume; the coordinator chooses the next task. Without that policy or coordinator capability, keep following the requested PR through the agreed completion condition. Waiting alone never calls for another agent.
 
 After the last edit and verification command, read the checkout's current diff and status again. If a checkout tool returned these together before editing, call it again for the final state. Compare the two snapshots so the report identifies the verified local changes and accounts for any pre-existing work.
 
