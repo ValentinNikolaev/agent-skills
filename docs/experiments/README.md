@@ -2,6 +2,8 @@
 
 The [paired benchmark runner](paired.md) freezes task inputs, collects first attempts and replays independent grades offline.
 
+The [candidate recheck checklist](recheck.md) compares pinned committed candidates and identifies verification scopes that need refreshing.
+
 The [first-attempt history search](attempt-history.md) finds recorded failures and passing controls across archived studies.
 
 The [v55.1.0 identical-packet calibration](identical-v55/README.md) replays ten pairs in both directions and separates input differences from route and quality failures.
