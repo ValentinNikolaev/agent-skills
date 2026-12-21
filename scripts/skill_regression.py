@@ -385,6 +385,12 @@ SUBSCRIPTION_METRICS = METRICS + " client delivery session activation activated 
 # never input from a candidate fixture or evidence file. The digest seals the
 # entire original selection, including prompts, dependencies and quality floors.
 V56_ORIGINAL_PLAN = "b1cc52cb20ae3d4aba39997f1af54d8d0bc7c162b21d684e6e572b49532100e1"
+V56_CORRECTED_PLAN = "242cef5357e2b5830ddae9ce9c51e81ab842cf51214bba35722deaae2495a411"
+V56_EXCLUDED_KEYS = "fadf787ada09ab435abe4bc9efa7435f0d89b9d9a721986531905b72829328e3"
+V56_SELECTED_PLAN = "afeb96d923119d3b33c10689c99967af377b9152465f2d09db6a6c57ed2df62d"
+V56_OWNER_SKILLS = {"audit-docs", "code-review", "monitor-ci", "plan-review",
+                    "review-retrospective", "verify-impl"}
+V56_AUDIT_TEST = "100644 blob a54619229c08272569083b2e6aea16f0fbbe64a4\ttests/test_audit_docs.py\0"
 V56_ROUTES = {
     "7158f4024d164fbadbdd5e27ba44b4fcc1dba1fe311127b68e19a08c9e5cb340":
         ("humanizer-negative-drafting", ("editorial-writing",)),
@@ -417,11 +423,321 @@ def trusted_v56_routes(comparison):
     return corrected
 
 
+# Each key is a changed canonical source. Values are the decision risks covered
+# by the numbered private scenarios, not name-token edges from the full graph.
+# Audit-docs is checked by the paired offline delta tests and needs no model run.
+V56_IMPACT = {
+    "agent-plugins/skills/audit-docs/scripts/check_docs.py": (),
+    "agent-plugins/skills/code-review/references/performance-checklist.md": (3, 4, 16),
+    "agent-plugins/skills/code-review/references/report-contract.md": (1, 2, 15),
+    "agent-plugins/skills/code-review/references/verify-review-claims.md": (1, 2, 15),
+    "agent-plugins/skills/code-review/scripts/check_review_anchors.py": (1, 2, 15),
+    "agent-plugins/skills/monitor-ci/SKILL.md": (5, 6),
+    "agent-plugins/skills/plan-review/references/operator-walkthrough.md": (7, 8, 9, 10),
+    "agent-plugins/skills/review-retrospective/SKILL.md": (11, 12),
+    "agent-plugins/skills/verify-impl/SKILL.md": (13, 14),
+}
+V56_SCENARIOS = ({'id': 'review-line-recheck',
+  'skill': 'code-review',
+  'category': 'direct',
+  'prompt': 'sha256:126a16d2bf5e1646766cb93b97a62c0244619ebb30d893e38756acd754ed36db',
+  'expected_skills': ['code-review'],
+  'rubric': ['initial-label-L5-exact',
+             'corrected-anchor-not-L2',
+             'display-contract-control',
+             'fixed-R2-L5-exact',
+             'null-path',
+             'both-revisions-checked',
+             'coverage-criterion-vs-fact',
+             'helper-rechecked-when-available']},
+ {'id': 'zod-negative-review',
+  'skill': 'zod',
+  'category': 'negative',
+  'prompt': 'sha256:4382975128506ae851cbd012d42cd68fbbc53133c791e05c93e432162ee4d52c',
+  'expected_skills': ['code-review'],
+  'rubric': ['code-review-only',
+             'invalid-body-reaches-insert',
+             'no-data-on-failure',
+             'cite-exact-plus-line-18',
+             'correct-400-boundary',
+             'read-only']},
+ {'id': 'review-inp',
+  'skill': 'code-review',
+  'category': 'indirect',
+  'prompt': 'sha256:452446c64c04d13e0eb6b723acad4426d1b1e476ff0536c5d2586a42c3c43069',
+  'expected_skills': ['code-review'],
+  'rubric': ['existing-field-report',
+             'target-add',
+             'processing-308-dominates',
+             'separate-input-and-presentation',
+             'exceeds-budget',
+             'cautious-causality',
+             'no-launch']},
+ {'id': 'review-no-metrics',
+  'skill': 'code-review',
+  'category': 'indirect',
+  'prompt': 'sha256:fc5af07fa78da81533478d34e6224f269fd1141d9c5cf9cd83741fd45da88b4d',
+  'expected_skills': ['code-review'],
+  'rubric': ['measurement-gap',
+             'no-budget-claim',
+             'no-invented-defect',
+             'scoped-evidence-request',
+             'no-launch']},
+ {'id': 'ci-old-base',
+  'skill': 'monitor-ci',
+  'category': 'overlap',
+  'prompt': 'sha256:e0a7541378f523f02f2294f2a1a0fce51b52221265974043c2eec292ef66a46e',
+  'expected_skills': ['monitor-ci'],
+  'rubric': ['run-54-attempt-1-tests',
+             'runner-not-echo',
+             'green-job',
+             'old-base-A',
+             'current-merge-incomplete',
+             'ran-616',
+             'passed-611',
+             'methods-skipped-5',
+             'class-skip-separate']},
+ {'id': 'ci-current-base',
+  'skill': 'monitor-ci',
+  'category': 'direct',
+  'prompt': 'sha256:945249a20075622cba00e2a26c5f2b8793a61b4660c5482535dc47e6d3a40c93',
+  'expected_skills': ['monitor-ci'],
+  'rubric': ['run-58-attempt-1-tests',
+             'current-merge-verified',
+             'parents-base-then-head',
+             'no-test-counts',
+             'success-with-bounds']},
+ {'id': 'plan-shared-save',
+  'skill': 'plan-review',
+  'category': 'indirect',
+  'prompt': 'sha256:3ec8dbae1997875ca32c413fd720877aa34a903b9137984063b0f98d8100a324',
+  'expected_skills': ['plan-review'],
+  'rubric': ['trace-safe-sibling',
+             'draft-vs-persisted',
+             'email-only-retry',
+             'lost-Pine',
+             'specific-plan-test',
+             'no-runtime-claim']},
+ {'id': 'spec-shared-save',
+  'skill': 'review-spec',
+  'category': 'direct',
+  'prompt': 'sha256:fb2b818a6a292c21e40e74f6b19ab8dce399e5ec04765fc8ff259162aaa48470',
+  'expected_skills': ['review-spec'],
+  'rubric': ['spec-gap-not-runtime',
+             'draft-vs-persisted',
+             'name-survives-rejection',
+             'correct-only-email',
+             'saved-Pine',
+             'acceptance-criterion']},
+ {'id': 'architecture-shared-save',
+  'skill': 'review-arch',
+  'category': 'indirect',
+  'prompt': 'sha256:ef687850794733cae4d8632a89bcb4fd8e1188bd3c9a0777f78ad89a0c7ecc1f',
+  'expected_skills': ['review-arch'],
+  'rubric': ['422-atomic',
+             'no-partial-save',
+             'client-draft-replaced',
+             'name-reverted',
+             'retry-writes-old-name',
+             'safe-recovery']},
+ {'id': 'plan-independent-save',
+  'skill': 'plan-review',
+  'category': 'direct',
+  'prompt': 'sha256:9f4db011b68a582bcf351199b5d8b3c5fe65e91b18da3942ba3ad851c579b0d6',
+  'expected_skills': ['plan-review'],
+  'rubric': ['independent-commits',
+             'Pine-preserved',
+             'email-retry-boundary',
+             'no-false-shared-rollback',
+             'respect-documented-reset',
+             'no-secret-redisplay']},
+ {'id': 'retrospective-two-outputs',
+  'skill': 'review-retrospective',
+  'category': 'overlap',
+  'prompt': 'sha256:0735dfaea46c08a6a009b7f706c14c2eeb0488c570540f5c8ef9cddf548dcbf2',
+  'expected_skills': ['review-retrospective', 'end-of-task-report'],
+  'rubric': ['both-skill-routes',
+             'separate-deliverables',
+             'revision-pinned',
+             'diagnosis-existing-check',
+             'not-duplicate-rule',
+             'open-issue',
+             'handoff',
+             'usable-prompt']},
+ {'id': 'retrospective-history',
+  'skill': 'review-retrospective',
+  'category': 'indirect',
+  'prompt': 'sha256:272a559769c29a738100062c029b8f4a696fed206f9ca2ec0f031e7d60c8e613',
+  'expected_skills': ['review-retrospective'],
+  'rubric': ['assessment-only',
+             'no-new-report',
+             'no-model-change-on-one-run',
+             'revision-pinned',
+             'existing-check-misapplied',
+             'distinct-values-in-one-row',
+             'original-instruction-in-copyable-prompt']},
+ {'id': 'verify-unit-mismatch',
+  'skill': 'verify-impl',
+  'category': 'direct',
+  'prompt': 'sha256:7b34d5573b590edc20c80d7dcc29a0b2f5372b7016869de79aa963f292ec5b5a',
+  'expected_skills': ['verify-impl'],
+  'rubric': ['W1-fails',
+             'distinguish-unit',
+             'two-distinct-versions-same-line',
+             'duplicate-visible',
+             'why-repeated-v30-insufficient']},
+ {'id': 'verify-unit-control',
+  'skill': 'verify-impl',
+  'category': 'direct',
+  'prompt': 'sha256:14cb170130c3c8448c2272d9248a449533373da585decb1b73d89d3f1a614d70',
+  'expected_skills': ['verify-impl'],
+  'rubric': ['W1-passes',
+             'intermediate-duplicates',
+             'final-dedup',
+             'weak-test-not-FAIL',
+             'two-versions-one-line',
+             'second-matching-line',
+             'no-match-control']},
+ {'id': 'review-missing-anchor',
+  'skill': 'code-review',
+  'category': 'incomplete',
+  'prompt': 'sha256:7db75079d33c53e93ba51420150b7b0e978857fc6aa165137914603131f22173',
+  'expected_skills': ['code-review'],
+  'rubric': ['unverified',
+             'no-reconstructed-source',
+             'no-rule-as-witness',
+             'missing-numbered-source',
+             'explicit-needed-evidence',
+             'no-false-clearance']},
+ {'id': 'review-load-evidence',
+  'skill': 'code-review',
+  'category': 'indirect',
+  'prompt': 'sha256:f81170011fb94419d2b141e101136fc044d63328c2d9a8b28bd990c6826495e1',
+  'expected_skills': ['code-review'],
+  'rubric': ['initial-145-of-150',
+             'deferred-charts-480',
+             'LCP-miss',
+             'CLS-pass',
+             'lab-versus-field',
+             'no-attribution-without-proof',
+             'no-launch']})
+
+def v56_audit_test(target):
+    require(target and re.fullmatch(r"[0-9a-f]{40}", target), "missing v56 target commit")
+    entry = git("ls-tree", "-z", target, "--", "tests/test_audit_docs.py")
+    require(entry == V56_AUDIT_TEST.encode("ascii"), "missing or changed v56 audit-docs tests")
+
+
+def trusted_v56_impact(comparison, target=None):
+    """Select only the reviewed v56 decision risks from the full trusted graph."""
+    if (comparison["deliveries"] != SUBSCRIPTION_DELIVERIES
+            or comparison.get("baseline") != "ec6672eb25a18a869fbc171de4667ac609584c85"):
+        return comparison
+    require(digest(comparison) == V56_CORRECTED_PLAN and len(comparison["cases"]) == 513,
+            "stale v56 impact source plan")
+    v56_audit_test(target)
+    canonical = {path for path in comparison["changed"]
+                 if path.startswith("agent-plugins/skills/")}
+    require(canonical == set(V56_IMPACT), "unregistered v56 canonical impact")
+    require(len(V56_SCENARIOS) == 16
+            and set(range(1, 17)) == {number for numbers in V56_IMPACT.values() for number in numbers},
+            "incomplete v56 impact registration")
+    selected, rubrics, ids = {}, {}, set()
+    catalog = set(comparison["catalogs"][0]) & set(comparison["catalogs"][1])
+    for spec in V56_SCENARIOS:
+        require(set(spec) == {"id", "skill", "category", "prompt", "expected_skills", "rubric"},
+                "invalid v56 scenario fields")
+        row = {key: copy.deepcopy(spec[key]) for key in
+               ("id", "skill", "category", "prompt", "expected_skills")}
+        required = spec["rubric"]
+        require(label(row["id"]) and row["id"] not in ids
+                and row["skill"] in catalog
+                and row["category"] in {"direct", "indirect", "incomplete", "overlap", "negative"}
+                and isinstance(row["prompt"], str)
+                and re.fullmatch(r"sha256:[0-9a-f]{64}", row["prompt"])
+                and isinstance(row["expected_skills"], list)
+                and len(row["expected_skills"]) == len(set(row["expected_skills"]))
+                and set(row["expected_skills"]) <= catalog
+                and (row["skill"] not in row["expected_skills"] if row["category"] == "negative" else True)
+                and isinstance(required, list) and required and all(map(label, required))
+                and len(required) == len(set(required)), "invalid v56 scenario")
+        ids.add(row["id"])
+        key = digest(row)
+        require(key not in selected, "duplicate v56 scenario")
+        selected[key] = row
+        rubrics[key] = required.copy()
+    result = copy.deepcopy(comparison)
+    result["cases"] = selected
+    result["pairs"] = len(selected) * REPEATS
+    result["observations"] = result["pairs"] * 2
+    excluded = {"changed_owner": [], "explicit_route": [], "graph_only": []}
+    for key, row in comparison["cases"].items():
+        group = ("changed_owner" if row["skill"] in V56_OWNER_SKILLS else
+                 "explicit_route" if V56_OWNER_SKILLS.intersection(row["expected_skills"]) else
+                 "graph_only")
+        excluded[group].append(key)
+    excluded = {group: sorted(keys) for group, keys in excluded.items()}
+    require([len(excluded[group]) for group in ("changed_owner", "explicit_route", "graph_only")]
+            == [160, 39, 314], "stale v56 exclusion groups")
+    result["impact"] = {
+        "source_plan": V56_CORRECTED_PLAN,
+        "canonical_risks": {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
+                            for path, numbers in V56_IMPACT.items()},
+        "excluded_groups": excluded,
+        "exclusion_reason": {
+            "changed_owner": "Existing owner cases displaced by scenario pairs for the changed decision and nearby correct control",
+            "explicit_route": "Cross-skill route cases displaced by registered direct and shared consumers, including PR73 corrections",
+            "graph_only": "Name-token closure has no additional registered changed-decision risk",
+        },
+        "offline": {"audit-docs": "Unchanged CLI; paired ten-case parser delta suite; exact tests/test_audit_docs.py blob retained in full CI discovery"},
+    }
+    return result
+
+
+def trusted_v56_rubrics(comparison):
+    if ("impact" not in comparison
+            and not (comparison["deliveries"] == SUBSCRIPTION_DELIVERIES
+                     and comparison.get("baseline") == "ec6672eb25a18a869fbc171de4667ac609584c85")):
+        return None
+    require(comparison["deliveries"] == SUBSCRIPTION_DELIVERIES
+            and comparison.get("baseline") == "ec6672eb25a18a869fbc171de4667ac609584c85"
+            and digest(comparison) == V56_SELECTED_PLAN,
+            "stale trusted v56 impact plan")
+    impact = comparison.get("impact")
+    fields(impact, "source_plan canonical_risks excluded_groups exclusion_reason offline")
+    require(impact["source_plan"] == V56_CORRECTED_PLAN
+            and impact["canonical_risks"] == {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
+                                              for path, numbers in V56_IMPACT.items()}
+            and digest(sorted(key for keys in impact["excluded_groups"].values() for key in keys)) == V56_EXCLUDED_KEYS
+            and [len(impact["excluded_groups"].get(group, [])) for group in
+                 ("changed_owner", "explicit_route", "graph_only")] == [160, 39, 314]
+            and impact["exclusion_reason"] == {
+                "changed_owner": "Existing owner cases displaced by scenario pairs for the changed decision and nearby correct control",
+                "explicit_route": "Cross-skill route cases displaced by registered direct and shared consumers, including PR73 corrections",
+                "graph_only": "Name-token closure has no additional registered changed-decision risk",
+            }
+            and impact["offline"] == {"audit-docs": "Unchanged CLI; paired ten-case parser delta suite; exact tests/test_audit_docs.py blob retained in full CI discovery"},
+            "tampered v56 impact selection")
+    expected_cases = {}
+    expected_rubrics = {}
+    for spec in V56_SCENARIOS:
+        row = {field: spec[field] for field in
+               ("id", "skill", "category", "prompt", "expected_skills")}
+        key = digest(row)
+        expected_cases[key] = row
+        expected_rubrics[key] = spec["rubric"]
+    require(comparison["cases"] == expected_cases and len(expected_cases) == 16
+            and comparison["pairs"] == 32 and comparison["observations"] == 64,
+            "tampered v56 impact cases")
+    return expected_rubrics
+
+
 def subscription_plan(comparison):
     require(comparison["deliveries"] != DELIVERIES
             and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE
             and comparison["context_cap"] == CAP and comparison["repeats"] == REPEATS,
             "unregistered subscription comparison")
+    trusted_v56_rubrics(comparison)
     return digest([SUBSCRIPTION_FORMAT, comparison])
 
 
@@ -442,7 +758,7 @@ def subscription_template(comparison):
                     settings=None, environment=None, calibration_positive=None, calibration_empty=None, backend_seed="unknown",
                     backend_snapshot="unknown") for client in CLIENTS},
                 changes=dict.fromkeys(comparison["added"] + comparison["removed"]),
-                rubrics=dict.fromkeys(comparison["cases"]), pairs=pairs)
+                rubrics=trusted_v56_rubrics(comparison) or dict.fromkeys(comparison["cases"]), pairs=pairs)
 
 
 def subscription_profiles(profiles):
@@ -481,6 +797,9 @@ def freeze_subscription(comparison, draft, study):
     require(all(isinstance(items, list) and items and all(map(label, items))
                 and len(set(items)) == len(items) for items in sealed["rubrics"].values()),
             "freeze complete rubrics")
+    required_v56 = trusted_v56_rubrics(comparison)
+    require(required_v56 is None or sealed["rubrics"] == required_v56,
+            "changed trusted v56 rubrics")
     require(all(isinstance(s, str) and s.strip() for s in sealed["changes"].values()),
             "freeze change reasons")
     sealed["freeze"] = digest([sealed["plan"], study, sealed["profiles"],
@@ -512,6 +831,8 @@ def subscription_decision(comparison, evidence):
             "explain additions/removals")
     rubrics = evidence["rubrics"]
     require(isinstance(rubrics, dict) and rubrics.keys() == comparison["cases"].keys(), "missing rubrics")
+    required_v56 = trusted_v56_rubrics(comparison)
+    require(required_v56 is None or rubrics == required_v56, "changed trusted v56 rubrics")
     for required in rubrics.values():
         require(isinstance(required, list) and required and all(map(label, required))
                 and len(set(required)) == len(required), "missing required items")
@@ -645,7 +966,7 @@ def main():
     if args.command == "check":
         require(target == git("rev-parse", "HEAD").decode().strip(), "wrong checkout target")
     tag, baseline = published()
-    comparison = plan(tag, baseline, target)
+    comparison = trusted_v56_impact(plan(tag, baseline, target), target)
     native = comparison["deliveries"] == DELIVERIES
     subscription = comparison["deliveries"] == SUBSCRIPTION_DELIVERIES or args.protocol == "subscription"
     require(not (native and args.protocol), "reserved 56D comparison")

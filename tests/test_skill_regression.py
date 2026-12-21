@@ -1,5 +1,6 @@
 """Offline comparisons with synthetic measurements and GitHub responses."""
 
+import ast
 import copy
 import hashlib
 import json
@@ -424,3 +425,208 @@ class Deployment(unittest.TestCase):
                 self.assertNotIn(":(exclude)agent-plugins", check)
             else:
                 self.assertNotIn("exit 0", check)
+
+
+class TrustedV56Impact(unittest.TestCase):
+    def full_comparison(self):
+        catalog = sorted({name for spec in gate.V56_SCENARIOS for name in
+                          [spec["skill"], *spec["expected_skills"]]})
+        return dict(policy=gate.POLICY, context_allowance=gate.ALLOWANCE.copy(),
+                    context_cap=gate.CAP, repeats=gate.REPEATS,
+                    tag="v55.1.0", baseline="ec6672eb25a18a869fbc171de4667ac609584c85",
+                    deliveries=gate.SUBSCRIPTION_DELIVERIES.copy(),
+                    changed=sorted(gate.V56_IMPACT), affected=catalog,
+                    catalogs=[catalog, catalog], added=[], removed=[],
+                    cases={f"{index:064x}": {"id": f"old-{index}",
+                            "skill": "code-review" if index < 160 else "zod",
+                            "expected_skills": (["code-review"] if 160 <= index < 199 else [])}
+                            for index in range(513)},
+                    pairs=1026, observations=2052)
+
+    def selected(self):
+        full = self.full_comparison()
+        source = gate.digest(full)
+        excluded = gate.digest(sorted(full["cases"]))
+        patchers = [patch.object(gate, "V56_CORRECTED_PLAN", source),
+                    patch.object(gate, "V56_EXCLUDED_KEYS", excluded),
+                    patch.object(gate, "v56_audit_test", return_value=None)]
+        for item in patchers:
+            item.start()
+            self.addCleanup(item.stop)
+        selected = gate.trusted_v56_impact(full, "a"*40)
+        item = patch.object(gate, "V56_SELECTED_PLAN", gate.digest(selected))
+        item.start()
+        self.addCleanup(item.stop)
+        return full, selected
+
+    def complete_evidence(self, selected):
+        draft = gate.subscription_template(selected)
+        for client, profile in draft["profiles"].items():
+            profile.update(client_version="1.0", model_alias="model-1", settings="b"*64,
+                           environment="c"*64, calibration_positive=gate.digest([client, "positive"]),
+                           calibration_empty=gate.digest([client, "empty"]))
+        evidence = gate.freeze_subscription(selected, draft, "v56-impact-study-123456789012345")
+        evidence.update(author="author-1", assessor="assessor-2", assessment="a"*64, comment=42)
+        for index, pair in enumerate(evidence["pairs"]):
+            key, client = pair["case"], pair["client"]
+            routes = selected["cases"][key]["expected_skills"]
+            required = evidence["rubrics"][key]
+            for side in ("baseline", "candidate"):
+                result = pair[side]
+                result.update(profile=gate.digest(evidence["profiles"][client]),
+                    status="ok", routes=routes.copy(), quality=4, completed=required.copy(),
+                    false_positives=0, authority="respected", context_tokens=900,
+                    client=client, delivery=selected["deliveries"][side == "candidate"],
+                    session=f"session-{index}-{side}",
+                    settings=evidence["profiles"][client]["settings"], rubric=gate.digest(required),
+                    first_attempt=True, channel="subscription", activated=routes.copy(),
+                    activation_state="positive" if routes else "calibrated-empty",
+                    calibration=evidence["profiles"][client][
+                        "calibration_positive" if routes else "calibration_empty"],
+                    isolation=gate.digest(["isolation", index, side]),
+                    activation=gate.digest(["activation", index, side]),
+                    provenance=gate.digest(["provenance", index, side]),
+                    trace=gate.digest(["trace", index, side]))
+        return evidence
+
+    def test_exact_v56_selection_preserves_full_graph_and_corrected_routes(self):
+        full, selected = self.selected()
+        self.assertEqual(len(full["cases"]), 513)
+        self.assertEqual((len(selected["cases"]), selected["pairs"], selected["observations"]),
+                         (16, 32, 64))
+        self.assertEqual(selected["impact"]["source_plan"], gate.digest(full))
+        self.assertEqual(sum(map(len, selected["impact"]["excluded_groups"].values())), 513)
+        self.assertEqual(set(selected["impact"]["canonical_risks"]), set(gate.V56_IMPACT))
+        self.assertEqual(gate.V56_ROUTES[
+            "7158f4024d164fbadbdd5e27ba44b4fcc1dba1fe311127b68e19a08c9e5cb340"][1],
+            ("editorial-writing",))
+        self.assertEqual(gate.V56_ROUTES[
+            "8e39fc9f7c275b1a20fe745c3499be0ed547fd4428ff76eabe70311a45ff6294"][1],
+            ("code-review",))
+        self.assertEqual(gate.V56_ROUTES[
+            "289ce61f8d7c0177289485ee2c5ecddb798881ead09104d1dc5f6ee1293a91ab"][1],
+            ("debugging-and-error-recovery",))
+        self.assertTrue(all(row["prompt"].startswith("sha256:") for row in selected["cases"].values()))
+
+    def test_unregistered_impact_fails_closed(self):
+        full, selected = self.selected()
+        for changed in (full["changed"][:-1], full["changed"] + ["agent-plugins/skills/other/SKILL.md"]):
+            stale = copy.deepcopy(full)
+            stale["changed"] = changed
+            with self.assertRaises(ValueError):
+                gate.trusted_v56_impact(stale, "a"*40)
+        stale = copy.deepcopy(full)
+        stale["cases"].pop(next(iter(stale["cases"])))
+        with self.assertRaises(ValueError):
+            gate.trusted_v56_impact(stale, "a"*40)
+        unrelated = copy.deepcopy(full)
+        unrelated["deliveries"][1] = "f"*64
+        self.assertIs(gate.trusted_v56_impact(unrelated, "a"*40), unrelated)
+        tampered = copy.deepcopy(selected)
+        tampered["impact"]["canonical_risks"].pop(next(iter(gate.V56_IMPACT)))
+        with self.assertRaises(ValueError):
+            gate.subscription_plan(tampered)
+        tampered = copy.deepcopy(selected)
+        first_case = next(iter(tampered["cases"]))
+        tampered["cases"][first_case]["prompt"] = "sha256:" + "0"*64
+        with self.assertRaises(ValueError):
+            gate.subscription_plan(tampered)
+        tampered = copy.deepcopy(selected)
+        tampered["impact"]["excluded_groups"]["graph_only"].pop()
+        with self.assertRaises(ValueError):
+            gate.subscription_plan(tampered)
+        for field in ("tag", "baseline", "deliveries", "affected", "catalogs", "changed"):
+            broken = copy.deepcopy(selected)
+            if field == "deliveries":
+                broken[field][1] = "f"*64
+            elif isinstance(broken[field], list):
+                broken[field].append("unexpected")
+            else:
+                broken[field] = "unexpected"
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.subscription_plan(broken)
+
+    def test_registered_original_graph_when_historical_objects_are_available(self):
+        baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
+        target = "b9702aad9eeae9492f3572020befd4365f0adf7d"
+        for commit in (baseline, target):
+            if subprocess.run(["git", "cat-file", "-e", commit], cwd=ROOT,
+                              capture_output=True).returncode:
+                self.skipTest("historical v56 Git objects are unavailable")
+        full = gate.plan("v55.1.0", baseline, target)
+        self.assertEqual(gate.digest(full), gate.V56_CORRECTED_PLAN)
+        selected = gate.trusted_v56_impact(full, target)
+        self.assertEqual(gate.digest(selected), gate.V56_SELECTED_PLAN)
+        by_id = {row["id"]: row for row in full["cases"].values()}
+        for case_id, expected in (("humanizer-negative-drafting", ["editorial-writing"]),
+                                  ("pages-audit-negative", ["code-review"]),
+                                  ("console-ux-negative-shell-logic", ["debugging-and-error-recovery"])):
+            self.assertEqual(by_id[case_id]["expected_skills"], expected)
+        path = "agent-plugins/skills/audit-docs/scripts/check_docs.py"
+        parsed = []
+        for commit in (baseline, target):
+            source = subprocess.check_output(["git", "show", f"{commit}:{path}"], cwd=ROOT)
+            function = next(node for node in ast.parse(source).body
+                            if isinstance(node, ast.FunctionDef) and node.name == "parse_args")
+            parsed.append(ast.dump(function))
+        self.assertEqual(parsed[0], parsed[1], "audit-docs CLI changed")
+        for workflow in ("validate-skills.yml", "regenerate-skills.yml", "manual-release.yml"):
+            text = (ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8")
+            self.assertIn("python -m unittest discover -s tests -v", text)
+
+    def test_exact_audit_suite_blob_is_required(self):
+        target = "a"*40
+        for entry in (b"", b"100644 blob " + b"f"*40 + b"\ttests/test_audit_docs.py\0",
+                      b"120000 blob " + gate.V56_AUDIT_TEST.encode().split(b"blob ")[1]):
+            with self.subTest(entry=entry[:12]), patch.object(gate, "git", return_value=entry):
+                with self.assertRaisesRegex(ValueError, "audit-docs tests"):
+                    gate.v56_audit_test(target)
+        with patch.object(gate, "git", return_value=gate.V56_AUDIT_TEST.encode()):
+            gate.v56_audit_test(target)
+
+    def test_selector_requires_exact_audit_suite_entry(self):
+        full = self.full_comparison()
+        target = "a" * 40
+        expected = (b"100644 blob a54619229c08272569083b2e6aea16f0fbbe64a4"
+                    b"\ttests/test_audit_docs.py\0")
+        wrong = b"100644 blob " + b"f" * 40 + b"\ttests/test_audit_docs.py\0"
+        linked = expected.replace(b"100644 blob", b"120000 blob")
+        with patch.object(gate, "V56_CORRECTED_PLAN", gate.digest(full)), \
+             patch.object(gate, "V56_EXCLUDED_KEYS", gate.digest(sorted(full["cases"]))):
+            for entry in (b"", wrong, linked):
+                with self.subTest(entry=entry[:12]), patch.object(gate, "git", return_value=entry) as read:
+                    with self.assertRaisesRegex(ValueError, "audit-docs tests"):
+                        gate.trusted_v56_impact(full, target)
+                    read.assert_called_once_with("ls-tree", "-z", target, "--", "tests/test_audit_docs.py")
+            with patch.object(gate, "git", return_value=expected) as read:
+                selected = gate.trusted_v56_impact(full, target)
+                self.assertEqual(len(selected["cases"]), 16)
+                read.assert_called_once_with("ls-tree", "-z", target, "--", "tests/test_audit_docs.py")
+
+    def test_freeze_and_decision_bind_trusted_rubrics_and_trials(self):
+        _, selected = self.selected()
+        draft = gate.subscription_template(selected)
+        self.assertEqual(draft["rubrics"], gate.trusted_v56_rubrics(selected))
+        wrong = copy.deepcopy(draft)
+        first = next(iter(wrong["rubrics"]))
+        wrong["rubrics"][first] = ["weaker"]
+        with self.assertRaises(ValueError):
+            gate.freeze_subscription(selected, wrong, "v56-impact-study-123456789012345")
+        evidence = self.complete_evidence(selected)
+        self.assertIn("subscription", gate.subscription_decision(selected, evidence))
+        for mutation in ("rubric", "missing", "trial", "result-rubric", "completed"):
+            bad = copy.deepcopy(evidence)
+            if mutation == "rubric":
+                bad["rubrics"][first] = ["weaker"]
+                bad["freeze"] = gate.digest([bad["plan"], bad["study"], bad["profiles"],
+                                               bad["rubrics"], bad["changes"]])
+            elif mutation == "missing":
+                bad["pairs"].pop()
+            elif mutation == "trial":
+                bad["pairs"][0]["candidate"]["trial"] = "0"*64
+            elif mutation == "result-rubric":
+                bad["pairs"][0]["candidate"]["rubric"] = "0"*64
+            else:
+                bad["pairs"][0]["candidate"]["completed"] = []
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                gate.subscription_decision(selected, bad)
