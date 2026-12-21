@@ -1,0 +1,12 @@
+{
+  "name": "zod-request-schema-exercise",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  }
+}
