@@ -187,6 +187,21 @@ and write token. No settings change or live evaluation is part of this gate.
 
 ## Native subscription comparison
 
+For the registered v56 subscription delivery pair, the trusted gate corrects
+three historical negative-case expectations after the original plan selects
+its cases. `humanizer-negative-drafting` routes exactly to `editorial-writing`
+for a new post with no draft. `pages-audit-negative` routes exactly to
+`code-review` for the requested initial source diff review; its later fix phase
+cannot begin before a finding exists. `console-ux-negative-shell-logic` routes
+exactly to `debugging-and-error-recovery` for the named existing Bash bug; the
+skill must obtain the missing code and failure evidence before repairing it.
+The analogous `linkedin-profile-negative-feed` case is outside this plan and
+remains untouched. The gate pins the v55.1.0 baseline, registered deliveries,
+and the digest of the complete original 513-case selection. A changed fixture,
+delivery, plan structure, or quality floor cannot reuse this correction. The
+three new row keys feed a new plan identity, freeze, trial IDs, and evidence;
+earlier uncorrected evidence is stale. No cases or observations are waived.
+
 The delivery pair `2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783` and `e52d3fffa5fd96db52e622d4500db86f765e89c7124c97c87484a234f7c8e6b6` uses `subscription-v56-v1` automatically. Fixed-snapshot v1 cannot assess it. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
 
 ### Prepare and freeze

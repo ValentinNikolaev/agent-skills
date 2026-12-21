@@ -1,6 +1,7 @@
 """Compare committed skill deliveries with the latest published GitHub release."""
 
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -191,11 +192,12 @@ def plan(tag, baseline, target):
             pending.append(consumer)
     selected = {key: row for key, row in corpus.items()
                 if row["skill"] in affected or affected.intersection(row["expected_skills"])}
-    return dict(policy=POLICY, context_allowance=ALLOWANCE.copy(),
+    comparison = dict(policy=POLICY, context_allowance=ALLOWANCE.copy(),
                 tag=tag, baseline=baseline, deliveries=list(map(digest, trees)),
                 changed=changed, affected=sorted(affected), added=sorted(new-old), removed=sorted(old-new),
                 cases=selected, repeats=REPEATS, context_cap=CAP, catalogs=[sorted(old), sorted(new)],
                 pairs=len(selected)*REPEATS, observations=len(selected)*REPEATS*2)
+    return trusted_v56_routes(comparison)
 
 
 def fields(value, keys):
@@ -378,6 +380,41 @@ SUBSCRIPTION_DELIVERIES = [
 SUBSCRIPTION_FORMAT = "subscription-v56-v1"
 CLIENTS = ("codex", "claude")
 SUBSCRIPTION_METRICS = METRICS + " client delivery session activation activated provenance isolation settings rubric first_attempt channel activation_state calibration"
+
+# Owner-approved v56 routing corrections. These are policy in the trusted gate,
+# never input from a candidate fixture or evidence file. The digest seals the
+# entire original selection, including prompts, dependencies and quality floors.
+V56_ORIGINAL_PLAN = "b1cc52cb20ae3d4aba39997f1af54d8d0bc7c162b21d684e6e572b49532100e1"
+V56_ROUTES = {
+    "7158f4024d164fbadbdd5e27ba44b4fcc1dba1fe311127b68e19a08c9e5cb340":
+        ("humanizer-negative-drafting", ("editorial-writing",)),
+    "8e39fc9f7c275b1a20fe745c3499be0ed547fd4428ff76eabe70311a45ff6294":
+        ("pages-audit-negative", ("code-review",)),
+    "289ce61f8d7c0177289485ee2c5ecddb798881ead09104d1dc5f6ee1293a91ab":
+        ("console-ux-negative-shell-logic", ("debugging-and-error-recovery",)),
+}
+
+
+def trusted_v56_routes(comparison):
+    """Correct only the registered v56 comparison after normal selection."""
+    if comparison["deliveries"] != SUBSCRIPTION_DELIVERIES:
+        return comparison
+    require(comparison["tag"] == "v55.1.0"
+            and comparison["baseline"] == "ec6672eb25a18a869fbc171de4667ac609584c85"
+            and digest(comparison) == V56_ORIGINAL_PLAN
+            and len(comparison["cases"]) == 513
+            and comparison["pairs"] == 1026 and comparison["observations"] == 2052,
+            "stale v56 routing comparison")
+    corrected = copy.deepcopy(comparison)
+    for old_key, (case_id, routes) in V56_ROUTES.items():
+        row = corrected["cases"].pop(old_key)
+        require(row["id"] == case_id and row["category"] == "negative"
+                and row["expected_skills"] == [], "stale v56 routing case")
+        row["expected_skills"] = list(routes)
+        new_key = digest(row)
+        require(new_key not in corrected["cases"], "duplicate v56 routing case")
+        corrected["cases"][new_key] = row
+    return corrected
 
 
 def subscription_plan(comparison):
