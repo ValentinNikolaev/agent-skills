@@ -1,0 +1,55 @@
+{
+  "cross-repo-development-direct": {
+    "README.md": "ed417b749e25ce6e8402822a08c041a91025091e1ac437a7dd7996ee803484fb",
+    "admin/README.md": "c5be1e8fccdfc0b5592ad4340fe736ce267fc70119096ef9053a044d8c61987f",
+    "admin/package.json": "55fe9cb88d79a1219a35e5afa6eab085f1c5b412ddd16b00cdb5c9bb36464d99",
+    "admin/src/accounts.js": "2d950a76ab398122215bcd6e6ccd123ff703ba0a3caffbb5c6ab2e06aba173b4",
+    "admin/test/accounts.test.js": "bb01d9f5514d0abe3116df353e240e73447a8e3785c63a11989410ec9179e04a",
+    "api/README.md": "b1f9d9d3cb5119ce784608ce9cfd7d4a60e5211bcb8020520ed43c7d62cc2c7d",
+    "api/src/accounts.py": "e6f1d357ad3f279b43f6b3e34ed61374ddc7c43a11730d3e0df4bd333e8e1044",
+    "api/test/test_accounts.py": "d077c321d6ad4acec8cc3e6d6bf7914f42011e3a54907dfc9c084658a66e1678"
+  },
+  "debug-direct": {
+    "README.md": "0e2b263cba7b298e72ab14f6d7eb6e6f45c9a55dac7765299dab82473489c21b",
+    "src/checkout.py": "058d5a8e8c451ac809f9d351135e1547ffe8329ae9e8c6e3a93a13475314948a",
+    "test/test_checkout.py": "6204a8ef05a3cd752fa5742917b3343672feb26b453e5ed17799f3c3e6bdedf8"
+  },
+  "go-benchmark-direct": {
+    "README.md": "a5d74b8b670537f29a04e058183b8e24db5057b1d7fc9b1c4967d4677dd26d6d",
+    "go.mod": "a7e1b3134aee8a3ee858b302d0a66f7e6d56a4a17b004a76dac699575c06e189",
+    "parser.go": "2c334c797e9ceb9819666d73d6048b65c9d2b431dd12a7df5d70d1c147426c9c",
+    "parser_test.go": "5cbbde8a5e822b5f839b363fb3124d9566d931bee01e57815f38949a8e979d31"
+  },
+  "php-modernization-direct": {
+    "README.md": "22ba0df8e211fa10b102131c0df478b76a80f2e7c9d54bd1e824cb6c4dfa6e72",
+    "composer.json": "12322948cf5827ac2c2912297fedbd02cef749ae28fd978babfe7a0c8bcad974",
+    "src/Invoice.php": "1a194024c2ef14c51607eaa854b9738d8e0dd47c738b2afb184f820db53991dd",
+    "test/invoice_test.php": "5c67626570c6597c53bb11a53e58b09b7cf517bd352f87b5dd00a9d0dcf3e03e"
+  },
+  "review-arch-change-set": {
+    "README.md": "a75b9afb07350bbb0e523cfa5cd07031627f43d1305e7b79b7992c0a712387e2",
+    "changes.md": "a845b0cd25c1ce1de73ff8b97094967b2f56036be4b1f63ed0a021d9c1ad68b8",
+    "service.md": "ed950e40b3c99f2a84a2e12f70395537b8b9f53492fb24f61f36ea72aa97344d"
+  },
+  "review-arch-direct": {
+    "README.md": "5dc04b59c9f6a871061002e7f6798cad7e3b9de855dca41d2525a81dbc6b095c",
+    "architecture.md": "a11f67aba2f4eb407ee1e3cd289cdc9d36e2fef0442058d8d0eac7956ac24aa6"
+  },
+  "tdd-direct": {
+    "README.md": "58cb63dfe16f8158abc2d694784f10e9b78086170af324699106a6d3cb5b0868",
+    "src/signup.py": "1097e66f996fef96eb6c9cf69d3fae912521af2031444d275fdf6e87f9a3449b",
+    "test/test_signup.py": "b98b7c71acdf5caf1c693b009ff5e63c58347460774ab7a4cb55192b6e22180c"
+  },
+  "type-design-direct": {
+    "README.md": "856136d739cef7116e12903999507762ce6af88c8e7de63733c11089bca65455",
+    "src/select.ts": "c06450eec9194306df917f13d6f6ffc000559ac50a71911c10e79a14b345805b",
+    "test/select.test.ts": "46c08281f12cc81d2e9620b46aca4a33bb289cc764eb3d18d69e78f66f5278ec",
+    "tsconfig.json": "993c67abb0898ae1b0c255fd29ed10bcb54084437fd2091e16d5d93aff91bf9b"
+  },
+  "verify-impl-direct": {
+    "README.md": "488377464e863bd68428b4efe13433cae8e5182eb9eb36408905df73ed015bd3",
+    "spec.md": "0310166ab547c2b94b6f104dc89dcb03d8d1e6f588ae450c137515b44516d354",
+    "src/transfers.py": "a0fda86984d4bf16e57a6599d730a5ecbf594857a3da4da572064ddd441403c7",
+    "test/test_transfers.py": "a2daf3311e8a33086fc715d17e39bfc763f3cdd5712d60c109174170f1abdf3d"
+  }
+}
