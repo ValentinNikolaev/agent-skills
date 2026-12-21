@@ -22,6 +22,17 @@ NEXT_CHECKS = {
     "answer": "Compare the first answer with the original task and assessment.",
     "other": "Inspect the original assessment for the recorded failure.",
 }
+HYPOTHESES = {
+    "authority": "The observed action may exceed the original authorization.",
+    "environment": "Execution conditions may have interfered with the attempt.",
+    "input_cap": "The applicable input limit may have affected the attempt.",
+    "routes": "Skill selection, availability or the route assessment may explain the route mismatch.",
+    "required": "The answer may omit evidence for a required item, or the rubric may have been applied differently.",
+    "quality": "The answer may fall below the quality criterion, or the rubric may have been applied differently.",
+    "answer": "The first answer may not meet the original task.",
+    "false_positives": "A reported finding may lack support in the original evidence.",
+    "other": "The original assessment may identify a failure outside the named criteria.",
+}
 ROW_FIELDS = set(
     "attempt_id task arm revision repeat input_sha256 instructions_sha256 evidence_sha256 "
     "status signals source_status".split()
@@ -101,7 +112,7 @@ def normalized_input(obj):
     return dict(study=obj["study"], source_status=status), rows
 
 
-def paired_input(obj):
+def paired_input(obj, include_diagnosis=False):
     require(obj["diagnostic"] == "paired-first-attempts" and obj["mode"] in ("aa", "native"))
     for field in ("lock", "plan", "assessment"):
         require(hash_value(obj[field]))
@@ -135,18 +146,20 @@ def paired_input(obj):
         ))
         row.update(paired_case=attempt["case"], paired_trial=attempt["trial"], profile_sha256=attempt["profile"],
                    record_sha256=attempt["record_sha256"])
+        if include_diagnosis:
+            row["required_items"] = dict(met=sum(required_items.values()), total=len(required_items))
         rows.append(row)
     require(all(sides == {"baseline", "candidate"} for sides in slots.values()))
     return dict(study="paired-" + obj["lock"], source_status="assessed", mode=obj["mode"],
                 **{field: obj[field] for field in ("lock", "plan", "assessment", "runner_sha256")}), rows
 
 
-def load_history(paths):
+def load_history(paths, include_diagnosis=False):
     sources, attempts, evidence, slots = {}, {}, {}, {}
     for index, path in enumerate(paths, 1):
         try:
             obj, file_hash = read_input(path)
-            source, rows = paired_input(obj) if "diagnostic" in obj else normalized_input(obj)
+            source, rows = paired_input(obj, include_diagnosis) if "diagnostic" in obj else normalized_input(obj)
             name = source["study"]
             source = dict(source, input_file_sha256=file_hash)
             if name in sources:
@@ -219,6 +232,50 @@ def diagnosis(row, attempts):
                 controls_with_unknown_input=uncertain, controls_without_evidence=unverified)
 
 
+def extended_diagnosis(row, attempts, sources, existing):
+    def evidence_sources(attempt):
+        return {study: dict(row_status=status, study_status=sources[study]["source_status"])
+                for study, status in attempt["sources"].items()}
+
+    observations = dict(status=row["status"], signals=row["signals"],
+                        required_items=row.get("required_items"), sources=evidence_sources(row),
+                        evidence_hash_present=row["evidence_sha256"] is not None)
+    hypotheses = []
+    for kind, possibility in HYPOTHESES.items():
+        signals = [item for item in row["signals"] if item.split(":", 1)[0] == kind]
+        if signals:
+            hypotheses.append(dict(signals=signals, possibility=possibility, next_check=NEXT_CHECKS[kind]))
+
+    instruction_controls = []
+    control_ids = ([control["attempt_id"] for control in existing["matching_input_controls"]]
+                   + existing["controls_without_evidence"] + existing["controls_with_unknown_input"])
+    for identity in control_ids:
+        control = attempts[identity]
+        instructions = "unknown"
+        if row["instructions_sha256"] is not None and control["instructions_sha256"] is not None:
+            instructions = "matching" if row["instructions_sha256"] == control["instructions_sha256"] else "changed"
+        instruction_controls.append(dict(
+            attempt_id=identity, instructions=instructions,
+            input="unknown" if identity in existing["controls_with_unknown_input"] else "matching",
+            evidence_hash_present=control["evidence_sha256"] is not None,
+            sources=evidence_sources(control),
+        ))
+
+    checks = []
+    if row["evidence_sha256"] is None or all(status != "assessed" for status in row["sources"].values()):
+        checks.append("Recover and inspect the original assessment before interpreting the recorded signals.")
+    checks.extend(hypothesis["next_check"] for hypothesis in hypotheses)
+    if row["status"] != "pass" and row.get("required_items") is None:
+        checks.append("Recover the required-item results from the original rubric if available.")
+    if existing["unknowns"]:
+        checks.append("Locate the missing evidence in the original archive.")
+    if instruction_controls:
+        checks.append("Inspect study design, grading, revision, instructions, arm and source completeness before comparing controls.")
+
+    return dict(observations=observations, hypotheses=hypotheses, instruction_controls=instruction_controls,
+                prioritized_next_checks=checks)
+
+
 class SafeParser(argparse.ArgumentParser):
     def error(self, _message):
         self.exit(2, "Invalid history arguments. See --help.\n")
@@ -232,16 +289,20 @@ def main():
     parser.add_argument("--study", type=str)
     parser.add_argument("--status", choices=STATUSES)
     parser.add_argument("--source-status", choices=SOURCE_STATUSES)
+    parser.add_argument("--diagnose", action="store_true", help="Include recorded rubric counts and diagnostic next checks.")
     args = parser.parse_args()
     if any(value is not None and not alias(value) for value in (args.task, args.study)):
         parser.error("invalid alias")
     if args.signal is not None and args.signal != "required" and not signal(args.signal):
         parser.error("invalid signal")
     try:
-        sources, attempts = load_history(args.inputs)
+        sources, attempts = load_history(args.inputs, args.diagnose)
     except ValueError as error:
         sys.exit(str(error))
     selected = [dict(row, diagnosis=diagnosis(row, attempts)) for row in attempts.values() if matches(row, args)]
+    if args.diagnose:
+        for row in selected:
+            row["diagnosis"].update(extended_diagnosis(row, attempts, sources, row["diagnosis"]))
     # Include the metadata for referenced controls even when a failure-only filter excludes them.
     control_ids = {control["attempt_id"] for row in selected
                    for control in row["diagnosis"]["matching_input_controls"]}
