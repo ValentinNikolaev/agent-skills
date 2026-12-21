@@ -25,6 +25,52 @@ inspect study design, grading, revision, instructions and arm before drawing
 conclusions. There are no pooled pass rates. Diagnostic next checks
 describe evidence to inspect; causes remain undetermined.
 
+## Diagnose recorded failures
+
+Add `--diagnose` to the same query for a detailed view of each selected
+attempt. The default output and filters are unchanged.
+
+```powershell
+python -I -B docs/experiments/attempt_history.py ../historical.json ../paired.json --status fail --diagnose
+```
+
+The additional fields in `diagnosis` are:
+
+- `observations` retains the outcome, all recorded signals, the source
+  statuses and whether the evidence hash exists. `required_items` reports
+  the number met and the total from the paired assessment, or null when
+  the historical export has no counts. Paired control rows also expose
+  these counts. Meeting every required item can coexist with a route or
+  other criterion failure.
+- `hypotheses` gives a possible explanation and an evidence check for
+  each recorded signal type. No signal is inferred from silence. An
+  unknown outcome with no signals yields an empty list.
+- `instruction_controls` identifies candidates by attempt ID. Their input
+  relationship is matching or unknown, and the instruction relationship
+  is matching, changed or unknown. Each comparison includes source statuses
+  and whether an evidence hash exists. A matching instruction hash with
+  incomplete evidence still needs verification in the archive.
+- `prioritized_next_checks` begins with recovering incomplete assessment
+  evidence when necessary, then examines recorded authority, environment
+  and input-limit issues before skill selection and answer/rubric
+  issues. Inspect the remaining signals and any comparison candidates.
+
+For example, a paired route failure with four of four required items met
+calls for checking the route and available catalog against the expected
+skills. A quality failure that also misses a required item calls for
+examining both the hashed item and the original quality rubric. A historical
+required-item failure may have the hash of the missing item but no recorded
+total. Recover the assessment before interpreting the extent of the miss.
+Matching-input controls with matching instructions provide candidates for
+comparison under similar recorded conditions. Changed or unknown instruction
+hashes require checking the actual instructions, and the profile hash alone
+cannot establish this relationship.
+
+The view reports possible explanations. The original assessment remains the
+recorded outcome. Exports and their hashes alone cannot establish
+comparability, route success, rubric validity or permission for a new study
+or change.
+
 The command accepts an actual JSON report from
 [paired_diagnostics.py](paired.md#measure-completed-assessments-offline).
 Its study alias is `paired-<lock>`. The original trial ID, trace hash,

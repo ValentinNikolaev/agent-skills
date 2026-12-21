@@ -168,6 +168,161 @@ class History(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn(private, result.stdout + result.stderr)
 
+    def test_diagnose_paired_preserves_positive_required_evidence(self):
+        items = ["1" * 64, "2" * 64, "3" * 64, "4" * 64]
+        attempts = []
+        for run in (1, 2, 3):
+            for side in ("baseline", "candidate"):
+                passed = side == "baseline"
+                required = dict.fromkeys(items, True)
+                signals = [] if passed else ["routes"]
+                if not passed and run == 3:
+                    required[items[0]] = False
+                    signals = ["quality", "required:" + items[0]]
+                occurrence = str(run) + side
+                attempts.append(dict(case="7" * 64, task="example-task", run=run, side=side,
+                                     trial=digest("trial:" + occurrence), commit="c" * 40,
+                                     input="8" * 64, profile="9" * 64, trace=digest("trace:" + occurrence),
+                                     record_sha256=digest("record:" + occurrence),
+                                     passed=passed, failed_criteria=signals, required_items=required))
+        path = self.write("paired.json", dict(
+            diagnostic="paired-first-attempts", mode="native", lock="a" * 64, plan="b" * 64,
+            assessment="c" * 64, runner_sha256=["d" * 64, "e" * 64], attempts=attempts))
+        default = self.result(path, "--status", "fail")
+        report = self.result(path, path, "--diagnose", "--status", "fail")
+        self.assertEqual(report["unique_attempts"], 6)
+        self.assertEqual(len(report["matches"]), 3)
+        expected_control_ids = {digest("a" * 64 + ":" + digest("trial:" + str(run) + "baseline"))
+                                for run in (1, 2, 3)}
+        for before, after in zip(default["matches"], report["matches"]):
+            self.assertNotIn("required_items", before)
+            self.assertNotIn("observations", before["diagnosis"])
+            self.assertEqual(before["attempt_id"], after["attempt_id"])
+            self.assertEqual(after["status"], "fail")
+            diag = after["diagnosis"]
+            self.assertEqual(diag["observations"]["required_items"],
+                             {"met": 3 if after["repeat"] == 3 else 4, "total": 4})
+            self.assertEqual(diag["observations"]["signals"], after["signals"])
+            expected = [["required:" + items[0]], ["quality"]] if after["repeat"] == 3 else [["routes"]]
+            self.assertEqual([hypothesis["signals"] for hypothesis in diag["hypotheses"]], expected)
+            controls = diag["instruction_controls"]
+            self.assertEqual(len(controls), 3)
+            self.assertEqual({control["attempt_id"] for control in controls}, expected_control_ids)
+            for control in controls:
+                self.assertEqual(control["instructions"], "unknown")
+                self.assertEqual(control["input"], "matching")
+                self.assertTrue(control["evidence_hash_present"])
+        self.assertEqual(len(report["controls"]), 3)
+        self.assertEqual({control["attempt_id"] for control in report["controls"]}, expected_control_ids)
+        for control in report["controls"]:
+            self.assertEqual(control["required_items"], {"met": 4, "total": 4})
+        for match in report["matches"]:
+            del match["required_items"]
+            for field in ("observations", "hypotheses", "instruction_controls", "prioritized_next_checks"):
+                del match["diagnosis"][field]
+        for control in report["controls"]:
+            del control["required_items"]
+        self.assertEqual(report, default)
+
+    def test_diagnose_historical_controls_and_unknown_rubric(self):
+        failure = row("failure", status="fail", signals=["required:" + "1" * 64])
+        a = self.export("early", [failure])
+        passing = [row("control-" + str(index), repeat=index, instructions_sha256=instructions)
+                   for index, instructions in enumerate(
+                       [digest("instructions")] * 3 + ["2" * 64] * 2, 1)]
+        passing.extend([
+            row("unknown-instructions", repeat=6, instructions_sha256=None, source_status="partial"),
+            row("unverified", repeat=7, source_status="partial", evidence_sha256=None),
+            row("unknown-input", repeat=8, input_sha256=None, source_status="partial"),
+            row("different-input", repeat=9, input_sha256="3" * 64),
+        ])
+        b = self.export("later", passing, status="partial")
+        c = self.export("complete-study", [passing[5]])
+        report = self.result(a, b, c, "--diagnose", "--study", "early", "--signal", "required")
+        self.assertEqual(len(report["matches"]), 1)
+        diag = report["matches"][0]["diagnosis"]
+        self.assertIsNone(diag["observations"]["required_items"])
+        controls = {item["attempt_id"]: item for item in diag["instruction_controls"]}
+        self.assertEqual(len(controls), 8)
+        self.assertEqual([controls[item["attempt_id"]]["instructions"] for item in passing[:5]],
+                         ["matching", "matching", "matching", "changed", "changed"])
+        self.assertEqual(controls[passing[5]["attempt_id"]]["instructions"], "unknown")
+        self.assertEqual(controls[passing[5]["attempt_id"]]["sources"]["later"],
+                         {"row_status": "partial", "study_status": "partial"})
+        self.assertEqual(controls[passing[5]["attempt_id"]]["sources"]["complete-study"],
+                         {"row_status": "partial", "study_status": "assessed"})
+        self.assertEqual(controls[passing[0]["attempt_id"]]["sources"]["later"],
+                         {"row_status": "assessed", "study_status": "partial"})
+        self.assertFalse(controls[passing[6]["attempt_id"]]["evidence_hash_present"])
+        self.assertEqual(controls[passing[7]["attempt_id"]]["input"], "unknown")
+        self.assertNotIn(passing[8]["attempt_id"], controls)
+        self.assertEqual(diag["hypotheses"][0]["signals"], ["required:" + "1" * 64])
+
+        # The subject can lack its instruction hash even when passing controls have known hashes.
+        subject_unknown = self.export("unknown-subject", [dict(failure, instructions_sha256=None)])
+        report = self.result(subject_unknown, b, "--diagnose", "--status", "fail")
+        controls = {item["attempt_id"]: item for item in report["matches"][0]["diagnosis"]["instruction_controls"]}
+        self.assertEqual(set(controls), {item["attempt_id"] for item in passing[:8]})
+        for item in passing[:5]:
+            control = controls[item["attempt_id"]]
+            self.assertEqual(control["instructions"], "unknown")
+            self.assertEqual(control["input"], "matching")
+            self.assertTrue(control["evidence_hash_present"])
+
+    def test_diagnose_mixed_partial_and_missing_observations(self):
+        failure = row("mixed", status="fail", source_status="partial", evidence_sha256=None,
+                      signals=["answer", "routes", "authority", "false_positives", "environment",
+                               "other", "quality", "input_cap", "required:" + "1" * 64, "required:" + "2" * 64])
+        missing = row("missing", repeat=2, status="unknown", source_status="missing", evidence_sha256=None)
+        passing = row("pass", repeat=3)
+        path = self.export("one", [failure, missing, passing], status="partial")
+        complete_study = self.export("two", [failure])
+        report = self.result(path, complete_study, "--diagnose")
+        mixed, missing, passing = report["matches"]
+        diag = mixed["diagnosis"]
+        self.assertEqual(diag["observations"]["status"], "fail")
+        self.assertEqual(diag["observations"]["signals"], sorted(failure["signals"]))
+        self.assertEqual(diag["observations"]["sources"]["two"],
+                         {"row_status": "partial", "study_status": "assessed"})
+        self.assertEqual(passing["diagnosis"]["observations"]["sources"]["one"],
+                         {"row_status": "assessed", "study_status": "partial"})
+        self.assertEqual([item["signals"][0] for item in diag["hypotheses"]],
+                         ["authority", "environment", "input_cap", "routes", "required:" + "1" * 64,
+                          "quality", "answer", "false_positives", "other"])
+        self.assertEqual(diag["hypotheses"][4]["signals"], ["required:" + "1" * 64, "required:" + "2" * 64])
+        # The order matters: confirm the assessment and execution constraints,
+        # then inspect routes, rubric and answer evidence before comparing controls.
+        expected_checks = [
+            "original assessment before interpreting",
+            "original authorization",
+            "execution environment and failure trace",
+            "applicable context limit",
+            "expected skills and available catalog",
+            "hashed requirement in the original rubric",
+            "original grading rubric",
+            "original task and assessment",
+            "reported findings against the original evidence",
+            "original assessment for the recorded failure",
+            "required-item results from the original rubric",
+            "missing evidence in the original archive",
+            "study design, grading, revision, instructions, arm and source completeness",
+        ]
+        checks = diag["prioritized_next_checks"]
+        self.assertEqual(len(checks), len(expected_checks))
+        for expected, check in zip(expected_checks, checks):
+            self.assertIn(expected, check)
+        self.assertEqual(missing["diagnosis"]["hypotheses"], [])
+        self.assertEqual(missing["diagnosis"]["observations"]["status"], "unknown")
+        self.assertEqual(passing["diagnosis"]["hypotheses"], [])
+        self.assertEqual(passing["diagnosis"]["instruction_controls"], [])
+        self.assertEqual(passing["diagnosis"]["observations"]["status"], "pass")
+        private = "private answer text"
+        invalid = self.export("bad", [dict(failure, signals=[private])])
+        result = self.cli(invalid, "--diagnose")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn(private, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
