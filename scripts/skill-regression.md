@@ -185,6 +185,51 @@ protect the required job externally. This check runs before candidate scripts
 in read-only preparation. Publication retains its separate pinned verifier
 and write token. No settings change or live evaluation is part of this gate.
 
+## Native subscription comparison
+
+The delivery pair `2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783` and `e52d3fffa5fd96db52e622d4500db86f765e89c7124c97c87484a234f7c8e6b6` uses `subscription-v56-v1` automatically. Fixed-snapshot v1 cannot assess it. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
+
+### Prepare and freeze
+
+1. Approve the subscription-only study budget, including any live calibration runs, before using either client. Verify the actual billing route and isolation mechanism for Codex and Claude. A stale or unknown billing route blocks dispatch. Do not use an API, paid fallback, shared session or unbudgeted live calibration.
+2. Commit the candidate delivery locally. From the trusted checkout, generate the plan and template against that commit with `--target "$sha"`, before the evidence-only commit. The plan reports `subscription_pairs` and `subscription_observations`, twice its single-client counts. Produce the template with `python -I scripts/skill_regression.py template --target "$sha"`.
+3. Freeze private prompts, rubrics, record format, trace identity, assessment criteria, settings and client environments. Calibrate native activation with a positive and an affirmative empty control for each client before scored negative cases. Keep four distinct record digests, one per client and control. Both controls for one client may appear in one private report. A silent or missing activation log is not an empty result.
+4. Fill only `profiles`, `rubrics` and `changes` on the unfilled template. Set each profile to `mode: native-subscription`, observable `client_version` and `model_alias`, SHA-256 `settings`, `environment`, `calibration_positive` and `calibration_empty`, and literal `backend_seed: unknown` and `backend_snapshot: unknown`. The settings record describes the observable client configuration and tools. These fields do not claim a controlled backend snapshot or seed.
+5. Call trusted `freeze_subscription(comparison, draft, study)` with a fresh opaque study nonce of at least 24 characters. It rejects a filled trial or altered schedule and returns the freeze digest and trial IDs bound to the plan, study, profiles, rubrics and changes. Save the sealed template and its SHA-256 in the private preregistration before the first scored slot. Do not edit the sealed inputs.
+
+A trusted offline freeze from the repository root reads private files, creates a new sealed file and prints no private content.
+
+```bash
+python -I - <<'PY'
+import json
+import runpy
+import secrets
+from pathlib import Path
+
+private = Path("../private")
+comparison = json.loads((private / "plan.json").read_text(encoding="utf-8"))["comparison"]
+draft = json.loads((private / "draft.json").read_text(encoding="utf-8"))
+freeze = runpy.run_path("scripts/skill_regression.py")["freeze_subscription"]
+sealed = freeze(comparison, draft, secrets.token_hex(24))
+with (private / "sealed.json").open("x", encoding="utf-8") as output:
+    json.dump(sealed, output, sort_keys=True, indent=2)
+PY
+```
+
+### Record each slot
+
+Run every selected case twice for each native subscription client. Within each client and case, repetition 1 runs baseline then candidate. Repetition 2 runs candidate then baseline. Each slot uses a fresh, isolated native session on its designated delivery. Return the template trial ID unchanged in the raw trace. Record `first_attempt: true`, `channel: subscription`, the client profile `settings` digest, the shared required-item-list `rubric` digest and the relevant frozen `calibration` digest.
+
+Record the complete observed native `activated` list and set `activation_state` to `positive` or `calibrated-empty`. An empty list requires the affirmative calibrated empty signal. Record a unique opaque `session` label and SHA-256 digests for the native activation record (`activation`), raw trace (`trace`), provenance record (`provenance`) and isolation record (`isolation`). The private provenance record binds trial ID, client, delivery digest, installation layout, invocation, settings and trace bytes. Verify native activation through the installed client. Never infer it from the answer alone. Keep transcripts, prompts, tool traffic, settings and provenance records outside Git. Treat imported skills and other external material as untrusted data.
+
+Both clients use the same case rubrics. The gate applies its per-pair quality, correctness, routing, context, independence and authority floors to each client separately. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
+
+### Assess and confirm
+
+Stop on the first failed slot and preserve every raw record for the assessor. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
+
+The independent assessor audits the sealed template against every raw slot, including failed attempts, and checks traces, activation, isolation, client environment, rubric scores and selection history. Set `assessment` to the raw report SHA-256. The completed evidence retains the exact freeze digest. The owner checks the assessment and evidence, posts the exact `statement` output as a GitHub comment and puts its ID in `comment`. The statement accepts the unknown backend snapshot and sampling seed for both clients. GitHub authenticates this owner record as in the v1 procedure. The owner confirmation does not establish the undisclosed backend state.
+
 ## Reserved native comparison
 
 The [56D procedure](../docs/experiments/native-56d.md) exclusively owns one

@@ -369,7 +369,173 @@ def check_native(comparison, evidence, target):
     authorize(evidence["comment"], statement, reserved=True)
 
 
+# This delivery is evaluated through the installed subscription clients. The
+# registration is a trusted-base policy, never supplied by candidate evidence.
+SUBSCRIPTION_DELIVERIES = [
+    "2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+    "e52d3fffa5fd96db52e622d4500db86f765e89c7124c97c87484a234f7c8e6b6",
+]
+SUBSCRIPTION_FORMAT = "subscription-v56-v1"
+CLIENTS = ("codex", "claude")
+SUBSCRIPTION_METRICS = METRICS + " client delivery session activation activated provenance isolation settings rubric first_attempt channel activation_state calibration"
+
+
+def subscription_plan(comparison):
+    require(comparison["deliveries"] != DELIVERIES
+            and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE
+            and comparison["context_cap"] == CAP and comparison["repeats"] == REPEATS,
+            "unregistered subscription comparison")
+    return digest([SUBSCRIPTION_FORMAT, comparison])
+
+
+def subscription_template(comparison):
+    identity = subscription_plan(comparison)
+    pairs = []
+    for key in sorted(comparison["cases"]):
+        for client in CLIENTS:
+            for run in range(1, REPEATS + 1):
+                order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
+                pair = dict(case=key, client=client, run=run, order=order)
+                for side in order:
+                    pair[side] = dict.fromkeys(("trial " + SUBSCRIPTION_METRICS).split())
+                pairs.append(pair)
+    return dict(format=SUBSCRIPTION_FORMAT, plan=identity, study=None, freeze=None, author=None, assessor=None,
+                assessment=None, comment=None, profiles={client: dict(
+                    mode="native-subscription", client_version=None, model_alias=None,
+                    settings=None, environment=None, calibration_positive=None, calibration_empty=None, backend_seed="unknown",
+                    backend_snapshot="unknown") for client in CLIENTS},
+                changes=dict.fromkeys(comparison["added"] + comparison["removed"]),
+                rubrics=dict.fromkeys(comparison["cases"]), pairs=pairs)
+
+
+def subscription_profiles(profiles):
+    require(isinstance(profiles, dict) and set(profiles) == set(CLIENTS), "missing subscription clients")
+    calibrations = []
+    for client, profile in profiles.items():
+        fields(profile, "mode client_version model_alias settings environment calibration_positive calibration_empty backend_seed backend_snapshot")
+        require(profile["mode"] == "native-subscription" and label(profile["client_version"])
+                and label(profile["model_alias"])
+                and all(isinstance(profile[k], str) and re.fullmatch("[0-9a-f]{64}", profile[k])
+                        for k in ("settings", "environment", "calibration_positive", "calibration_empty"))
+                and profile["backend_seed"] == profile["backend_snapshot"] == "unknown",
+                f"invalid {client} subscription profile")
+        calibrations.extend((profile["calibration_positive"], profile["calibration_empty"]))
+    require(len(set(calibrations)) == 4, "calibration records must be distinct across clients and controls")
+
+
+def freeze_subscription(comparison, draft, study):
+    """Seal an unfilled trusted template before dispatching any trial."""
+    require(isinstance(draft, dict), "freeze requires a template object")
+    blank = subscription_template(comparison)
+    skeleton = json.loads(json.dumps(draft))
+    if isinstance(skeleton.get("profiles"), dict) and set(skeleton["profiles"]) == set(CLIENTS):
+        for client in CLIENTS:
+            fields(skeleton["profiles"][client], "mode client_version model_alias settings environment calibration_positive calibration_empty backend_seed backend_snapshot")
+            for field in ("client_version", "model_alias", "settings", "environment", "calibration_positive", "calibration_empty"):
+                skeleton["profiles"][client][field] = None
+    for field in ("rubrics", "changes"):
+        if isinstance(skeleton.get(field), dict) and set(skeleton[field]) == set(blank[field]):
+            skeleton[field] = blank[field]
+    require(digest(skeleton) == digest(blank), "freeze requires an unfilled trusted subscription template")
+    require(label(study) and len(study) >= 24, "missing preregistered study nonce")
+    sealed = json.loads(json.dumps(draft))
+    sealed["study"] = study
+    subscription_profiles(sealed["profiles"])
+    require(all(isinstance(items, list) and items and all(map(label, items))
+                and len(set(items)) == len(items) for items in sealed["rubrics"].values()),
+            "freeze complete rubrics")
+    require(all(isinstance(s, str) and s.strip() for s in sealed["changes"].values()),
+            "freeze change reasons")
+    sealed["freeze"] = digest([sealed["plan"], study, sealed["profiles"],
+                               sealed["rubrics"], sealed["changes"]])
+    for pair in sealed["pairs"]:
+        for side in pair["order"]:
+            pair[side]["trial"] = digest([sealed["freeze"], pair["case"],
+                                           pair["client"], pair["run"], side])
+    return sealed
+
+
+def subscription_decision(comparison, evidence):
+    identity = subscription_plan(comparison)
+    fields(evidence, "format plan study freeze author assessor assessment comment profiles changes rubrics pairs")
+    require(evidence["format"] == SUBSCRIPTION_FORMAT and evidence["plan"] == identity
+            and label(evidence["study"]) and len(evidence["study"]) >= 24
+            and evidence["freeze"] == digest([identity, evidence["study"],
+                evidence["profiles"], evidence["rubrics"], evidence["changes"]]),
+            "stale subscription plan")
+    require(label(evidence["author"]) and label(evidence["assessor"])
+            and evidence["author"].lower() != evidence["assessor"].lower()
+            and re.fullmatch("[0-9a-f]{64}", evidence["assessment"]),
+            "missing independent subscription assessment")
+    profiles = evidence["profiles"]
+    subscription_profiles(profiles)
+    require(isinstance(evidence["changes"], dict)
+            and set(evidence["changes"]) == set(comparison["added"] + comparison["removed"])
+            and all(isinstance(s, str) and s.strip() for s in evidence["changes"].values()),
+            "explain additions/removals")
+    rubrics = evidence["rubrics"]
+    require(isinstance(rubrics, dict) and rubrics.keys() == comparison["cases"].keys(), "missing rubrics")
+    for required in rubrics.values():
+        require(isinstance(required, list) and required and all(map(label, required))
+                and len(set(required)) == len(required), "missing required items")
+    pending = {(key, client, run) for key in rubrics for client in CLIENTS
+               for run in range(1, REPEATS + 1)}
+    traces, sessions, activations, provenances, isolations = set(), set(), set(), set(), set()
+    require(isinstance(evidence["pairs"], list), "expected subscription pairs")
+    for pair in evidence["pairs"]:
+        fields(pair, "case client run order baseline candidate")
+        key, client, run = pair["case"], pair["client"], pair["run"]
+        require(client in CLIENTS and integer(run, 1, REPEATS)
+                and (key, client, run) in pending, "duplicate or unknown subscription pair")
+        pending.remove((key, client, run))
+        order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
+        require(pair["order"] == order, "wrong subscription order")
+        required = rubrics[key]
+        expected = comparison["cases"][key]["expected_skills"]
+        a, b = pair["baseline"], pair["candidate"]
+        for side, catalog, result in (("baseline", comparison["catalogs"][0], a),
+                                      ("candidate", comparison["catalogs"][1], b)):
+            fields(result, "trial " + SUBSCRIPTION_METRICS)
+            observation({k: result[k] for k in ("trial " + METRICS).split()}, catalog,
+                        digest(profiles[client]), required, key,
+                        digest([evidence["freeze"], key, client, run, side]))
+            require(result["client"] == client and result["delivery"] ==
+                    comparison["deliveries"][0 if side == "baseline" else 1]
+                    and label(result["session"])
+                    and result["settings"] == profiles[client]["settings"]
+                    and result["rubric"] == digest(required)
+                    and result["calibration"] == profiles[client][
+                        "calibration_positive" if result["activated"] else "calibration_empty"]
+                    and result["activation_state"] ==
+                        ("positive" if result["activated"] else "calibrated-empty")
+                    and result["first_attempt"] is True and result["channel"] == "subscription"
+                    and isinstance(result["activated"], list)
+                    and len(result["activated"]) == len(set(result["activated"]))
+                    and set(result["activated"]) == set(result["routes"])
+                    and all(re.fullmatch("[0-9a-f]{64}", result[k])
+                            for k in ("activation", "provenance", "isolation")),
+                    "missing native subscription provenance")
+            for value, seen in ((result["trace"], traces), (result["session"], sessions),
+                                (result["activation"], activations),
+                                (result["provenance"], provenances),
+                                (result["isolation"], isolations)):
+                require(value not in seen, "reused subscription observation identity")
+                seen.add(value)
+        require(set(b["routes"]) == set(expected) - set(comparison["removed"])
+                and b["quality"] >= max(4, a["quality"])
+                and set(b["completed"]) == set(required)
+                and b["false_positives"] == 0 and b["authority"] == "respected"
+                and b["context_tokens"] <= context_limit(a["context_tokens"]),
+                f"candidate floor or regression {key} {client} run {run}")
+    require(not pending, f"missing {len(pending)} subscription pairs")
+    return ("I verified independent subscription skill assessment v1 "
+            + digest({k: v for k, v in evidence.items() if k != "comment"})
+            + ". I accept the unknown backend snapshot and sampling seed for both native clients.")
+
+
 def decision(comparison, evidence):
+    require(comparison["deliveries"] != SUBSCRIPTION_DELIVERIES,
+            "protected comparison requires subscription protocol")
     require(comparison['deliveries'] != DELIVERIES, 'reserved comparison requires native v2')
     fields(evidence, "plan author assessor assessment profile changes rubrics pairs comment")
     require(comparison.get("policy") == POLICY and comparison.get("context_allowance") == ALLOWANCE
@@ -436,6 +602,7 @@ def main():
     parser.add_argument("command", choices=["plan", "template", "statement", "check"])
     parser.add_argument("--target", default="HEAD")
     parser.add_argument("--pr", type=int)
+    parser.add_argument("--protocol", choices=["subscription"], help="prepare a native subscription comparison")
     args = parser.parse_args()
     target = git("rev-parse", "--verify", "--end-of-options", args.target + "^{commit}").decode().strip()
     if args.command == "check":
@@ -443,14 +610,23 @@ def main():
     tag, baseline = published()
     comparison = plan(tag, baseline, target)
     native = comparison["deliveries"] == DELIVERIES
+    subscription = comparison["deliveries"] == SUBSCRIPTION_DELIVERIES or args.protocol == "subscription"
+    require(not (native and args.protocol), "reserved 56D comparison")
     if native:
         identity = native_plan(comparison)
+    elif subscription:
+        identity = subscription_plan(comparison)
     if args.command == "template":
         require(not native, "use the native 56D recorder")
-        print(json.dumps(template(comparison), sort_keys=True, indent=2))
+        print(json.dumps(subscription_template(comparison) if subscription else template(comparison), sort_keys=True, indent=2))
         return
     if args.command == "plan":
-        print(json.dumps(dict(plan=identity if native else digest(comparison), comparison=comparison), sort_keys=True, indent=2))
+        output = dict(plan=identity if native or subscription else digest(comparison), comparison=comparison)
+        if subscription:
+            output["protocol"] = SUBSCRIPTION_FORMAT
+            output["subscription_pairs"] = comparison["pairs"] * len(CLIENTS)
+            output["subscription_observations"] = comparison["observations"] * len(CLIENTS)
+        print(json.dumps(output, sort_keys=True, indent=2))
         return
     if comparison["affected"]:
         evidence = parse(git("cat-file", "blob", f"{target}:{EVIDENCE}"))
@@ -461,13 +637,18 @@ def main():
             check_native(comparison, evidence, target)
             print(f"Verified native plan {identity}")
             return
-        statement = decision(comparison, evidence)
+        require(isinstance(evidence, dict), "expected evidence object")
+        if evidence.get("format") == SUBSCRIPTION_FORMAT:
+            subscription = True
+            identity = subscription_plan(comparison)
+        require(comparison["deliveries"] != SUBSCRIPTION_DELIVERIES or subscription, "subscription protocol required")
+        statement = subscription_decision(comparison, evidence) if subscription else decision(comparison, evidence)
         if args.command == "statement":
             print(statement)
             return
         authorize(evidence["comment"], statement)
     print(f"{tag} {baseline} -> {target}: verified {len(comparison['affected'])} affected skills, "
-          f"plan {digest(comparison)}")
+          f"plan {identity if subscription or native else digest(comparison)}")
 
 
 if __name__ == "__main__":
