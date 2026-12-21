@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import importlib.util
 import json
@@ -120,7 +121,7 @@ class Fixture:
             "artifacts": {"testPatch": "test-only.patch", "red": "red.log", "green": "green.log",
                           "review": "review.md", "pr": "pr.json"},
             "publication": {"ci": {"id": 7, "attempt": 1, "expectedJob": "validate",
-                                   "workflowFile": "validate.yml", "steps": STEPS, "evidence": "pr-ci.json"}},
+                                   "workflowFile": "validate.yml", "steps": list(STEPS), "evidence": "pr-ci.json"}},
         }
         self.pr = {"headRefOid": self.head, "number": 3}
         self.ci = self.ci_data()
@@ -137,6 +138,17 @@ class Fixture:
                                                     "baseRunId": "control-base", "candidateRunId": "control-head"}}}}}
         self.record_head(self.head)
         self.save()
+
+    def copy_to(self, root: Path):
+        fixture = copy.deepcopy(self)
+        fixture.root = root
+        fixture.repo = root / "repo"
+        fixture.pkg = root / "pkg"
+        # Copy the whole Git directory, including the index, refs and objects.
+        # Each test may change any of them independently.
+        shutil.copytree(self.repo, fixture.repo)
+        shutil.copytree(self.pkg, fixture.pkg)
+        return fixture
 
     def record_head(self, head):
         self.head = self.run["headSha"] = self.roles["candidateSha"] = self.pr["headRefOid"] = head
@@ -246,10 +258,17 @@ class Fixture:
 
 
 class VerifyReviewEvidenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temporary.cleanup)
+        cls._fixture_template = Fixture(Path(temporary.name))
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.fx = Fixture(Path(temporary.name))
+        self.fx = self._fixture_template.copy_to(Path(temporary.name))
 
     def assertFails(self, code, *extra, phase="all", **options):
         self.fx.save()
@@ -273,6 +292,47 @@ class VerifyReviewEvidenceTests(unittest.TestCase):
         self.assertEqual(data["failure_codes"], [])
         names = {c["check"] for c in data["checks"]}
         self.assertTrue({"shas", "patches", "red", "green", "roles", "generated", "pr_head", "ci", "ci_steps"} <= names)
+
+    def test_fixture_copies_isolate_repository_and_evidence_changes(self):
+        sibling = self._fixture_template.copy_to(self.fx.root / "sibling")
+        original_head = self.fx.head
+        blob = self.fx.git("rev-parse", f"{original_head}:{CANONICAL}").strip()
+        object_path = Path(".git/objects") / blob[:2] / blob[2:]
+        for path in (Path(CANONICAL), Path(".git/index"), object_path):
+            self.assertFalse((self.fx.repo / path).samefile(sibling.repo / path))
+
+        self.fx.write(CANONICAL, "VALUE = 3\n")
+        self.fx.git("add", CANONICAL)
+        self.assertIn(CANONICAL, self.fx.git("diff", "--cached", "--name-only"))
+        self.assertEqual(sibling.git("diff", "--cached", "--name-only"), "")
+        newer = self.fx.commit("fixture isolation change")
+        self.assertNotEqual(newer, original_head)
+        self.fx.write_pkg("review.md", "damaged report\n")
+        self.assertFails("REPORT_HASH_MISMATCH", phase="pre-publish")
+        self.fx.run["publication"]["ci"]["steps"].clear()
+        self.fx.roles["roles"]["reviewer"]["session"] = "changed"
+        self.fx.ci["jobs"][0]["steps"].clear()
+        self.fx.pr["number"] = 42
+        self.fx.save()
+        object_file = self.fx.repo / object_path
+        object_file.chmod(0o600)
+        object_file.unlink()
+
+        fresh = self._fixture_template.copy_to(self.fx.root / "fresh")
+        for fixture in (sibling, fresh):
+            with self.subTest(root=fixture.root):
+                self.assertEqual(fixture.git("rev-parse", "HEAD").strip(), original_head)
+                self.assertEqual(fixture.git("status", "--porcelain"), "")
+                self.assertEqual(fixture.git("show", f"{original_head}:{CANONICAL}"), "VALUE = 2\n")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    fixture.git("cat-file", "-e", newer)
+                self.assertEqual(fixture.run["publication"]["ci"]["steps"], STEPS)
+                self.assertEqual(fixture.roles["roles"]["reviewer"]["session"], "session-1")
+                self.assertEqual(fixture.ci, fixture.ci_data())
+                self.assertEqual(fixture.pr["number"], 3)
+                fixture.save()
+                exit_code, data = fixture.check()
+                self.assertEqual(exit_code, 0, data)
 
     def test_a_missing_independent_verifier_is_distinct_from_an_inline_one(self):
         del self.fx.roles["roles"]["verifier"]
