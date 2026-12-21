@@ -91,6 +91,41 @@ Overlap 2 misses a route and loses a point. This reuses recorded grades
 and reported selections. It cannot authenticate the calls, measure native
 routing variation across the catalog or supply release evidence.
 
+### Registered v56 impact comparison
+
+The exact v56 delivery pair has a separate, owner-approved subscription
+selection. The trusted planner first builds the full 513-case graph and applies
+the three PR #73 route corrections. It requires the registered digest of that
+corrected plan before selecting 16 new decision scenarios. The selected plan
+keeps the full source-plan digest, the nine changed canonical paths, a risk map,
+and the displaced graph cases grouped as changed owners (160), explicit routes
+(39), and graph-only consumers (314). The graph-only group reflects name-token
+closure, not an independently established changed decision. The direct and
+shared scenarios cover the actual changed decisions and nearby correct cases.
+
+Only prompt SHA-256 values, routes, and exact rubric item IDs are in the trusted
+script. Keep the 16 complete prompts outside Git. Verify each private prompt's
+UTF-8 SHA-256 against its case row before dispatch. The trusted template fills
+the rubrics. Freeze and decision reject altered or missing items, cases,
+delivery, plan fields, trials, or results. The 16 scenarios require two clients,
+two runs, and both deliveries: 64 pairs and 128 observations. Calibration is
+separate. The existing context allowance, activation, isolation, provenance,
+order, floors, independent assessment, and owner confirmation still apply.
+
+`audit-docs` uses a deterministic check for this registered change. Its CLI
+argument parser is unchanged between the pinned revisions. The ten-case parser
+suite is retained in `tests/test_audit_docs.py`, and the trusted selector checks
+that file's exact Git mode and blob in the candidate commit before preparing a
+trial. Full CI discovery must run the suite. A missing or changed test file
+blocks this selection. The original stopped v56 study does not supply results.
+
+For a future delivery, do not reuse this registration by matching skill names.
+First review the full trusted graph, changed paths, actual consumers, failure
+archive, deterministic coverage, and proposed exclusions. Independently review
+the new scenario prompts and exact rubrics, then register their hashes, source
+plan, delivery identity, and risk map in trusted code. Until that is approved,
+the existing conservative selection applies.
+
 ## Collect and assess
 
 ```bash
@@ -200,7 +235,9 @@ remains untouched. The gate pins the v55.1.0 baseline, registered deliveries,
 and the digest of the complete original 513-case selection. A changed fixture,
 delivery, plan structure, or quality floor cannot reuse this correction. The
 three new row keys feed a new plan identity, freeze, trial IDs, and evidence;
-earlier uncorrected evidence is stale. No cases or observations are waived.
+earlier uncorrected evidence is stale. The PR #73 route correction itself
+waives no cases or observations in the original 513-row graph. The separately
+approved v56 impact policy above then selects 16 new scenarios for this delivery.
 
 The delivery pair `2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783` and `e52d3fffa5fd96db52e622d4500db86f765e89c7124c97c87484a234f7c8e6b6` uses `subscription-v56-v1` automatically. Fixed-snapshot v1 cannot assess it. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
 
