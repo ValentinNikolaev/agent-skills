@@ -2,6 +2,8 @@
 
 The [paired benchmark runner](paired.md) freezes task inputs, collects first attempts and replays independent grades offline.
 
+The [first-attempt history search](attempt-history.md) finds recorded failures and passing controls across archived studies.
+
 The [v55.1.0 identical-packet calibration](identical-v55/README.md) replays ten pairs in both directions and separates input differences from route and quality failures.
 
 The [v53 behavioural baseline](behavioural-baseline/README.md) freezes offline action, discovery and route-cost controls. Its model trials remain unevaluated.
