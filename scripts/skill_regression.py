@@ -408,6 +408,9 @@ class V56Plans(NamedTuple):
     selected: str
 
 
+V56_EARLY_REVIEW = "a0edf7a29fc5b9dd414fccc4f832e883daae2aaef3fbcde666ff2c8c2be7a685"
+
+
 # Each reviewed delivery has its own chain of plan identities. No evidence,
 # including a successful calibration, carries over from the earlier study.
 def v56_plans(deliveries):
@@ -426,6 +429,12 @@ def v56_plans(deliveries):
             original="1467f9dea4b27782e9581a275be1dd76f42cd2663f0a8f1d53fb99c05e751a4d",
             corrected="75886dd585f402e0f9a75bb0fc1fc6155a78ab05b11ed107e98df89d9ed1b62b",
             selected="74aab46310bdb4f889510e237f6619acb8f94ccbc5ce4a3b06c77ce62d884a42",
+        )
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_EARLY_REVIEW]:
+        return V56Plans(
+            original="11eb8dfb77d7458f03c7d50e0cabb4d2774756165a1a624554e45b02aaef3b8d",
+            corrected="d282e3cb595de0dcc8936c7ad94ecff7b5d22b4c57316469d4af9d026b68e6fb",
+            selected="747102462636c8b73ddfad3eb7c63c3798e21b4641ead7893cd25792c1e0343a",
         )
     return None
 
@@ -658,6 +667,13 @@ def v56_audit_test(target):
     require(entry == V56_AUDIT_TEST.encode("ascii"), "missing or changed v56 audit-docs tests")
 
 
+def v56_impact_paths(deliveries):
+    # Only the early verifier instructions also change the skill entry point.
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_EARLY_REVIEW]:
+        return {**V56_IMPACT, "agent-plugins/skills/code-review/SKILL.md": (1, 2, 3, 4, 15, 16)}
+    return V56_IMPACT
+
+
 def trusted_v56_impact(comparison, target=None):
     """Select only the reviewed v56 decision risks from the full trusted graph."""
     plans = v56_plans(comparison["deliveries"])
@@ -669,9 +685,10 @@ def trusted_v56_impact(comparison, target=None):
     v56_audit_test(target)
     canonical = {path for path in comparison["changed"]
                  if path.startswith("agent-plugins/skills/")}
-    require(canonical == set(V56_IMPACT), "unregistered v56 canonical impact")
+    paths = v56_impact_paths(comparison["deliveries"])
+    require(canonical == set(paths), "unregistered v56 canonical impact")
     require(len(V56_SCENARIOS) == 16
-            and set(range(1, 17)) == {number for numbers in V56_IMPACT.values() for number in numbers},
+            and set(range(1, 17)) == {number for numbers in paths.values() for number in numbers},
             "incomplete v56 impact registration")
     selected, rubrics, ids = {}, {}, set()
     catalog = set(comparison["catalogs"][0]) & set(comparison["catalogs"][1])
@@ -713,7 +730,7 @@ def trusted_v56_impact(comparison, target=None):
     result["impact"] = {
         "source_plan": plans.corrected,
         "canonical_risks": {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
-                            for path, numbers in V56_IMPACT.items()},
+                            for path, numbers in paths.items()},
         "excluded_groups": excluded,
         "exclusion_reason": {
             "changed_owner": "Existing owner cases displaced by scenario pairs for the changed decision and nearby correct control",
@@ -732,11 +749,12 @@ def trusted_v56_rubrics(comparison):
         return None
     require(registered and digest(comparison) == plans.selected,
             "stale trusted v56 impact plan")
+    paths = v56_impact_paths(comparison["deliveries"])
     impact = comparison.get("impact")
     fields(impact, "source_plan canonical_risks excluded_groups exclusion_reason offline")
     require(impact["source_plan"] == plans.corrected
             and impact["canonical_risks"] == {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
-                                              for path, numbers in V56_IMPACT.items()}
+                                              for path, numbers in paths.items()}
             and digest(sorted(key for keys in impact["excluded_groups"].values() for key in keys)) == V56_EXCLUDED_KEYS
             and [len(impact["excluded_groups"].get(group, [])) for group in
                  ("changed_owner", "explicit_route", "graph_only")] == [160, 39, 314]

@@ -151,7 +151,7 @@ routing variation across the catalog or supply release evidence.
 The registered v56 candidates share a reviewed subscription selection. The trusted planner first builds the full 513-case graph and applies
 the three PR #73 route corrections. It requires the registered digest of that
 corrected plan before selecting 16 new decision scenarios. The selected plan
-keeps the full source-plan digest, the nine changed canonical paths, a risk map,
+keeps the full source-plan digest, the changed canonical paths, a risk map,
 and the displaced graph cases grouped as changed owners (160), explicit routes
 (39), and graph-only consumers (314). The graph-only group reflects name-token
 closure, not an independently established changed decision. The direct and
@@ -192,6 +192,17 @@ use subscription plan
 The 16 scenarios, rubrics, exclusions and limits stay the same. Reuse a read
 only for the same complete, unchanged source. Count all turns and cache reads.
 Start a fresh study. Earlier results cannot qualify this delivery.
+
+The early verifier instructions also change `code-review/SKILL.md` and its
+three generated copies. Only this delivery adds a tenth canonical risk path.
+The six existing code-review scenarios cover the entry point, including
+the supplied recheck, a missing anchor, a routing boundary and performance
+evidence. The trigger, exclusions, prompts, rubrics and limits are unchanged.
+Against v55.1.0, candidate
+`a0edf7a29fc5b9dd414fccc4f832e883daae2aaef3fbcde666ff2c8c2be7a685`
+requires a fresh comparison under plan
+`36bd4fea0a6881255b6da8292a89c0821f1baf40bc1036bd5827ededd951c349`.
+Do not carry over any controls or outcomes from earlier deliveries.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
@@ -313,7 +324,7 @@ earlier uncorrected evidence is stale. The PR #73 route correction itself
 waives no cases or observations in the original 513-row graph. The separately
 approved v56 impact policy above then selects 16 new scenarios for this delivery.
 
-The original v56 delivery, the revised anchor checks and the grouped reads each use `subscription-v56-v1` automatically against v55.1.0. Fixed-snapshot v1 cannot assess them. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
+All registered v56 subscription candidates use `subscription-v56-v1` automatically against v55.1.0. Fixed-snapshot v1 cannot assess them. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
 
 ### Prepare and freeze
 

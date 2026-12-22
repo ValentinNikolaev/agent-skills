@@ -617,6 +617,60 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertEqual(gate.context_limit(54235), 54241)
         self.assertLess(gate.context_limit(54235), 86174)
 
+    def test_early_verifier_requires_its_own_scope_and_subscription_plan(self):
+        pair = ["2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+                "a0edf7a29fc5b9dd414fccc4f832e883daae2aaef3fbcde666ff2c8c2be7a685"]
+        entry = "agent-plugins/skills/code-review/SKILL.md"
+        self.assertEqual(gate.v56_plans(pair), (
+            "11eb8dfb77d7458f03c7d50e0cabb4d2774756165a1a624554e45b02aaef3b8d",
+            "d282e3cb595de0dcc8936c7ad94ecff7b5d22b4c57316469d4af9d026b68e6fb",
+            "747102462636c8b73ddfad3eb7c63c3798e21b4641ead7893cd25792c1e0343a"))
+        self.assertIsNone(gate.v56_plans(pair[::-1]))
+        self.assertIsNone(gate.v56_plans(["a"*64, pair[1]]))
+        self.assertEqual(gate.v56_impact_paths(pair)[entry], (1, 2, 3, 4, 15, 16))
+        self.assertNotIn(entry, gate.v56_impact_paths(gate.SUBSCRIPTION_DELIVERIES))
+        full, selected = self.selected()
+        full["deliveries"] = selected["deliveries"] = pair
+        with self.assertRaisesRegex(ValueError, "requires subscription protocol"):
+            gate.decision(selected, {})
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(full)
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full, "a"*40)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+
+    def test_early_verifier_preserves_the_reviewed_schedule(self):
+        baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
+        earlier = "02d1a3d35093522cbbafa18a25ffcd2d8cbb5a7a"
+        for commit in (baseline, earlier):
+            if subprocess.run(["git", "cat-file", "-e", commit], cwd=ROOT,
+                              capture_output=True).returncode:
+                self.skipTest("historical v56 Git objects are unavailable")
+        with patch.object(gate, "trusted_v56_routes", side_effect=lambda value: value):
+            raw = gate.plan("v55.1.0", baseline, earlier)
+        previous = gate.trusted_v56_impact(gate.trusted_v56_routes(raw), earlier)
+        raw["deliveries"][1] = gate.V56_EARLY_REVIEW
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(raw)
+        roots = ("agent-plugins", "plugins/agent-plugins", "claude", "codex")
+        raw["changed"] = sorted(raw["changed"] + [
+            root + "/skills/code-review/SKILL.md" for root in roots])
+        selected = gate.trusted_v56_impact(gate.trusted_v56_routes(raw), earlier)
+        entry = "agent-plugins/skills/code-review/SKILL.md"
+        maps = selected["impact"]["canonical_risks"]
+        self.assertEqual(set(maps[entry]), {case["id"] for case in selected["cases"].values()
+                                            if "code-review" in case["expected_skills"]})
+        self.assertEqual({k: v for k, v in maps.items() if k != entry},
+                         previous["impact"]["canonical_risks"])
+        self.assertEqual(selected["cases"], previous["cases"])
+        draft = gate.subscription_template(selected)
+        self.assertEqual(draft["plan"], "36bd4fea0a6881255b6da8292a89c0821f1baf40bc1036bd5827ededd951c349")
+        self.assertEqual(draft, dict(gate.subscription_template(previous), plan=draft["plan"]))
+        del maps[entry]
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+
     def test_registered_original_graph_when_historical_objects_are_available(self):
         baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
         target = "b9702aad9eeae9492f3572020befd4365f0adf7d"
