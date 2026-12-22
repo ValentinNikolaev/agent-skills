@@ -735,6 +735,90 @@ class TrustedV56Impact(unittest.TestCase):
                 gate.subscription_template(selected)
             maps[key] = removed
 
+    def test_review_guides_requires_its_own_scope_and_subscription_plan(self):
+        pair = ["2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+                "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655"]
+        entry = "agent-plugins/skills/code-review/SKILL.md"
+        self.assertEqual(gate.v56_plans(pair), (
+            "82ce192d24ceaabe998ed7a24519b2f0d776806152ec73ab672d9f019372a3e0",
+            "dd52eb24d8e9525c99e52e10b12bd4609f085da7b8d89b281de0eb66d2648c8d",
+            "bedc56b54526c8b0f7c6939a874fc12768cd20460bd530e399163a5d39103637"))
+        self.assertIsNone(gate.v56_plans(pair[::-1]))
+        self.assertIsNone(gate.v56_plans(["a"*64, pair[1]]))
+        self.assertEqual(gate.v56_impact_paths(pair)[entry], (1, 2, 3, 4, 15, 16))
+        earlier = gate.v56_impact_paths([pair[0], gate.V56_REVIEW_CONTEXT])
+        self.assertEqual({p: gate.v56_impact_paths(pair)[p] for p in earlier}, earlier)
+        self.assertEqual(len(earlier), 12)
+        self.assertEqual(len(gate.v56_impact_paths(pair)), 19)
+        for file in (
+            "conditional-build-and-dependencies.md",
+            "conditional-cross-system.md",
+            "conditional-runtime-state.md",
+            "conditional-test-and-design.md",
+            "conditional-ui-and-advice.md",
+            "delta-small.md",
+            "review-cost-examples.md",
+        ):
+            path = "agent-plugins/skills/code-review/references/" + file
+            self.assertNotIn(path, earlier)
+            self.assertEqual(gate.v56_impact_paths(pair)[path], (1, 2, 3, 4, 15, 16))
+        full, selected = self.selected()
+        full["deliveries"] = selected["deliveries"] = pair
+        with self.assertRaisesRegex(ValueError, "requires subscription protocol"):
+            gate.decision(selected, {})
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(full)
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full, "a"*40)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+
+    def test_review_guides_preserves_the_reviewed_schedule(self):
+        baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
+        earlier = "02d1a3d35093522cbbafa18a25ffcd2d8cbb5a7a"
+        for commit in (baseline, earlier):
+            if subprocess.run(["git", "cat-file", "-e", commit], cwd=ROOT,
+                              capture_output=True).returncode:
+                self.skipTest("historical v56 Git objects are unavailable")
+        with patch.object(gate, "trusted_v56_routes", side_effect=lambda value: value):
+            raw = gate.plan("v55.1.0", baseline, earlier)
+        previous = gate.trusted_v56_impact(gate.trusted_v56_routes(raw), earlier)
+        raw["deliveries"][1] = gate.V56_REVIEW_GUIDES
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(raw)
+        roots = ("agent-plugins", "plugins/agent-plugins", "claude", "codex")
+        raw["changed"] = sorted(raw["changed"] + [
+            root + "/skills/code-review/" + name for root in roots
+            for name in (
+                "SKILL.md",
+                "references/conditional-build-and-dependencies.md",
+                "references/conditional-checks.md",
+                "references/conditional-cross-system.md",
+                "references/conditional-runtime-state.md",
+                "references/conditional-test-and-design.md",
+                "references/conditional-ui-and-advice.md",
+                "references/delta-small.md",
+                "references/review-cost-examples.md",
+                "references/review-fix-deltas.md",
+            )])
+        selected = gate.trusted_v56_impact(gate.trusted_v56_routes(raw), earlier)
+        maps = selected["impact"]["canonical_risks"]
+        prior = previous["impact"]["canonical_risks"]
+        self.assertEqual({k: maps[k] for k in prior}, prior)
+        new = set(maps) - set(prior)
+        self.assertEqual(len(new), 10)
+        consumers = {case["id"] for case in selected["cases"].values()
+                     if "code-review" in case["expected_skills"]}
+        draft = gate.subscription_template(selected)
+        self.assertEqual(draft["plan"], "1844fde327a092dfedeb49cb1c52ef8fa63c9d5180547046c63ecfbd45e4fa77")
+        self.assertEqual(draft, dict(gate.subscription_template(previous), plan=draft["plan"]))
+        for key in new:
+            self.assertEqual(set(maps[key]), consumers)
+            removed = maps.pop(key)
+            with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+                gate.subscription_template(selected)
+            maps[key] = removed
+
     def test_registered_original_graph_when_historical_objects_are_available(self):
         baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
         target = "b9702aad9eeae9492f3572020befd4365f0adf7d"
