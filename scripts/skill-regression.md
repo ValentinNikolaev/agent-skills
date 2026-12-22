@@ -184,6 +184,15 @@ and assessment. Verify each cited anchor in both revisions, including coverage.
 Independent checks may run together. Match the native events to each revision,
 source pin and result. Count the full input on every turn, including cached input.
 
+The verifier now groups independent reads, then checks each snapshot separately.
+For v55.1.0 versus candidate
+`236519f06662e2d884e5acef3fcd6d2ff17510c30742e51ad20023d0f596d31a`,
+use subscription plan
+`664061cd39346521625b7b598a986b3b960ce1a3bfb1de6ae26ee0e8e8d959d0`.
+The 16 scenarios, rubrics, exclusions and limits stay the same. Reuse a read
+only for the same complete, unchanged source. Count all turns and cache reads.
+Start a fresh study. Earlier results cannot qualify this delivery.
+
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
 archive, deterministic coverage, and proposed exclusions. Independently review

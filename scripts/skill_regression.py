@@ -420,6 +420,13 @@ def v56_plans(deliveries):
             corrected="1b2b8c78fec7546ef9a536f6369132c899cd19df5d3e70f15830b42467b2f594",
             selected="d9b68a4b8313c0838fb0aae74e1989aa4bea0b7d16dc7a05db796d2ad576e1b4",
         )
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0],
+                      "236519f06662e2d884e5acef3fcd6d2ff17510c30742e51ad20023d0f596d31a"]:
+        return V56Plans(
+            original="1467f9dea4b27782e9581a275be1dd76f42cd2663f0a8f1d53fb99c05e751a4d",
+            corrected="75886dd585f402e0f9a75bb0fc1fc6155a78ab05b11ed107e98df89d9ed1b62b",
+            selected="74aab46310bdb4f889510e237f6619acb8f94ccbc5ce4a3b06c77ce62d884a42",
+        )
     return None
 
 
