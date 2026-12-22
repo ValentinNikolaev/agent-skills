@@ -194,7 +194,7 @@ only for the same complete, unchanged source. Count all turns and cache reads.
 Start a fresh study. Earlier results cannot qualify this delivery.
 
 The early verifier instructions also change `code-review/SKILL.md` and its
-three generated copies. Only this delivery adds a tenth canonical risk path.
+three generated copies. This version tracks ten canonical risk paths.
 The six existing code-review scenarios cover the entry point, including
 the supplied recheck, a missing anchor, a routing boundary and performance
 evidence. The trigger, exclusions, prompts, rubrics and limits are unchanged.
@@ -203,6 +203,20 @@ Against v55.1.0, candidate
 requires a fresh comparison under plan
 `36bd4fea0a6881255b6da8292a89c0821f1baf40bc1036bd5827ededd951c349`.
 Do not carry over any controls or outcomes from earlier deliveries.
+
+The next delivery separates the fix review instructions from the full
+conditional checklist. It tracks twelve canonical paths. The six review
+scenarios cover the entry point, checklist and fix instructions together.
+The recheck exercises both revisions and report IDs. The other cases check
+routing, missing evidence and performance claims. Verify both snapshot
+results, every required check and the complete report. All turns count,
+including repeated context and any unsuccessful calls.
+
+For v55.1.0 versus candidate
+`114eb6d739e4d5e04042e83a82dd610e97175817766fde65ddaf8fa64fdf0001`,
+use a new study under plan
+`3d357a8eae129169636913a817e1b2a5f90b699f5c761f73714f3ad54a812c26`.
+The same 16 scenarios require four fresh controls and 128 first attempts.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure

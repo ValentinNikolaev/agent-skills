@@ -411,6 +411,9 @@ class V56Plans(NamedTuple):
 V56_EARLY_REVIEW = "a0edf7a29fc5b9dd414fccc4f832e883daae2aaef3fbcde666ff2c8c2be7a685"
 
 
+V56_REVIEW_CONTEXT = "114eb6d739e4d5e04042e83a82dd610e97175817766fde65ddaf8fa64fdf0001"
+
+
 # Each reviewed delivery has its own chain of plan identities. No evidence,
 # including a successful calibration, carries over from the earlier study.
 def v56_plans(deliveries):
@@ -435,6 +438,12 @@ def v56_plans(deliveries):
             original="11eb8dfb77d7458f03c7d50e0cabb4d2774756165a1a624554e45b02aaef3b8d",
             corrected="d282e3cb595de0dcc8936c7ad94ecff7b5d22b4c57316469d4af9d026b68e6fb",
             selected="747102462636c8b73ddfad3eb7c63c3798e21b4641ead7893cd25792c1e0343a",
+        )
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_CONTEXT]:
+        return V56Plans(
+            original="177950510ff99013cd5335027f97d1a7fb097b8e4e702d87812ee7eed91cf9d9",
+            corrected="51653ecf9c3efa78473db87207c9c06513e0a46d5584e8f07e90eca86d4d6ef6",
+            selected="8dddbf2c2b72d8493a46d16dfea16b47e364ca83b19182a688494b22517c879d",
         )
     return None
 
@@ -668,7 +677,14 @@ def v56_audit_test(target):
 
 
 def v56_impact_paths(deliveries):
-    # Only the early verifier instructions also change the skill entry point.
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_CONTEXT]:
+        review_cases = (1, 2, 3, 4, 15, 16)
+        return {
+            **V56_IMPACT,
+            "agent-plugins/skills/code-review/SKILL.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-checks.md": review_cases,
+            "agent-plugins/skills/code-review/references/review-fix-deltas.md": review_cases,
+        }
     if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_EARLY_REVIEW]:
         return {**V56_IMPACT, "agent-plugins/skills/code-review/SKILL.md": (1, 2, 3, 4, 15, 16)}
     return V56_IMPACT
