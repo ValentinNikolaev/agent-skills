@@ -546,6 +546,47 @@ class TrustedV56Impact(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 gate.subscription_plan(broken)
 
+    def test_anchor_delivery_cannot_fall_back_or_mix_studies(self):
+        pair = ["2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+                "56d108b4ae2cc326124f84fb562f51ea627956eaac7a76dbd6a2ba4b175e54ad"]
+        self.assertEqual(gate.v56_plans(pair), (
+            "c45389dba1c1ea636cb6158712985bf394ad477117a42e0764a3378892cf7863",
+            "1b2b8c78fec7546ef9a536f6369132c899cd19df5d3e70f15830b42467b2f594",
+            "d9b68a4b8313c0838fb0aae74e1989aa4bea0b7d16dc7a05db796d2ad576e1b4"))
+        self.assertIsNone(gate.v56_plans(pair[::-1]))
+        self.assertIsNone(gate.v56_plans(["a"*64, pair[1]]))
+        full, selected = self.selected()
+        # Substitute only the delivery in a different study's otherwise valid data.
+        full["deliveries"] = selected["deliveries"] = pair
+        with self.assertRaisesRegex(ValueError, "requires subscription protocol"):
+            gate.decision(selected, {})
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(full)
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full, "a"*40)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+
+    def test_anchor_delivery_reconstructs_both_reviewed_graphs(self):
+        baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
+        earlier = "b9702aad9eeae9492f3572020befd4365f0adf7d"
+        for commit in (baseline, earlier):
+            if subprocess.run(["git", "cat-file", "-e", commit], cwd=ROOT,
+                              capture_output=True).returncode:
+                self.skipTest("historical v56 Git objects are unavailable")
+        # Only the delivery digest changes in the original 513-row graph.
+        with patch.object(gate, "trusted_v56_routes", side_effect=lambda value: value):
+            raw = gate.plan("v55.1.0", baseline, earlier)
+        raw["deliveries"][1] = "56d108b4ae2cc326124f84fb562f51ea627956eaac7a76dbd6a2ba4b175e54ad"
+        corrected = gate.trusted_v56_routes(raw)
+        selected = gate.trusted_v56_impact(corrected, earlier)
+        draft = gate.subscription_template(selected)
+        self.assertEqual(draft["plan"], "31a12fccd985eac0befee4e47cdb1a1bbcb2eaa359e91889958af23163206eab")
+        self.assertEqual((len(corrected["cases"]), len(selected["cases"]), len(draft["pairs"])),
+                         (513, 16, 64))
+        self.assertEqual(gate.context_limit(54235), 54241)
+        self.assertLess(gate.context_limit(54235), 86174)
+
     def test_registered_original_graph_when_historical_objects_are_available(self):
         baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
         target = "b9702aad9eeae9492f3572020befd4365f0adf7d"
