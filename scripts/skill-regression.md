@@ -218,6 +218,21 @@ use a new study under plan
 `3d357a8eae129169636913a817e1b2a5f90b699f5c761f73714f3ad54a812c26`.
 The same 16 scenarios require four fresh controls and 128 first attempts.
 
+The split review guides add five files and redirect two existing references
+straight to the fix checklist. These seven paths join the previous twelve.
+The six
+review scenarios still cover routing, fix verification and missing evidence,
+including the difference between an out-of-scope limitation and an
+unverified risk within the requested scope. The live selection does not
+exercise every specialized checklist. Check the moved sections, trigger
+links and prior anchors separately against the preceding delivery.
+
+The comparison of v55.1.0 with
+`aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655`
+requires a new study under plan
+`1844fde327a092dfedeb49cb1c52ef8fa63c9d5180547046c63ecfbd45e4fa77`.
+Keep all four controls, 128 first attempts, scoring rules and release floors.
+
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
 archive, deterministic coverage, and proposed exclusions. Independently review

@@ -414,6 +414,9 @@ V56_EARLY_REVIEW = "a0edf7a29fc5b9dd414fccc4f832e883daae2aaef3fbcde666ff2c8c2be7
 V56_REVIEW_CONTEXT = "114eb6d739e4d5e04042e83a82dd610e97175817766fde65ddaf8fa64fdf0001"
 
 
+V56_REVIEW_GUIDES = "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655"
+
+
 # Each reviewed delivery has its own chain of plan identities. No evidence,
 # including a successful calibration, carries over from the earlier study.
 def v56_plans(deliveries):
@@ -444,6 +447,12 @@ def v56_plans(deliveries):
             original="177950510ff99013cd5335027f97d1a7fb097b8e4e702d87812ee7eed91cf9d9",
             corrected="51653ecf9c3efa78473db87207c9c06513e0a46d5584e8f07e90eca86d4d6ef6",
             selected="8dddbf2c2b72d8493a46d16dfea16b47e364ca83b19182a688494b22517c879d",
+        )
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_GUIDES]:
+        return V56Plans(
+            original="82ce192d24ceaabe998ed7a24519b2f0d776806152ec73ab672d9f019372a3e0",
+            corrected="dd52eb24d8e9525c99e52e10b12bd4609f085da7b8d89b281de0eb66d2648c8d",
+            selected="bedc56b54526c8b0f7c6939a874fc12768cd20460bd530e399163a5d39103637",
         )
     return None
 
@@ -677,6 +686,21 @@ def v56_audit_test(target):
 
 
 def v56_impact_paths(deliveries):
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_GUIDES]:
+        review_cases = (1, 2, 3, 4, 15, 16)
+        return {
+            **V56_IMPACT,
+            "agent-plugins/skills/code-review/SKILL.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-checks.md": review_cases,
+            "agent-plugins/skills/code-review/references/review-fix-deltas.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-build-and-dependencies.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-cross-system.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-runtime-state.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-test-and-design.md": review_cases,
+            "agent-plugins/skills/code-review/references/conditional-ui-and-advice.md": review_cases,
+            "agent-plugins/skills/code-review/references/delta-small.md": review_cases,
+            "agent-plugins/skills/code-review/references/review-cost-examples.md": review_cases,
+        }
     if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_CONTEXT]:
         review_cases = (1, 2, 3, 4, 15, 16)
         return {
