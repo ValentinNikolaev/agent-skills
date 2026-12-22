@@ -12,8 +12,9 @@ Review changes using [REVIEW.md](REVIEW.md) alongside these operational instruct
 - Use the configured GPT-6 Sol at medium reasoning for ordinary project work. For narrow, repeatable tasks, use GPT-6 Luna at low reasoning when available. Use GPT-6 Sol at high reasoning for genuinely difficult diagnosis. Reserve GPT-6 Astra for one bounded final review when the task warrants it. An explicit user-selected model or project workflow profile takes precedence.
 - Before dispatching a code review, the controlling session applies the [review model routing guide](agent-plugins/skills/code-review/references/model-routing.md).
 - Delegate only independent, bounded work when the user or applicable project instructions call for it. Use no more than three subagents in total per task and one initial delegation wave. Reuse their findings; do not spawn a second assessment or review team for the same unchanged material. If more delegation is genuinely necessary, explain the concrete reason first.
-- For a multi-step task, define its scope and completion criteria before extensive exploration. Start with a budget of roughly 30 model steps per agent; extend it only for work needed to meet those criteria. Batch related reads and keep tool output focused.
-- For a long task or an interrupted workflow, save a concise checkpoint of completed work and remaining steps. Resume from that checkpoint instead of repeating discovery, analysis, or review.
+- Define scope and completion criteria before exploring multi-step tasks. Budget roughly 30 model steps per agent. Extend only to meet those criteria. Batch reads and limit output.
+- For skill improvements, [limit diagnostic work](scripts/skill-regression.md#limit-diagnostic-work) before investigating anomalies or spending more.
+- For long or interrupted tasks, save progress and remaining steps. Resume there without repeating discovery, analysis or review.
 - Stop when the requested result and necessary verification are complete. List optional improvements without automatically starting another revision cycle.
 
 ## Research tasks
