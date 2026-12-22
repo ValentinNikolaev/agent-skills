@@ -567,6 +567,26 @@ class TrustedV56Impact(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
             gate.subscription_template(selected)
 
+    def test_batched_review_has_a_separate_subscription_registration(self):
+        pair = [gate.SUBSCRIPTION_DELIVERIES[0],
+                "236519f06662e2d884e5acef3fcd6d2ff17510c30742e51ad20023d0f596d31a"]
+        self.assertEqual(gate.v56_plans(pair), (
+            "1467f9dea4b27782e9581a275be1dd76f42cd2663f0a8f1d53fb99c05e751a4d",
+            "75886dd585f402e0f9a75bb0fc1fc6155a78ab05b11ed107e98df89d9ed1b62b",
+            "74aab46310bdb4f889510e237f6619acb8f94ccbc5ce4a3b06c77ce62d884a42"))
+        self.assertIsNone(gate.v56_plans(pair[::-1]))
+        self.assertIsNone(gate.v56_plans(["a"*64, pair[1]]))
+        full, selected = self.selected()
+        full["deliveries"] = selected["deliveries"] = pair
+        with self.assertRaisesRegex(ValueError, "requires subscription protocol"):
+            gate.decision(selected, {})
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(full)
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full, "a"*40)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+
     def test_anchor_delivery_reconstructs_both_reviewed_graphs(self):
         baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
         earlier = "b9702aad9eeae9492f3572020befd4365f0adf7d"
@@ -584,6 +604,16 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertEqual(draft["plan"], "31a12fccd985eac0befee4e47cdb1a1bbcb2eaa359e91889958af23163206eab")
         self.assertEqual((len(corrected["cases"]), len(selected["cases"]), len(draft["pairs"])),
                          (513, 16, 64))
+        next_graph = copy.deepcopy(raw)
+        next_graph["deliveries"][1] = "236519f06662e2d884e5acef3fcd6d2ff17510c30742e51ad20023d0f596d31a"
+        next_full = gate.trusted_v56_routes(next_graph)
+        next_selected = gate.trusted_v56_impact(next_full, earlier)
+        next_draft = gate.subscription_template(next_selected)
+        self.assertEqual(next_draft["plan"], "664061cd39346521625b7b598a986b3b960ce1a3bfb1de6ae26ee0e8e8d959d0")
+        self.assertEqual(next_draft["pairs"], draft["pairs"])
+        self.assertEqual(next_draft["rubrics"], draft["rubrics"])
+        self.assertEqual(next_full["cases"], corrected["cases"])
+        self.assertEqual(next_selected["cases"], selected["cases"])
         self.assertEqual(gate.context_limit(54235), 54241)
         self.assertLess(gate.context_limit(54235), 86174)
 
