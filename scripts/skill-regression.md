@@ -5,6 +5,33 @@ release of ValentinNikolaev/agent-skills. It reads Git objects, makes read-only
 GitHub requests through `gh` and never runs a model. A local tag, draft or
 unpublished master commit cannot select the baseline.
 
+## Limit diagnostic work
+
+Before investigating an anomaly, name the decision it could change and the
+requirement at risk. Use the existing evidence first.
+
+- If neither outcome would change the decision, skip the investigation and
+  continue the highest-impact authorized work.
+- If the evidence already shows a regression or a failed control, apply the
+  required stop immediately. Preserve the record. Fix the demonstrated
+  problem within scope.
+- If the answer matters and is unclear, choose the cheapest offline check
+  that separates the two outcomes. State what each result would change.
+  Allow one focused check per question across sessions and reviewers.
+
+If still unresolved, record the consequence and what evidence would settle
+it in the existing checkpoint. Continue independent work. Keep any decision
+that needs the missing evidence blocked. Reopen only for new evidence that
+could change the decision or an explicitly requested investigation. Do not
+start another study, add instrumentation or commission another review just
+to explain a counter.
+
+For example, two file events alone cannot establish that a second skill
+activated. If native records establish routing and isolation under the frozen
+protocol, move on. Otherwise the observation remains unverified. Keep every
+failed attempt closed. All mandatory checks, reviews and release criteria
+still apply.
+
 ## Plan first
 
 Use Python 3.10+, authenticated `gh` and a full clone. Fetch the release and

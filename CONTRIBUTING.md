@@ -45,6 +45,10 @@ dependencies.
 
 ## Working on Skills
 
+Start with the user decision most at risk in actual failed answers. Prioritize
+recurring errors over tuning. If a technical detail distracts from that goal,
+[limit diagnostic work](scripts/skill-regression.md#limit-diagnostic-work).
+
 For an existing skill, update its canonical package under
 `agent-plugins/skills/<skill-name>/`. Keep instructions platform-neutral and put
 Codex UI metadata in `agents/openai.yaml`.
