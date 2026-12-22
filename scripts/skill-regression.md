@@ -32,6 +32,34 @@ protocol, move on. Otherwise the observation remains unverified. Keep every
 failed attempt closed. All mandatory checks, reviews and release criteria
 still apply.
 
+### Classify evidence before a run
+
+Record the purpose of each check in the frozen protocol. Apply these rules
+to the first attempt, including any corrections within the same answer.
+
+- **Calibration** tests whether each installed client can observe the
+  expected activation and distinguish it from an observed empty result.
+  Require a completed response, verified native actions, complete records,
+  correct delivery, isolation and authorized subscription use. Missing,
+  ambiguous or unexpected activation still stops the study. Record wording,
+  formatting and length separately. A length miss in a calibration answer
+  does not invalidate a verified activation.
+- **Scored comparisons** decide whether the change can ship. Apply every
+  frozen rubric item, including any required output format or length, and
+  every release floor to each pair. A good result elsewhere cannot offset
+  a failed requirement.
+- **Diagnostics** retain incidental observations and their full cost.
+  A repeated read of the same authorized file needs no separate stop when
+  the trace accounts for it and proves the expected routing and absence
+  of side effects. An in-turn JSON correction qualifies only under the
+  preregistered checks for the same read-only report tool, unchanged data
+  and verified successful output. Keep both calls. Never dismiss a failed
+  mandatory check, unknown action or unverified read as a diagnostic.
+
+These distinctions apply prospectively. Keep stopped runs closed. Do not
+retry a slot, discard tokens or revise its classification after seeing the
+result.
+
 ## Plan first
 
 Use Python 3.10+, authenticated `gh` and a full clone. Fetch the release and
