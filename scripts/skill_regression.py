@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = "ValentinNikolaev/agent-skills"
 CASES = "tests/fixtures/activation_cases.json"
@@ -401,13 +402,35 @@ V56_ROUTES = {
 }
 
 
+class V56Plans(NamedTuple):
+    original: str
+    corrected: str
+    selected: str
+
+
+# Each reviewed delivery has its own chain of plan identities. No evidence,
+# including a successful calibration, carries over from the earlier study.
+def v56_plans(deliveries):
+    if deliveries == SUBSCRIPTION_DELIVERIES:
+        return V56Plans(V56_ORIGINAL_PLAN, V56_CORRECTED_PLAN, V56_SELECTED_PLAN)
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0],
+                      "56d108b4ae2cc326124f84fb562f51ea627956eaac7a76dbd6a2ba4b175e54ad"]:
+        return V56Plans(
+            original="c45389dba1c1ea636cb6158712985bf394ad477117a42e0764a3378892cf7863",
+            corrected="1b2b8c78fec7546ef9a536f6369132c899cd19df5d3e70f15830b42467b2f594",
+            selected="d9b68a4b8313c0838fb0aae74e1989aa4bea0b7d16dc7a05db796d2ad576e1b4",
+        )
+    return None
+
+
 def trusted_v56_routes(comparison):
     """Correct only the registered v56 comparison after normal selection."""
-    if comparison["deliveries"] != SUBSCRIPTION_DELIVERIES:
+    plans = v56_plans(comparison["deliveries"])
+    if plans is None:
         return comparison
     require(comparison["tag"] == "v55.1.0"
             and comparison["baseline"] == "ec6672eb25a18a869fbc171de4667ac609584c85"
-            and digest(comparison) == V56_ORIGINAL_PLAN
+            and digest(comparison) == plans.original
             and len(comparison["cases"]) == 513
             and comparison["pairs"] == 1026 and comparison["observations"] == 2052,
             "stale v56 routing comparison")
@@ -630,10 +653,11 @@ def v56_audit_test(target):
 
 def trusted_v56_impact(comparison, target=None):
     """Select only the reviewed v56 decision risks from the full trusted graph."""
-    if (comparison["deliveries"] != SUBSCRIPTION_DELIVERIES
+    plans = v56_plans(comparison["deliveries"])
+    if (plans is None
             or comparison.get("baseline") != "ec6672eb25a18a869fbc171de4667ac609584c85"):
         return comparison
-    require(digest(comparison) == V56_CORRECTED_PLAN and len(comparison["cases"]) == 513,
+    require(digest(comparison) == plans.corrected and len(comparison["cases"]) == 513,
             "stale v56 impact source plan")
     v56_audit_test(target)
     canonical = {path for path in comparison["changed"]
@@ -680,7 +704,7 @@ def trusted_v56_impact(comparison, target=None):
     require([len(excluded[group]) for group in ("changed_owner", "explicit_route", "graph_only")]
             == [160, 39, 314], "stale v56 exclusion groups")
     result["impact"] = {
-        "source_plan": V56_CORRECTED_PLAN,
+        "source_plan": plans.corrected,
         "canonical_risks": {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
                             for path, numbers in V56_IMPACT.items()},
         "excluded_groups": excluded,
@@ -695,17 +719,15 @@ def trusted_v56_impact(comparison, target=None):
 
 
 def trusted_v56_rubrics(comparison):
-    if ("impact" not in comparison
-            and not (comparison["deliveries"] == SUBSCRIPTION_DELIVERIES
-                     and comparison.get("baseline") == "ec6672eb25a18a869fbc171de4667ac609584c85")):
+    plans = v56_plans(comparison["deliveries"])
+    registered = plans is not None and comparison.get("baseline") == "ec6672eb25a18a869fbc171de4667ac609584c85"
+    if "impact" not in comparison and not registered:
         return None
-    require(comparison["deliveries"] == SUBSCRIPTION_DELIVERIES
-            and comparison.get("baseline") == "ec6672eb25a18a869fbc171de4667ac609584c85"
-            and digest(comparison) == V56_SELECTED_PLAN,
+    require(registered and digest(comparison) == plans.selected,
             "stale trusted v56 impact plan")
     impact = comparison.get("impact")
     fields(impact, "source_plan canonical_risks excluded_groups exclusion_reason offline")
-    require(impact["source_plan"] == V56_CORRECTED_PLAN
+    require(impact["source_plan"] == plans.corrected
             and impact["canonical_risks"] == {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
                                               for path, numbers in V56_IMPACT.items()}
             and digest(sorted(key for keys in impact["excluded_groups"].values() for key in keys)) == V56_EXCLUDED_KEYS
@@ -892,7 +914,7 @@ def subscription_decision(comparison, evidence):
 
 
 def decision(comparison, evidence):
-    require(comparison["deliveries"] != SUBSCRIPTION_DELIVERIES,
+    require(v56_plans(comparison["deliveries"]) is None,
             "protected comparison requires subscription protocol")
     require(comparison['deliveries'] != DELIVERIES, 'reserved comparison requires native v2')
     fields(evidence, "plan author assessor assessment profile changes rubrics pairs comment")
@@ -968,7 +990,7 @@ def main():
     tag, baseline = published()
     comparison = trusted_v56_impact(plan(tag, baseline, target), target)
     native = comparison["deliveries"] == DELIVERIES
-    subscription = comparison["deliveries"] == SUBSCRIPTION_DELIVERIES or args.protocol == "subscription"
+    subscription = v56_plans(comparison["deliveries"]) is not None or args.protocol == "subscription"
     require(not (native and args.protocol), "reserved 56D comparison")
     if native:
         identity = native_plan(comparison)
@@ -999,7 +1021,7 @@ def main():
         if evidence.get("format") == SUBSCRIPTION_FORMAT:
             subscription = True
             identity = subscription_plan(comparison)
-        require(comparison["deliveries"] != SUBSCRIPTION_DELIVERIES or subscription, "subscription protocol required")
+        require(v56_plans(comparison["deliveries"]) is None or subscription, "subscription protocol required")
         statement = subscription_decision(comparison, evidence) if subscription else decision(comparison, evidence)
         if args.command == "statement":
             print(statement)

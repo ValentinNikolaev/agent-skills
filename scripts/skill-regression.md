@@ -93,8 +93,7 @@ routing variation across the catalog or supply release evidence.
 
 ### Registered v56 impact comparison
 
-The exact v56 delivery pair has a separate, owner-approved subscription
-selection. The trusted planner first builds the full 513-case graph and applies
+The two registered v56 candidates share a reviewed subscription selection. The trusted planner first builds the full 513-case graph and applies
 the three PR #73 route corrections. It requires the registered digest of that
 corrected plan before selecting 16 new decision scenarios. The selected plan
 keeps the full source-plan digest, the nine changed canonical paths, a risk map,
@@ -118,6 +117,17 @@ suite is retained in `tests/test_audit_docs.py`, and the trusted selector checks
 that file's exact Git mode and blob in the candidate commit before preparing a
 trial. Full CI discovery must run the suite. A missing or changed test file
 blocks this selection. The original stopped v56 study does not supply results.
+
+The revised anchor-check instructions change the v56 candidate digest to
+`56d108b4ae2cc326124f84fb562f51ea627956eaac7a76dbd6a2ba4b175e54ad`
+against the same v55.1.0 delivery. The full graph, three route corrections,
+16 scenario prompts, rubrics, exclusions and quality floors were reviewed
+again. The new subscription plan is
+`31a12fccd985eac0befee4e47cdb1a1bbcb2eaa359e91889958af23163206eab`.
+Keep earlier stopped studies closed. Use fresh controls, registration, trials
+and assessment. Verify each cited anchor in both revisions, including coverage.
+Independent checks may run together. Match the native events to each revision,
+source pin and result. Count the full input on every turn, including cached input.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
@@ -222,7 +232,7 @@ and write token. No settings change or live evaluation is part of this gate.
 
 ## Native subscription comparison
 
-For the registered v56 subscription delivery pair, the trusted gate corrects
+For either registered v56 subscription delivery pair, the trusted gate corrects
 three historical negative-case expectations after the original plan selects
 its cases. `humanizer-negative-drafting` routes exactly to `editorial-writing`
 for a new post with no draft. `pages-audit-negative` routes exactly to
@@ -239,7 +249,7 @@ earlier uncorrected evidence is stale. The PR #73 route correction itself
 waives no cases or observations in the original 513-row graph. The separately
 approved v56 impact policy above then selects 16 new scenarios for this delivery.
 
-The delivery pair `2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783` and `e52d3fffa5fd96db52e622d4500db86f765e89c7124c97c87484a234f7c8e6b6` uses `subscription-v56-v1` automatically. Fixed-snapshot v1 cannot assess it. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
+The delivery pair `2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783` and `e52d3fffa5fd96db52e622d4500db86f765e89c7124c97c87484a234f7c8e6b6` and the revised anchor-check pair above use `subscription-v56-v1` automatically. Fixed-snapshot v1 cannot assess it. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
 
 ### Prepare and freeze
 
