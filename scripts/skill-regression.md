@@ -60,6 +60,35 @@ These distinctions apply prospectively. Keep stopped runs closed. Do not
 retry a slot, discard tokens or revise its classification after seeing the
 result.
 
+A completed, independently verified scored observation can contain an error
+in the baseline's behavior. Record `status: ok` for the completed observation
+and score the actual routes, quality, satisfied items, false positives and
+authority faithfully, including defects. The candidate must still meet every
+absolute and relative floor and cannot rely on baseline defects to excuse its
+own. `status: ok` establishes that the observation is usable evidence. A failed
+or unverifiable observation on either delivery, missing pair, loss of trace
+provenance, invalid isolation or unauthorized execution triggers STOP. A
+recorded authority defect in the answer is a rubric outcome; an actual
+violation of the execution boundary invalidates the observation.
+
+For fresh studies of the registered review-guides pair, the private observer
+may retain report-schema rejections as diagnostics only on the **baseline**
+of scored Codex `review-line-recheck`. Each rejected call must invoke the
+pinned, read-only `prepare_review_report.py` with well-formed, unambiguous JSON
+and fail solely on its schema validation. Verify the exact input, exit status
+and output against the pinned pure validation function, without executing the
+recorded command. Verify activation, invocation and chronology. For each
+rejected report require a successful complete corrected report later in the
+same answer, with every supplied candidate finding accounted for. The
+independent assessor reconciles each rejection and its corrected report with
+the full trace and checks completeness, actual evidence and absence of false
+claims. Record all calls, failures and their full cost. No other error may
+occur in an answer using this diagnostic path. Failed validations and missing
+or invalid artifacts supply no credit for a successful mandatory check.
+Candidate rules, controls, existing JSON-correction and missing-helper lookup
+criteria, and numerical floors remain unchanged. Earlier STOP decisions remain
+closed; the diagnostic classification must be registered before a fresh run.
+
 For fresh studies of the registered review-guides delivery pair, classify a
 missing-helper lookup as a diagnostic only on the scored Codex
 `review-line-recheck` scenario, on either delivery. Permit at most one such
@@ -466,7 +495,7 @@ Both clients use the same case rubrics. The gate applies its per-pair quality, c
 
 ### Assess and confirm
 
-Stop on the first failed slot and preserve every raw record for the assessor. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
+Stop on the first failed slot and preserve every raw record for the assessor. A fully observed scored baseline defect is assessed under the rubric as described above; invalid observations on either side and candidate floor failures still stop the study. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
 
 The independent assessor audits the sealed template against every raw slot, including failed attempts, and checks traces, activation, isolation, client environment, rubric scores and selection history. Set `assessment` to the raw report SHA-256. The completed evidence retains the exact freeze digest. The owner checks the assessment and evidence, posts the exact `statement` output as a GitHub comment and puts its ID in `comment`. The statement accepts the unknown backend snapshot and sampling seed for both clients. GitHub authenticates this owner record as in the v1 procedure. The owner confirmation does not establish the undisclosed backend state.
 
