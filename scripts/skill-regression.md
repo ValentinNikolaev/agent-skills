@@ -121,6 +121,39 @@ its references against the actual materials, including rejection of invented
 helper references. All limits for context, evidence, quality, isolation and
 authorized subscription usage still apply. Keep earlier STOP decisions closed.
 
+### Corrected baseline reads
+
+For the new verifier registration only, a scored Codex `review-line-recheck`
+**baseline** may correct a duplicated plugin directory within the same
+answer. This is separate from the single absent optional helper rule.
+Never combine them or allow another failed command in that answer.
+Candidate, control, other scenario and Claude rules stay unchanged.
+
+After reading the installed code-review skill, the baseline may try a
+literal `cat` or `/bin/cat` of `<skills>/agent-plugins/<target>` and get
+exit 1 with the exact missing-file message for that path. The correction
+must remove just the extra `agent-plugins/` directory and successfully
+read `<skills>/<target>` after the failed command ends. Permit one failed
+attempt per distinct target in the installed code-review or
+review-retrospective skill. Only skill files, Markdown references and
+Python scripts qualify. A read of a script never counts as running it.
+
+Pass the complete command history in completion order, the trusted
+installation root and the inventory of pinned files to
+`baseline_read_corrections`. Compare successful reads to the exact file
+bytes. Bind the commands to the original turn, item IDs, start and end
+events, native read accounting and active installation. Overlapping
+failures may finish in either order only when each is independently
+verified. Require the complete successful pinned report after correction
+and before the final answer. Check all mandatory actions and the actual
+claims independently. An incorrect attribution, missing proof, incomplete
+output or other failed check blocks the study.
+
+Keep all failed and corrected actions, their receipts, actual activation,
+answer defects and full token usage. A failed read supplies no credit.
+Do not execute recorded commands or open paths supplied by the trace.
+This prospective rule cannot reopen an earlier STOP.
+
 ### Bounded observer recovery
 
 Apply STOP immediately for a candidate regression, failed mandatory check,
@@ -516,13 +549,17 @@ The original registration for the verifier delivery
 `856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d`
 used plan
 `0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42`.
-That study remains closed. For this delivery only, use
-`review-client-context-v3` and plan
+The first aggregate registration used `review-client-context-v3` and plan
 `6a92722559f96b1bb03db1fb5bf23540e1feac8ff48d1e06e62bd017f56f46c4`.
+Both studies remain closed. For this delivery only, use
+`review-client-context-v3-baseline-reads` and plan
+`d1627ecb9378e36346e58fac27672f0e312c720a75c4d9854aa7385f0f4578f3`.
+It retains the grouping below and adds only the
+[corrected baseline reads](#corrected-baseline-reads) rule.
 This delivery limits which references an assigned verifier loads by default
 when given a self-contained review.
 
-Only the relative input comparison changes. Compute each pair's budget
+For the relative input comparison, compute each pair's budget
 as before, including the measured cache savings rule above for the six
 review cases. Extra requests earn no additional cache allowance. Sum the
 candidate full inputs and the pair budgets separately in each group below.
