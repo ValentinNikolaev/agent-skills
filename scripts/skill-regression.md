@@ -389,8 +389,23 @@ pair and its 16 scenarios. It changes the subscription plan digest by adding
 The earlier plan and its stopped outcomes remain historical. Use fresh controls,
 registration, 128 first attempts, independent assessment and owner approval.
 
+The subsequent coverage-evidence correction changes the canonical code-review
+instruction and its delivery copies, retaining the registered 19-path risk map,
+16 cases and unchanged rubrics. Register the exact v55.1.0 comparison with
+candidate delivery
+`8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744`
+under its own `review-input-steps-v1` plan
+`d243a5664d7cf89331672399a03f161f449202e9ac478462a22aa6e7cc43b1a3`.
+It requires four fresh controls and 128 first attempts, including 48
+observations with `input_steps`. Keep the prior guides registration and its
+records intact. The coverage revision needs new registration, independently
+assessed observations and owner approval; evidence and outcomes from prior
+deliveries cannot qualify it. The correction distinguishes unknown coverage
+from established coverage gaps without changing the strict gate.
+
 Only the six trusted scenarios whose `expected_skills` include `code-review`
-use the revised metric, on both deliveries and in both native clients. The
+use the revised metric, on both deliveries and in both native clients, in
+each explicitly registered context-metric comparison. The
 outer subscription format is unchanged. For those observations record the
 ordered, nonempty `input_steps` list, one object per actual native model request,
 with exactly `input_tokens` and `cache_read_tokens` integer fields. Each full
