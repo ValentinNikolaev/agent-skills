@@ -98,6 +98,59 @@ class SkillPackageTests(unittest.TestCase):
             upstream_license.read_text(encoding="utf-8"),
         )
 
+    def test_review_checklist_navigation_and_performance_table(self) -> None:
+        from generate_skill_wrappers import markdown_prose_rows
+
+        references = REPO_ROOT / "agent-plugins" / "skills" / "code-review" / "references"
+        for name in ("performance-checklist.md", "accessibility-checklist.md"):
+            with self.subTest(reference=name):
+                text = (references / name).read_text(encoding="utf-8")
+                visible = list(markdown_prose_rows(text))
+                headings = {
+                    line[3:].lower().replace(":", "").replace(" ", "-")
+                    for _, line in visible if line.startswith("## ")
+                }
+                targets = {
+                    line.split("](#", 1)[1].removesuffix(")")
+                    for _, line in visible if line.startswith("- [") and "](#" in line
+                }
+                self.assertIn("common-anti-patterns", targets)
+                self.assertIn("common-anti-patterns", headings)
+                self.assertEqual(targets - headings, set(), "TOC target is not a visible heading")
+                self.assertNotIn("tokens truncated", text)
+
+        performance = (references / "performance-checklist.md").read_text(encoding="utf-8")
+        visible = list(markdown_prose_rows(performance))
+        start = next((offset for offset, line in visible if line == "## Common Anti-Patterns"), None)
+        self.assertIsNotNone(start, "missing visible anti-pattern section")
+        end = next((offset for offset, line in visible if offset > start and line.startswith("## ")), len(performance))
+        section = performance[start:end]
+        visible_section = dict(markdown_prose_rows(section))
+        header = "| Anti-Pattern | Impact | Fix |"
+        header_start = next((offset for offset, line in visible_section.items() if line == header), None)
+        self.assertIsNotNone(header_start, "missing visible anti-pattern table header")
+        table_lines = []
+        offset = header_start
+        for line in section[header_start:].splitlines(keepends=True):
+            row = line.rstrip("\r\n")
+            if not row.startswith("|"):
+                break
+            self.assertEqual(visible_section.get(offset), row, "table row is hidden")
+            table_lines.append(row)
+            offset += len(line)
+        self.assertGreaterEqual(len(table_lines), 2, "truncated anti-pattern table: missing separator")
+        self.assertEqual(table_lines[1], "|---|---|---|")
+        self.assertTrue(all(row.endswith("|") for row in table_lines), "missing table boundary")
+        cells = [row[1:-1].split("|") for row in table_lines[2:]]
+        self.assertEqual([row[0].strip() for row in cells], [
+            "N+1 queries", "Unbounded queries", "Missing indexes",
+            "Layout thrashing", "Unoptimized images", "Large bundles",
+            "Blocking main thread", "Memory leaks",
+        ])
+        for row in cells:
+            self.assertEqual(len(row), 3, "anti-pattern row needs three cells")
+            self.assertTrue(all(cell.strip() for cell in row), "empty anti-pattern cell")
+
     def test_frontmatter_rejects_unparsed_top_level_syntax(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             skill_dir = Path(temporary) / "fixture"

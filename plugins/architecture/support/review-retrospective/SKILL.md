@@ -5,14 +5,18 @@ description: Analyze completed code or prose review runs, verified feedback, ups
 
 # Review Retrospective
 
-Learn from completed reviews using revision-pinned evidence. Explain what went
-wrong, which stage could have helped, and whether a small change is worth its
-future cost. A useful outcome can be that no change is justified.
+Use revision-pinned evidence to diagnose failures, responsible stages and
+whether improvements justify their cost.
 
 ## Route and authority
 
-- Use for previous review runs, later feedback, repeated review friction, or
-  review cost. A historical report is sufficient; a new diff is not required.
+Apply skill routes and exclusions per independently requested deliverable. Use
+each applicable skill with its constraints, including in combined responses.
+Mentions, historical assessment, and proposed follow-ups alone do not request
+additional work.
+
+- Use for past reviews, later feedback, repeated review friction, or review cost.
+  A historical report suffices.
 - Use `review-replay` when the request is to replay
   historical PRs and iteratively improve the reviewer against verified feedback.
 - Use `code-review` for a fresh diff, `plan-review` for an ordered plan,
@@ -57,10 +61,10 @@ Reconstruct the trigger, observed failure, current code path, and strongest
 counterexample. Human acceptance, a bot score, and a merged fix do not by
 themselves prove a finding. Keep unresolved cases explicitly uncertain.
 
-Distinguish a missing check from an existing check ignored or misapplied, missing
-or stale context, an insufficient mode/budget, and incorrect feedback. Identify
-the precise instruction or decision that would change future behavior. Prefer
-repairing retrieval, execution, or validation over adding a duplicate rule.
+Distinguish missing, ignored or misapplied checks, missing/stale context,
+insufficient mode/budget, and incorrect feedback. Identify the instruction or
+decision that would change behavior. Prefer repairing retrieval, execution or
+validation over adding duplicate rules.
 
 For upstream attribution, inspect the original plan/design and report using the
 information available at that time. A warning already raised, an explicitly
@@ -121,8 +125,8 @@ For each material lesson show source, failure mechanism, cause, owning stage,
 project/general scope, proposed change, validation, and cost tradeoff. Separate
 verified lessons, hypotheses, and deferred work. A no-change conclusion is valid.
 
-Keep a useful model proposal to one short card after the review result. Omit
-empty learning/model sections and suppressed proposals. Return only a concise
-handoff when a full report artifact was requested. Never imply that a lesson,
+Keep model proposals to one short card after the result. Omit empty
+learning/model sections and suppressed proposals. For a full report artifact,
+give a concise handoff and any independently requested outputs. Never imply that a lesson,
 policy, PR, model switch, or background reminder was saved or applied unless the
 corresponding action actually succeeded.

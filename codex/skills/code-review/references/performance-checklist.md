@@ -124,8 +124,23 @@ When TTFB is slow (> 800ms), check each component in DevTools Network waterfall:
 2. **Identify slow interactions** — open DevTools → Performance panel → record while interacting; look for long tasks triggered by clicks/keystrokes
 3. **Test on mid-range Android** — INP issues often only surface on slower hardware; use a real device or DevTools CPU throttling (4×–6× slowdown)
 
-```bash
-…233 tokens truncated…d LIMIT |
+### Existing measurement evidence
+
+Use existing reports and approved tools or data within the main skill's cost
+and approval gate. If evidence is unavailable, record the verification limit.
+
+- Inspect existing Lighthouse reports for loading, interactivity and layout-shift evidence.
+- Inspect existing webpack or Vite bundle-analysis reports and bundle-size results for large dependencies and initial-load cost.
+- Inspect existing Web Vitals telemetry for LCP, INP and CLS. Where available,
+  use INP attribution to distinguish input delay, processing duration and
+  presentation delay, and identify the affected interaction target.
+
+## Common Anti-Patterns
+
+| Anti-Pattern | Impact | Fix |
+|---|---|---|
+| N+1 queries | Linear DB load growth | Use joins, includes, or batch loading |
+| Unbounded queries | Memory exhaustion, timeouts | Always paginate, add LIMIT |
 | Missing indexes | Slow reads as data grows | Add indexes for filtered/sorted columns |
 | Layout thrashing | Jank, dropped frames | Batch DOM reads, then batch writes |
 | Unoptimized images | Slow LCP, wasted bandwidth | Use WebP, responsive sizes, lazy load |

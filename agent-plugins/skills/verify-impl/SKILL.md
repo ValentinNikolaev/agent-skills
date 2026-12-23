@@ -41,6 +41,8 @@ Record one status per requirement:
 
 For each non-`PASS` result, cite the spec quote, the current code or test evidence, the scenario affected, and the smallest correction or verification step. Use `MISSING` only after a documented search of plausible implementation paths. A passing test supports `PASS` only when its assertions cover the actual obligation. Do not invent a confidence percentage.
 
+For uniqueness, grouping, or per-unit limits, compare the units in the spec and code. Where they differ, trace a reachable input that holds one unit fixed and varies the other. Check the final result, including any downstream reconciliation, and whether the test would catch a mismatch. A weak test alone leaves an evidence gap. Code evidence may still establish conformance.
+
 After the first pass, re-read every non-`PASS` requirement and its candidate code path. Check whether another mechanism satisfies it and whether the spec is outdated or internally inconsistent. Record a spec defect separately; do not silently excuse code divergence or treat an invalid spec as immutable truth.
 
 Check cross-cutting contracts only when the spec imposes them: dependency direction, authorization, data safety, lifecycle, concurrency, recovery, and public interfaces. Mark inapplicable dimensions rather than filling them with generic concerns.

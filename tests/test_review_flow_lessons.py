@@ -95,6 +95,29 @@ class QuoteFidelityContractTests(unittest.TestCase):
                      "diff prefixes and whitespace", "Give the trace separately", "reconstructed code"):
             self.assertIn(term, report)
 
+    def test_claim_quotes_distinguish_observations_from_the_review_rules(self):
+        # Bind the evidence obligation and its exception in the actual guidance.
+        # Independent reversal controls showed that isolated keywords pass wrong-source rules.
+        obligations = {
+            "verify-review-claims.md": (
+                "For each finding or coverage claim, choose a short verbatim single-line anchor "
+                "in supplied text for the observed fact from the correct artifact and revision."
+            ),
+            "report-contract.md": (
+                "For findings and coverage, anchor each observed fact with a short exact substring "
+                "of supplied source, diff or named before-image, matching artifact and revision."
+            ),
+        }
+        criteria = "Review instructions supply only criteria unless themselves under review."
+        for filename, obligation in obligations.items():
+            with self.subTest(reference=filename):
+                paragraphs = read("code-review", "references", filename).split("\n\n")
+                guidance = next(paragraph for paragraph in paragraphs if paragraph.startswith(
+                    "**Witness and quote fidelity:**" if filename == "verify-review-claims.md"
+                    else "For findings and coverage,"
+                ))
+                self.assertIn(f"{obligation} {criteria}", guidance)
+
 
 class FullRunContractTests(unittest.TestCase):
     """Case: a wire test pinned that a loopback-style address downloads; only touched packages were run."""
@@ -157,22 +180,31 @@ class UserDeletionReviewMissTests(unittest.TestCase):
         ),
     }
 
+    LOCATIONS = {
+        "Compensation addressed by identifier": "conditional-cross-system.md",
+        "Advice text chosen by code and state": "conditional-ui-and-advice.md",
+        "Tests that replace the checked component": "conditional-test-and-design.md",
+    }
+
     def test_each_section_names_its_trigger_checks_and_evidence(self):
-        checks = read("code-review", "references", "conditional-checks.md")
         for heading, terms in self.CHECKS.items():
+            checks = read("code-review", "references", self.LOCATIONS[heading])
             text = section(checks, heading)
             for term in terms:
                 with self.subTest(heading=heading, term=term):
                     self.assertIn(term, text)
 
     def test_contents_and_skill_link_every_section(self):
-        target = REFERENCES / "conditional-checks.md"
         skill = read("code-review", "SKILL.md")
-        checks = target.read_text(encoding="utf-8")
+        legacy = (REFERENCES / "conditional-checks.md").read_text(encoding="utf-8")
         for heading in self.CHECKS:
             with self.subTest(heading=heading):
+                target = REFERENCES / self.LOCATIONS[heading]
+                checks = target.read_text(encoding="utf-8")
                 self.assertTrue(links_to_heading(skill, target, heading))
                 self.assertIn(f"(#{slug(heading)})", checks)
+                self.assertIn(f"(#{slug(heading)})", legacy)
+                self.assertIn(f"({target.name}#{slug(heading)})", section(legacy, heading))
 
 
 class WaitingAndHungJobTests(unittest.TestCase):
@@ -247,7 +279,7 @@ class RepinDefaultsTests(unittest.TestCase):
     passing nil; the reviewer saw the changed doc comment and filed it as open, not as a finding."""
 
     def setUp(self):
-        self.dependencies = section(read("code-review", "references", "conditional-checks.md"), "Dependencies and lockfiles")
+        self.dependencies = section(read("code-review", "references", "conditional-build-and-dependencies.md"), "Dependencies and lockfiles")
 
     def test_a_pin_change_compares_defaults_against_each_caller_contract(self):
         for phrase in ("When a pin changes", "changed default", "zero, nil or omitted argument", "its own contract",
