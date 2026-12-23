@@ -429,6 +429,17 @@ assessed observations and owner approval; evidence and outcomes from prior
 deliveries cannot qualify it. The correction distinguishes unknown coverage
 from established coverage gaps without changing the strict gate.
 
+The corrected report command passes `--input -` and the selected depth.
+Compare v55.1.0 with delivery
+`1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4`
+under plan
+`a605dd6da78ca9e37ec82addedd3c49945199340f997123fdc10d835bae1f7b8`.
+The 19 paths, 16 scenarios, grading rules and context limits stay the same.
+Register a fresh study with four controls and 128 first attempts, including
+48 observations with `input_steps`. Preserve all prior stops. Earlier answers,
+controls and approvals cannot qualify this delivery. Require independent
+assessment and owner confirmation before release.
+
 Only the six trusted scenarios whose `expected_skills` include `code-review`
 use the revised metric, on both deliveries and in both native clients, in
 each explicitly registered context-metric comparison. The

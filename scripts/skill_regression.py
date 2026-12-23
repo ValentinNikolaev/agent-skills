@@ -416,12 +416,14 @@ V56_REVIEW_CONTEXT = "114eb6d739e4d5e04042e83a82dd610e97175817766fde65ddaf8fa64f
 
 V56_REVIEW_GUIDES = "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655"
 V56_REVIEW_COVERAGE = "8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744"
+V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 
 
 def _review_context_deliveries(deliveries):
     return deliveries in ([SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_GUIDES],
-                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_COVERAGE])
+                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_COVERAGE],
+                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN])
 
 
 # Each reviewed delivery has its own chain of plan identities. No evidence,
@@ -466,6 +468,12 @@ def v56_plans(deliveries):
             original="0228e8c70ecc96a9fb567437d9743292f3ad1105c091c2ceee9a831d7d78c0e0",
             corrected="90ff0ecb5cb4752982aa908ab81a98989badd8d121a8aa8cabd312c1044a0655",
             selected="c958e77453b979b6fa77853ea75dbd824c152f7189461dd746b0d8afe7d6c006",
+        )
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN]:
+        return V56Plans(
+            original="e66f713a3408dbda11a412f5b74d58f779671c61a424d85c7042db4df98ddebc",
+            corrected="b907e9068d00092e0464db21cf4fb8944fea6cdb45b30e4140fd0e53fd715cf4",
+            selected="554709fccb3bb8a9adb7c8ba456293766ca4234d656cef33e22bac38804f68bf",
         )
     return None
 
