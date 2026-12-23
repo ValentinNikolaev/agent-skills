@@ -833,6 +833,95 @@ class TrustedV56Impact(unittest.TestCase):
                 gate.subscription_template(selected)
             maps[key] = removed
 
+    def test_review_coverage_requires_its_own_scope_and_subscription_plan(self):
+        pair = ["2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+                "8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744"]
+        guides = [pair[0], gate.V56_REVIEW_GUIDES]
+        self.assertEqual(gate.v56_plans(pair), (
+            "0228e8c70ecc96a9fb567437d9743292f3ad1105c091c2ceee9a831d7d78c0e0",
+            "90ff0ecb5cb4752982aa908ab81a98989badd8d121a8aa8cabd312c1044a0655",
+            "c958e77453b979b6fa77853ea75dbd824c152f7189461dd746b0d8afe7d6c006"))
+        self.assertNotEqual(gate.v56_plans(pair), gate.v56_plans(guides))
+        self.assertEqual(gate.v56_impact_paths(pair), gate.v56_impact_paths(guides))
+        self.assertEqual(len(gate.v56_impact_paths(pair)), 19)
+        self.assertTrue(gate._review_context_pair({"deliveries": pair}))
+        self.assertTrue(gate._review_context_pair({"deliveries": guides}))
+        for foreign in (pair[::-1], ["a"*64, pair[1]], [pair[0], "a"*64],
+                        [pair[0], gate.V56_REVIEW_CONTEXT], pair + ["a"*64]):
+            with self.subTest(deliveries=foreign):
+                self.assertFalse(gate._review_context_pair({"deliveries": foreign}))
+                self.assertNotEqual(gate.v56_impact_paths(foreign), gate.v56_impact_paths(pair))
+                if foreign != [pair[0], gate.V56_REVIEW_CONTEXT]:
+                    self.assertIsNone(gate.v56_plans(foreign))
+        full, selected = self.selected()
+        full["deliveries"] = selected["deliveries"] = pair
+        key = next(iter(selected["cases"]))
+        with self.assertRaisesRegex(ValueError, "stale v56 routing comparison"):
+            gate.trusted_v56_routes(full)
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full, "a"*40)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.check_subscription_context(selected, key, self.input_result((5, 0)), True)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_context_limit(selected, key, 100)
+        for foreign in (pair[::-1], ["a"*64, pair[1]], [pair[0], "a"*64]):
+            tampered = dict(selected, deliveries=foreign)
+            with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+                gate.subscription_template(tampered)
+            with self.assertRaisesRegex(ValueError, "unexpected subscription input steps"):
+                gate.check_subscription_context(tampered, key, self.input_result((5, 0)), True)
+            self.assertEqual(gate.subscription_context_limit(tampered, key, 140000), gate.CAP)
+
+    def test_review_coverage_preserves_review_guides_schedule(self):
+        baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
+        guides = "85e29dd9af50276a36026fc9f140f8ea226c0c53"
+        coverage = "a0d1d5f3db1d53436625a8354a34cb56027d6f0a"  # Pinned prepared delivery tree.
+        for commit in (baseline, guides, coverage):
+            if subprocess.run(["git", "cat-file", "-e", commit], cwd=ROOT,
+                              capture_output=True).returncode:
+                self.skipTest("historical v56 Git objects are unavailable")
+        selected = []
+        for commit in (guides, coverage):
+            with patch.object(gate, "trusted_v56_routes", side_effect=lambda value: value):
+                raw = gate.plan("v55.1.0", baseline, commit)
+            registration = gate.v56_plans(raw["deliveries"])
+            self.assertIsNotNone(registration)
+            self.assertEqual(gate.digest(raw), registration.original)
+            corrected = gate.trusted_v56_routes(raw)
+            self.assertEqual(gate.digest(corrected), registration.corrected)
+            impact = gate.trusted_v56_impact(corrected, commit)
+            self.assertEqual(gate.digest(impact), registration.selected)
+            self.assertEqual(len(impact["cases"]), 16)
+            self.assertEqual(len(impact["impact"]["canonical_risks"]), 19)
+            selected.append(impact)
+        before, after = selected
+        self.assertEqual(before["deliveries"][1], gate.V56_REVIEW_GUIDES)
+        self.assertEqual(after["deliveries"][1], gate.V56_REVIEW_COVERAGE)
+        self.assertEqual(before["cases"], after["cases"])
+        self.assertEqual(before["impact"]["canonical_risks"], after["impact"]["canonical_risks"])
+        previous, current = map(gate.subscription_template, selected)
+        self.assertEqual(previous["plan"], "2cbb3c53de3536108803da77afa3ad33775404acf8a9889f550d442a3ceab460")
+        self.assertEqual(current["plan"], "d243a5664d7cf89331672399a03f161f449202e9ac478462a22aa6e7cc43b1a3")
+        self.assertNotEqual(previous["plan"], current["plan"])
+        self.assertEqual(dict(previous, plan=current["plan"]), current)
+        self.assertEqual(len(current["pairs"]), 64)
+        self.assertEqual(sum("input_steps" in pair[side] for pair in current["pairs"]
+                             for side in pair["order"]), 48)
+        for pair in current["pairs"]:
+            expected = "code-review" in after["cases"][pair["case"]]["expected_skills"]
+            for side in pair["order"]:
+                self.assertEqual("input_steps" in pair[side], expected)
+        for field in ("changed", "cases", "impact"):
+            tampered = copy.deepcopy(after)
+            if field == "changed":
+                tampered[field].pop()
+            else:
+                tampered[field].pop(next(iter(tampered[field])))
+            with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+                gate.subscription_template(tampered)
+
     def review_guides_context_fixture(self):
         # Match the existing synthetic registered-selection tests, without the
         # historical candidate Git object being necessary for arithmetic tests.
