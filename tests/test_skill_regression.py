@@ -487,6 +487,8 @@ class TrustedV56Impact(unittest.TestCase):
                     activation=gate.digest(["activation", index, side]),
                     provenance=gate.digest(["provenance", index, side]),
                     trace=gate.digest(["trace", index, side]))
+                if "input_steps" in result:
+                    result["input_steps"] = [{"input_tokens": 900, "cache_read_tokens": 0}]
         return evidence
 
     def test_exact_v56_selection_preserves_full_graph_and_corrected_routes(self):
@@ -810,14 +812,161 @@ class TrustedV56Impact(unittest.TestCase):
         consumers = {case["id"] for case in selected["cases"].values()
                      if "code-review" in case["expected_skills"]}
         draft = gate.subscription_template(selected)
-        self.assertEqual(draft["plan"], "1844fde327a092dfedeb49cb1c52ef8fa63c9d5180547046c63ecfbd45e4fa77")
-        self.assertEqual(draft, dict(gate.subscription_template(previous), plan=draft["plan"]))
+        self.assertEqual(draft["plan"], "2cbb3c53de3536108803da77afa3ad33775404acf8a9889f550d442a3ceab460")
+        self.assertEqual(gate.digest([gate.SUBSCRIPTION_FORMAT, selected]),
+                         "1844fde327a092dfedeb49cb1c52ef8fa63c9d5180547046c63ecfbd45e4fa77")
+        projected = copy.deepcopy(draft)
+        stepped = set()
+        for pair in projected["pairs"]:
+            expected = "code-review" in selected["cases"][pair["case"]]["expected_skills"]
+            for side in pair["order"]:
+                self.assertEqual("input_steps" in pair[side], expected)
+                if expected:
+                    self.assertIsNone(pair[side].pop("input_steps"))
+                    stepped.add(pair["case"])
+        self.assertEqual(len(stepped), 6)
+        self.assertEqual(projected, dict(gate.subscription_template(previous), plan=draft["plan"]))
         for key in new:
             self.assertEqual(set(maps[key]), consumers)
             removed = maps.pop(key)
             with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
                 gate.subscription_template(selected)
             maps[key] = removed
+
+    def review_guides_context_fixture(self):
+        # Match the existing synthetic registered-selection tests, without the
+        # historical candidate Git object being necessary for arithmetic tests.
+        _, previous = self.selected()
+        comparison = copy.deepcopy(previous)
+        comparison["deliveries"] = [gate.SUBSCRIPTION_DELIVERIES[0], gate.V56_REVIEW_GUIDES]
+        plans = gate.v56_plans(comparison["deliveries"])
+        comparison["impact"]["source_plan"] = plans.corrected
+        comparison["impact"]["canonical_risks"] = {
+            path: [gate.V56_SCENARIOS[n-1]["id"] for n in numbers]
+            for path, numbers in gate.v56_impact_paths(comparison["deliveries"]).items()}
+        original = gate.v56_plans
+        registered = plans._replace(selected=gate.digest(comparison))
+        patcher = patch.object(gate, "v56_plans", side_effect=lambda deliveries: (
+            registered if deliveries == comparison["deliveries"] else original(deliveries)))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        keys = [key for key, row in comparison["cases"].items() if "code-review" in row["expected_skills"]]
+        self.assertEqual(len(keys), 6)
+        other = next(key for key in comparison["cases"] if key not in keys)
+        return comparison, previous, keys[0], other
+
+    @staticmethod
+    def input_result(*steps):
+        return dict(context_tokens=sum(tokens for tokens, _ in steps), input_steps=[
+            dict(input_tokens=tokens, cache_read_tokens=cached) for tokens, cached in steps])
+
+    def test_review_context_absolute_limits_and_relative_allowance(self):
+        comparison, _, key, _ = self.review_guides_context_fixture()
+        for steps in (((65536, 0), (65536, 0)), ((131072, 90000),),
+                      ((70000, 0), (70000, 8928)), ((131072, 131072), (131072, 131072))):
+            with self.subTest(steps=steps):
+                gate.check_subscription_context(comparison, key, self.input_result(*steps), True)
+        for steps, reason in (
+                (((131073, 131073),), "single-request"),
+                (((65536, 0), (65537, 0)), "uncached-input"),
+                (((70000, 0), (70000, 8927)), "uncached-input")):
+            result = self.input_result(*steps)
+            with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, reason):
+                gate.check_subscription_context(comparison, key, result, True)
+            gate.check_subscription_context(comparison, key, result, False)
+        for baseline, limit in ((3333, 3333), (3334, 3335), (20000, 20006),
+                                (131070, 131076), (140000, 140006)):
+            self.assertEqual(gate.subscription_context_limit(comparison, key, baseline), limit)
+
+    def test_review_context_no_cache_and_single_step_keep_old_limits(self):
+        comparison, _, key, _ = self.review_guides_context_fixture()
+        for baseline in (3333, 3334, 20000, 131070, 131072, 140000):
+            for total in (gate.context_limit(baseline), gate.context_limit(baseline)+1):
+                for steps in (((total, 0),), ((total, total),), ((total-1, 0), (1, 0))):
+                    result = self.input_result(*steps)
+                    try:
+                        gate.check_subscription_context(comparison, key, result, True)
+                        passed = total <= gate.subscription_context_limit(comparison, key, baseline)
+                    except ValueError:
+                        passed = False
+                    self.assertEqual(passed, total <= gate.context_limit(baseline))
+
+    def test_review_context_rejects_malformed_steps_on_both_sides(self):
+        comparison, _, key, _ = self.review_guides_context_fixture()
+        valid = self.input_result((5, 2), (7, 3))
+        malformed = [dict(context_tokens=12), dict(valid, input_steps=[]),
+                     dict(valid, input_steps=None), dict(valid, input_steps=tuple(valid["input_steps"])),
+                     dict(valid, context_tokens=True), dict(valid, context_tokens=0),
+                     dict(valid, context_tokens=2**31), dict(valid, context_tokens=13)]
+        for bad in (None, {}, {"input_tokens": 5}, {"cache_read_tokens": 2},
+                    {"input_tokens": 5, "cache_read_tokens": 2, "extra": 1},
+                    {"input_tokens": True, "cache_read_tokens": 0},
+                    {"input_tokens": 0, "cache_read_tokens": 0},
+                    {"input_tokens": 2**31, "cache_read_tokens": 0},
+                    {"input_tokens": 5.0, "cache_read_tokens": 0},
+                    {"input_tokens": 5, "cache_read_tokens": True},
+                    {"input_tokens": 5, "cache_read_tokens": -1},
+                    {"input_tokens": 5, "cache_read_tokens": 6}):
+            malformed.append(dict(valid, input_steps=[bad, valid["input_steps"][1]]))
+        for candidate in (False, True):
+            for result in malformed:
+                with self.subTest(candidate=candidate, result=result), self.assertRaises(ValueError):
+                    gate.check_subscription_context(comparison, key, result, candidate)
+        for bad in (True, 0, 2**31, 1.5):
+            with self.assertRaises(ValueError):
+                gate.subscription_context_limit(comparison, key, bad)
+
+    def test_review_context_scope_and_stale_plan_fail_closed(self):
+        comparison, previous, key, other = self.review_guides_context_fixture()
+        for plan, case in ((comparison, other), (previous, key)):
+            with self.subTest(case=case, deliveries=plan["deliveries"]):
+                self.assertEqual(gate.subscription_context_limit(plan, case, 140000), gate.CAP)
+                gate.check_subscription_context(plan, case, {"context_tokens":gate.CAP}, True)
+                gate.check_subscription_context(plan, case, {"context_tokens":gate.CAP+1}, False)
+                with self.assertRaisesRegex(ValueError, "absolute"):
+                    gate.check_subscription_context(plan, case, {"context_tokens":gate.CAP+1}, True)
+                with self.assertRaisesRegex(ValueError, "unexpected"):
+                    gate.check_subscription_context(plan, case, self.input_result((5, 0)), True)
+        stale = copy.deepcopy(comparison)
+        stale["cases"][key]["expected_skills"] = []
+        with self.assertRaisesRegex(ValueError, "stale trusted"):
+            gate.check_subscription_context(stale, key, self.input_result((5, 0)), True)
+        with self.assertRaisesRegex(ValueError, "stale trusted"):
+            gate.subscription_context_limit(stale, key, 100)
+        stale["baseline"] = "a"*40
+        stale.pop("impact")
+        with self.assertRaisesRegex(ValueError, "stale trusted"):
+            gate.subscription_plan(stale)
+
+    def test_review_context_final_decision_enforces_full_growth_and_absolute_bounds(self):
+        comparison, _, key, other = self.review_guides_context_fixture()
+        evidence = self.complete_evidence(comparison)
+        index = next(i for i, pair in enumerate(evidence["pairs"]) if pair["case"] == key)
+        other_index = next(i for i, pair in enumerate(evidence["pairs"]) if pair["case"] == other)
+        pair = evidence["pairs"][index]
+        pair["baseline"].update(self.input_result((70000, 0), (70000, 0)))
+        pair["candidate"].update(self.input_result((70000, 0), (70006, 9000)))
+        self.assertIn("subscription", gate.subscription_decision(comparison, evidence))
+        for replacement, reason in ((self.input_result((70000, 0), (70007, 9000)), "candidate floor or regression"),
+                                    (self.input_result((131073, 131073),), "single-request"),
+                                    (self.input_result((70000, 0), (70000, 0)), "uncached-input")):
+            bad = copy.deepcopy(evidence)
+            bad["pairs"][index]["candidate"].update(replacement)
+            with self.assertRaisesRegex(ValueError, reason):
+                gate.subscription_decision(comparison, bad)
+        for side in ("baseline", "candidate"):
+            bad = copy.deepcopy(evidence)
+            del bad["pairs"][index][side]["input_steps"]
+            with self.assertRaises(ValueError):
+                gate.subscription_decision(comparison, bad)
+            bad = copy.deepcopy(evidence)
+            bad["pairs"][other_index][side]["input_steps"] = [{"input_tokens":900, "cache_read_tokens":0}]
+            with self.assertRaises(ValueError):
+                gate.subscription_decision(comparison, bad)
+        bad = copy.deepcopy(evidence)
+        bad["plan"] = gate.digest([gate.SUBSCRIPTION_FORMAT, comparison])
+        with self.assertRaisesRegex(ValueError, "stale subscription plan"):
+            gate.subscription_decision(comparison, bad)
 
     def test_registered_original_graph_when_historical_objects_are_available(self):
         baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"

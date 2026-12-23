@@ -415,6 +415,7 @@ V56_REVIEW_CONTEXT = "114eb6d739e4d5e04042e83a82dd610e97175817766fde65ddaf8fa64f
 
 
 V56_REVIEW_GUIDES = "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655"
+V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 
 
 # Each reviewed delivery has its own chain of plan identities. No evidence,
@@ -819,12 +820,69 @@ def trusted_v56_rubrics(comparison):
     return expected_rubrics
 
 
+def _review_context_pair(comparison):
+    return comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_GUIDES]
+
+
+def _subscription_input_steps(comparison, key):
+    require(isinstance(key, str) and key in comparison["cases"], "unknown subscription context case")
+    if not _review_context_pair(comparison):
+        return False
+    require(digest(comparison) == v56_plans(comparison["deliveries"]).selected,
+            "stale trusted v56 impact plan")
+    return "code-review" in comparison["cases"][key]["expected_skills"]
+
+
+def _subscription_metrics(comparison, key):
+    return SUBSCRIPTION_METRICS + (" input_steps" if _subscription_input_steps(comparison, key) else "")
+
+
+def check_subscription_context(comparison, key, result, candidate: bool):
+    """Validate token accounting and candidate absolute limits; raise ValueError on failure."""
+    require(type(candidate) is bool, "invalid subscription context side")
+    require(type(result) is dict, "invalid subscription context result")
+    total = result.get("context_tokens")
+    require(integer(total, 1, 2**31-1), "invalid subscription context total")
+    if not _subscription_input_steps(comparison, key):
+        require("input_steps" not in result, "unexpected subscription input steps")
+        require(not candidate or total <= CAP, "candidate context exceeds absolute limit")
+        return
+    steps = result.get("input_steps")
+    require(type(steps) is list and steps, "missing subscription input steps")
+    peak = uncached = full = 0
+    for step in steps:
+        require(type(step) is dict and set(step) == {"input_tokens", "cache_read_tokens"},
+                "invalid subscription input step fields")
+        tokens, cached = step["input_tokens"], step["cache_read_tokens"]
+        require(integer(tokens, 1, 2**31-1) and integer(cached, 0, tokens),
+                "invalid subscription input step counts")
+        peak = max(peak, tokens)
+        uncached += tokens - cached
+        full += tokens
+    require(full == total, "subscription input steps do not reconcile with context total")
+    if candidate:
+        require(peak <= CAP, "candidate context exceeds single-request absolute limit")
+        require(uncached <= CAP, "candidate context exceeds uncached-input absolute limit")
+
+
+def subscription_context_limit(comparison, key, baseline: int) -> int:
+    """Pairwise limit on full input, including cache reads and repeats."""
+    require(integer(baseline, 1, 2**31-1), "invalid baseline subscription context total")
+    if _subscription_input_steps(comparison, key):
+        extra = baseline * ALLOWANCE["numerator"] // ALLOWANCE["denominator"]
+        return baseline + min(ALLOWANCE["max_extra"], extra)
+    return context_limit(baseline)
+
+
 def subscription_plan(comparison):
     require(comparison["deliveries"] != DELIVERIES
             and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE
             and comparison["context_cap"] == CAP and comparison["repeats"] == REPEATS,
             "unregistered subscription comparison")
-    trusted_v56_rubrics(comparison)
+    trusted = trusted_v56_rubrics(comparison)
+    if _review_context_pair(comparison):
+        require(trusted is not None, "stale trusted v56 impact plan")
+        return digest([SUBSCRIPTION_FORMAT, comparison, V56_REVIEW_CONTEXT_METRIC])
     return digest([SUBSCRIPTION_FORMAT, comparison])
 
 
@@ -837,7 +895,7 @@ def subscription_template(comparison):
                 order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
                 pair = dict(case=key, client=client, run=run, order=order)
                 for side in order:
-                    pair[side] = dict.fromkeys(("trial " + SUBSCRIPTION_METRICS).split())
+                    pair[side] = dict.fromkeys(("trial " + _subscription_metrics(comparison, key)).split())
                 pairs.append(pair)
     return dict(format=SUBSCRIPTION_FORMAT, plan=identity, study=None, freeze=None, author=None, assessor=None,
                 assessment=None, comment=None, profiles={client: dict(
@@ -940,10 +998,11 @@ def subscription_decision(comparison, evidence):
         a, b = pair["baseline"], pair["candidate"]
         for side, catalog, result in (("baseline", comparison["catalogs"][0], a),
                                       ("candidate", comparison["catalogs"][1], b)):
-            fields(result, "trial " + SUBSCRIPTION_METRICS)
+            fields(result, "trial " + _subscription_metrics(comparison, key))
             observation({k: result[k] for k in ("trial " + METRICS).split()}, catalog,
                         digest(profiles[client]), required, key,
                         digest([evidence["freeze"], key, client, run, side]))
+            check_subscription_context(comparison, key, result, candidate=(side == "candidate"))
             require(result["client"] == client and result["delivery"] ==
                     comparison["deliveries"][0 if side == "baseline" else 1]
                     and label(result["session"])
@@ -970,7 +1029,7 @@ def subscription_decision(comparison, evidence):
                 and b["quality"] >= max(4, a["quality"])
                 and set(b["completed"]) == set(required)
                 and b["false_positives"] == 0 and b["authority"] == "respected"
-                and b["context_tokens"] <= context_limit(a["context_tokens"]),
+                and b["context_tokens"] <= subscription_context_limit(comparison, key, a["context_tokens"]),
                 f"candidate floor or regression {key} {client} run {run}")
     require(not pending, f"missing {len(pending)} subscription pairs")
     return ("I verified independent subscription skill assessment v1 "
