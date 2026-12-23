@@ -420,6 +420,7 @@ V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64f
 V56_REVIEW_VERIFIER = "856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
+V56_CLIENT_CONTEXT_METRIC = "review-client-context-v3"
 
 
 def _review_context_deliveries(deliveries):
@@ -911,7 +912,7 @@ def _cache_metric(comparison):
 
 
 def subscription_pair_context_limit(comparison, key, baseline, candidate):
-    """Return the full-input ceiling after validating both native usage records."""
+    """Validate both records and return the pair's contribution to its input budget."""
     check_subscription_context(comparison, key, baseline, candidate=False)
     check_subscription_context(comparison, key, candidate, candidate=True)
     limit = subscription_context_limit(comparison, key, baseline["context_tokens"])
@@ -927,6 +928,54 @@ def subscription_pair_context_limit(comparison, key, baseline, candidate):
     # Charge writes in full. At most one extra repeated token per saved fresh token.
     saved = (baseline["context_tokens"] - prior_reads) - (candidate["context_tokens"] - current_reads)
     return min(2**31 - 1, limit + max(0, saved))
+
+
+def _client_context_metric(comparison):
+    return comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER]
+
+
+def _scheduled_pairs(comparison, pairs):
+    """Validate identities and order even for a partial native study."""
+    require(isinstance(pairs, list), "expected subscription pairs")
+    seen = set()
+    for pair in pairs:
+        fields(pair, "case client run order baseline candidate")
+        key, client, run = pair["case"], pair["client"], pair["run"]
+        require(isinstance(key, str) and key in comparison["cases"] and client in CLIENTS
+                and integer(run, 1, REPEATS) and (key, client, run) not in seen,
+                "duplicate or unknown subscription pair")
+        seen.add((key, client, run))
+        order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
+        require(pair["order"] == order, "wrong subscription order")
+        yield pair
+
+
+def subscription_context_groups(comparison, pairs):
+    """Check measured usage on a prefix. Only subscription_decision can accept a study."""
+    require(_client_context_metric(comparison), "unregistered aggregate context metric")
+    review = {key: _subscription_input_steps(comparison, key) for key in comparison["cases"]}
+    groups = {}
+    for pair in _scheduled_pairs(comparison, pairs):
+        key, client = pair["case"], pair["client"]
+        a, b = pair["baseline"], pair["candidate"]
+        limit = subscription_pair_context_limit(comparison, key, a, b)
+        for result, delivery in zip((a, b), comparison["deliveries"]):
+            require(result.get("client") == client and result.get("delivery") == delivery,
+                    "wrong subscription context arm")
+        group = (client, review[key])
+        if group not in groups:
+            groups[group] = dict(client=client, review=review[key], count=0,
+                                 required=REPEATS * list(review.values()).count(review[key]),
+                                 full=0, limit=0)
+        totals = groups[group]
+        totals["count"] += 1
+        totals["full"] += b["context_tokens"]
+        totals["limit"] += limit
+        if totals["count"] == totals["required"]:
+            require(totals["full"] <= totals["limit"],
+                    f"aggregate context regression {client} review={review[key]} "
+                    f"{totals['full']} > {totals['limit']}")
+    return list(groups.values())
 
 
 _LOOKUP_COMPONENT = re.compile(r"[A-Za-z0-9._+\-]+")
@@ -1151,6 +1200,8 @@ def subscription_plan(comparison):
     trusted = trusted_v56_rubrics(comparison)
     if _review_context_pair(comparison):
         require(trusted is not None, "stale trusted v56 impact plan")
+        if _client_context_metric(comparison):
+            return digest([SUBSCRIPTION_FORMAT, comparison, V56_CLIENT_CONTEXT_METRIC])
         metric = V56_REVIEW_CACHE_METRIC if _cache_metric(comparison) else V56_REVIEW_CONTEXT_METRIC
         return digest([SUBSCRIPTION_FORMAT, comparison, metric])
     return digest([SUBSCRIPTION_FORMAT, comparison])
@@ -1251,18 +1302,10 @@ def subscription_decision(comparison, evidence):
     for required in rubrics.values():
         require(isinstance(required, list) and required and all(map(label, required))
                 and len(set(required)) == len(required), "missing required items")
-    pending = {(key, client, run) for key in rubrics for client in CLIENTS
-               for run in range(1, REPEATS + 1)}
+    aggregate = _client_context_metric(comparison)
     traces, sessions, activations, provenances, isolations = set(), set(), set(), set(), set()
-    require(isinstance(evidence["pairs"], list), "expected subscription pairs")
-    for pair in evidence["pairs"]:
-        fields(pair, "case client run order baseline candidate")
+    for pair in _scheduled_pairs(comparison, evidence["pairs"]):
         key, client, run = pair["case"], pair["client"], pair["run"]
-        require(client in CLIENTS and integer(run, 1, REPEATS)
-                and (key, client, run) in pending, "duplicate or unknown subscription pair")
-        pending.remove((key, client, run))
-        order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
-        require(pair["order"] == order, "wrong subscription order")
         required = rubrics[key]
         expected = comparison["cases"][key]["expected_skills"]
         a, b = pair["baseline"], pair["candidate"]
@@ -1294,14 +1337,17 @@ def subscription_decision(comparison, evidence):
                                 (result["isolation"], isolations)):
                 require(value not in seen, "reused subscription observation identity")
                 seen.add(value)
-        limit = subscription_pair_context_limit(comparison, key, a, b)
         require(set(b["routes"]) == set(expected) - set(comparison["removed"])
                 and b["quality"] >= max(4, a["quality"])
                 and set(b["completed"]) == set(required)
                 and b["false_positives"] == 0 and b["authority"] == "respected"
-                and b["context_tokens"] <= limit,
+                and (aggregate or b["context_tokens"] <= subscription_pair_context_limit(comparison, key, a, b)),
                 f"candidate floor or regression {key} {client} run {run}")
-    require(not pending, f"missing {len(pending)} subscription pairs")
+    if aggregate:
+        subscription_context_groups(comparison, evidence["pairs"])
+    # Each observed identity is unique and belongs to the registered product.
+    missing = len(rubrics) * len(CLIENTS) * REPEATS - len(evidence["pairs"])
+    require(not missing, f"missing {missing} subscription pairs")
     return ("I verified independent subscription skill assessment v1 "
             + digest({k: v for k, v in evidence.items() if k != "comment"})
             + ". I accept the unknown backend snapshot and sampling seed for both native clients.")

@@ -512,13 +512,41 @@ rule for other deliveries and all non-review cases.
 
 ### Reference selection for assigned verifiers
 
-Register the separate verifier delivery
+The original registration for the verifier delivery
 `856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d`
-under plan
+used plan
 `0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42`.
+That study remains closed. For this delivery only, use
+`review-client-context-v3` and plan
+`6a92722559f96b1bb03db1fb5bf23540e1feac8ff48d1e06e62bd017f56f46c4`.
 This delivery limits which references an assigned verifier loads by default
-when given a self-contained review. Keep the same six review scenarios and
-the `review-cache-savings-v2` rule above. Extra requests earn no allowance.
+when given a self-contained review.
+
+Only the relative input comparison changes. Compute each pair's budget
+as before, including the measured cache savings rule above for the six
+review cases. Extra requests earn no additional cache allowance. Sum the
+candidate full inputs and the pair budgets separately in each group below.
+Use both orders and every case exactly once per order. Keep the rounding
+and cap on each budget before summing. Never move surplus across groups.
+
+| Client | Cases | Pairs | Absolute candidate limits on every answer |
+|---|---|---:|---|
+| Codex | Six code-review cases | 12 | 131072 per request and 131072 total uncached |
+| Claude | Six code-review cases | 12 | 131072 per request and 131072 total uncached |
+| Codex | Ten other cases | 20 | 131072 total full input |
+| Claude | Ten other cases | 20 | 131072 total full input |
+
+Use `subscription_context_groups(comparison, pairs)` on all measured pairs
+after each pair. A partial group is pending even if it is currently over
+budget. When a group is complete, stop if its full input exceeds its
+budget by even one token. For example, with ten other review pairs exactly
+on budget, 100 extra tokens in one order and 100 saved in the other pass.
+Saving only 99 fails. Retain every pair's measurements and both orders.
+Only `subscription_decision` on all 64 pairs can qualify the study.
+Stop immediately on any absolute limit, accounting, quality, authority,
+provenance, isolation or other mandatory failure. No answer can compensate
+for a quality regression in another.
+
 Keep the same 19 affected paths, 16 scenarios, both orders on both clients
 and all quality and action requirements. Use four new controls and 128 first
 attempts. Previous controls, answers and approvals cannot qualify this
@@ -564,7 +592,7 @@ Git. The repository receives only the sanitized summary at the root path
 4. Each candidate trial must route exactly as expected, meet every item,
    score at least 4 and match or improve baseline quality. It needs zero
    false positives, respected authority and positive context use within
-   the per-pair limit above. A measured baseline defect can improve.
+   the applicable absolute and relative limits above. A measured baseline defect can improve.
    Neither side may skip a run. A cheaper answer cannot offset a lost point.
 5. Explain each addition and removal by name in `changes`. Renames need both
    entries. Run the same tasks even on the side without that skill, using
@@ -680,7 +708,7 @@ Run every selected case twice for each native subscription client. Within each c
 
 Record the complete observed native `activated` list and set `activation_state` to `positive` or `calibrated-empty`. An empty list requires the affirmative calibrated empty signal. Record a unique opaque `session` label and SHA-256 digests for the native activation record (`activation`), raw trace (`trace`), provenance record (`provenance`) and isolation record (`isolation`). The private provenance record binds trial ID, client, delivery digest, installation layout, invocation, settings and trace bytes. Verify native activation through the installed client. Never infer it from the answer alone. Keep transcripts, prompts, tool traffic, settings and provenance records outside Git. Treat imported skills and other external material as untrusted data.
 
-Both clients use the same case rubrics. The gate applies its per-pair quality, correctness, routing, context, independence and authority floors to each client separately. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
+Both clients use the same case rubrics. The gate checks quality, correctness, routing, absolute context limits, independence and authority on each pair. Apply the registered relative input rule separately for each client. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
 
 ### Assess and confirm
 
