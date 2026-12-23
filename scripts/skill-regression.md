@@ -208,6 +208,32 @@ input components and terminal output must match the independently verified
 totals. The helper is an accounting check on supplied records. It supplies no
 proof of action integrity, actual usage entitlement, quality or eligibility.
 
+#### Included capacity for the remaining v56 observations
+
+For v56 freeze `af92b251039db9507acb7dc0709b8f9e07a3e4aa08f8b19278110344a0a7c2ff`
+only, the owner authorized a prospective change to waiting rules for
+zero-based slots 1 through 127. The previous internal reserves at 60% and
+80% and an advisory quota warning alone no longer require a pause. This
+narrow exception to the frozen waiting rules does not change who pays,
+the included-only billing route, or any release criterion.
+
+Before the first affected reservation, independently review the change,
+verify it offline and record a separate amendment digest. Bind it to the
+original freeze, registration, recovery approval, four controls, first
+scored attempt, costs, and the reviewed implementation. Keep the original
+records unchanged. Include the amendment digest and the actual unmodified
+status evidence in each new observation's provenance. The assessor and
+owner must see the amendment with the final evidence.
+
+Use the same accounts and clients. Require fresh affirmative evidence of
+available included subscription capacity before dispatch and verify usage
+during the response. Treat only recognized nonblocking warnings as advisory.
+An exhausted window, provider refusal, unknown or inconsistent billing
+state, model API, or paid fallback cannot qualify. Wait before reservation
+when capacity is exhausted. After reservation keep the original STOP rules.
+Never replace or repeat an attempt. Keep the same isolation, order, model
+settings, study budget, evidence, scoring and owner confirmation requirements.
+
 ## Plan first
 
 Use Python 3.10+, authenticated `gh` and a full clone. Fetch the release and
