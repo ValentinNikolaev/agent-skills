@@ -480,7 +480,7 @@ does not authenticate the trace or the step sequence.
 
 ### Cache savings in multi-step review
 
-For the corrected report command delivery above only, register a fresh
+For the corrected report command delivery above, register a fresh
 comparison under `review-cache-savings-v2`, plan
 `03e2cae470ab164fcb64379f73ad0de7f47218dccb4162decb58820b85366c36`.
 Keep four new controls and all 128 first attempts. Apply the rule separately
@@ -509,6 +509,21 @@ The 131072 peak and uncached limits, required evidence, quality, authority,
 activation, false-positive and STOP checks still apply to every candidate.
 A failed quality check cannot be offset by any savings. Keep the original
 rule for other deliveries and all non-review cases.
+
+### Reference selection for assigned verifiers
+
+Register the separate verifier delivery
+`856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d`
+under plan
+`0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42`.
+This delivery limits which references an assigned verifier loads by default
+when given a self-contained review. Keep the same six review scenarios and
+the `review-cache-savings-v2` rule above. Extra requests earn no allowance.
+Keep the same 19 affected paths, 16 scenarios, both orders on both clients
+and all quality and action requirements. Use four new controls and 128 first
+attempts. Previous controls, answers and approvals cannot qualify this
+delivery. Keep every STOP closed and require independent assessment and
+owner confirmation before release.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
