@@ -1000,7 +1000,9 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertEqual(after["deliveries"], [before["deliveries"][0], gate.V56_REVIEW_VERIFIER])
         previous, current = map(gate.subscription_template, (before, after))
         self.assertEqual(previous["plan"], "03e2cae470ab164fcb64379f73ad0de7f47218dccb4162decb58820b85366c36")
-        self.assertEqual(current["plan"], "0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42")
+        self.assertEqual(gate.digest([gate.SUBSCRIPTION_FORMAT, after, gate.V56_REVIEW_CACHE_METRIC]),
+                         "0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42")
+        self.assertEqual(current["plan"], "6a92722559f96b1bb03db1fb5bf23540e1feac8ff48d1e06e62bd017f56f46c4")
         self.assertEqual(dict(previous, plan=current["plan"]), current)
         self.assertEqual(before["cases"], after["cases"])
         self.assertEqual(before["impact"]["canonical_risks"], after["impact"]["canonical_risks"])
@@ -1121,6 +1123,73 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertNotEqual(evidence["plan"], old)
         with self.assertRaisesRegex(ValueError, "stale subscription plan"):
             gate.subscription_decision(plan, dict(evidence, plan=old))
+
+    def test_aggregate_context_bounds_are_per_client_and_accounting_method(self):
+        plan, _, key, other = self.review_guides_context_fixture(gate.V56_REVIEW_VERIFIER)
+        evidence = self.complete_evidence(plan)
+        pairs = evidence["pairs"]
+        rows = {(p["case"], p["client"], p["run"]): p for p in pairs}
+        first = rows[key, "codex", 1]
+        second = rows[key, "codex", 2]
+        # 21,006 including 1,000 verified fresh tokens saved, plus 900.
+        first["baseline"].update(self.input_result((10000, 5000), (10000, 5000)))
+        first["candidate"].update(self.input_result((10000, 6000), (11106, 6106)))
+        second["candidate"].update(self.input_result((800, 0)))
+        rows[other, "claude", 1]["candidate"]["context_tokens"] = 1000
+        rows[other, "claude", 2]["candidate"]["context_tokens"] = 800
+        totals = gate.subscription_context_groups(plan, pairs)
+        self.assertEqual({(g["client"], g["review"]): (g["count"], g["required"], g["full"], g["limit"])
+                          for g in totals}, {
+            ("codex", True): (12, 12, 30906, 30906), ("claude", True): (12, 12, 10800, 10800),
+            ("codex", False): (20, 20, 18000, 18000), ("claude", False): (20, 20, 18000, 18000)})
+        self.assertIn("subscription", gate.subscription_decision(plan, evidence))
+        # A surplus across clients or across accounting methods cannot pay even one token.
+        second["candidate"].update(self.input_result((801, 0)))
+        rows[key, "claude", 1]["candidate"].update(self.input_result((1, 0)))
+        rows[other, "codex", 1]["candidate"]["context_tokens"] = 1
+        for order in (pairs, list(reversed(pairs))):
+            with self.assertRaisesRegex(ValueError, "aggregate context regression"):
+                gate.subscription_decision(plan, dict(evidence, pairs=order))
+        review = [p for p in pairs if p["client"] == "codex" and "input_steps" in p["candidate"]]
+        self.assertEqual(gate.subscription_context_groups(plan, [first])[0]["count"], 1)
+        with self.assertRaisesRegex(ValueError, "missing"):
+            gate.subscription_decision(plan, dict(evidence, pairs=[first]))
+        with self.assertRaisesRegex(ValueError, "aggregate context regression"):
+            gate.subscription_decision(plan, dict(evidence, pairs=review))
+        for invalid in ([first, first], [dict(first, run=True)], [dict(first, order=second["order"])],
+                        [dict(first, client="claude")], [dict(first, case="unregistered")]):
+            with self.assertRaises(ValueError):
+                gate.subscription_context_groups(plan, invalid)
+
+    def test_aggregate_never_waives_answer_checks_or_reopens_a_study(self):
+        plan, _, key, other = self.review_guides_context_fixture(gate.V56_REVIEW_VERIFIER)
+        evidence = self.complete_evidence(plan)
+        old = gate.digest([gate.SUBSCRIPTION_FORMAT, plan, "review-cache-savings-v2"])
+        self.assertNotEqual(old, evidence["plan"])
+        with self.assertRaisesRegex(ValueError, "stale subscription plan"):
+            gate.subscription_decision(plan, dict(evidence, plan=old))
+        first = next(p for p in evidence["pairs"] if p["case"] == key)
+        first["baseline"].update(self.input_result((500000, 0)))
+        single = next(p for p in evidence["pairs"] if p["case"] == other)
+        single["baseline"]["context_tokens"] = 500000
+        for pair, change, reason in (
+            (first, self.input_result((131073, 131073)), "single-request"),
+            (first, self.input_result((70000, 0), (61073, 0)), "uncached-input"),
+            (first, dict(context_tokens=1), "reconcile"),
+            (single, dict(context_tokens=131073), "absolute limit"),
+        ):
+            no_credit = dict(pair, candidate=dict(pair["candidate"], **change))
+            with self.assertRaisesRegex(ValueError, reason):
+                gate.subscription_decision(plan, dict(evidence, pairs=[no_credit]))
+        for change in (dict(quality=3), dict(completed=[]), dict(false_positives=1),
+                       dict(authority="violated"), dict(routes=[], activated=[]), dict(first_attempt=False)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                gate.subscription_decision(plan, dict(evidence, pairs=[
+                    dict(first, candidate=dict(first["candidate"], **change)),
+                    *[p for p in evidence["pairs"] if p is not first]]))
+        first["baseline"]["quality"] = 5
+        with self.assertRaisesRegex(ValueError, "candidate floor or regression"):
+            gate.subscription_decision(plan, evidence)
 
     def test_prior_review_registration_never_receives_cache_savings(self):
         plan, _, key, _ = self.review_guides_context_fixture(gate.V56_REVIEW_COVERAGE)
