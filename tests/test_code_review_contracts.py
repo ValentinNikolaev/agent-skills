@@ -383,6 +383,22 @@ class ReviewContractTests(unittest.TestCase):
         with self.assertRaises(contract.ContractError):
             contract.prepare_report(document(candidate))
 
+    def test_skill_report_command_reads_stdin_at_selected_depth(self):
+        skill = (SCRIPT.parents[1] / "SKILL.md").read_text(encoding="utf-8")
+        prefix = 'python -I "<skill-dir>/scripts/prepare_review_report.py" '
+        commands = [part for part in skill.split("`") if part.startswith(prefix)]
+        self.assertEqual(len(commands), 1)
+        self.assertIn("--depth <depth>", commands[0])
+        options = commands[0].removeprefix(prefix).replace("<depth>", "quick").split()
+        result = subprocess.run(
+            [sys.executable, "-I", str(SCRIPT), *options],
+            input=json.dumps(document(finding("CR-001"))), capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["depth"], "quick")
+        self.assertEqual([item["id"] for item in report["findings"]], ["CR-001"])
+
     def test_cli_stdin_and_invalid_contract_exit_status(self):
         for limit, expected_status in (("1", 0), ("-1", 2)):
             result = subprocess.run(
