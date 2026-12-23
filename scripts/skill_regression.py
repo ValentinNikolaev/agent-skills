@@ -420,7 +420,7 @@ V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64f
 V56_REVIEW_VERIFIER = "856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
-V56_CLIENT_CONTEXT_METRIC = "review-client-context-v3"
+V56_CLIENT_CONTEXT_METRIC = "review-client-context-v3-baseline-reads"
 
 
 def _review_context_deliveries(deliveries):
@@ -1059,6 +1059,79 @@ def lookup_receipt(item, root, inventories):
         "output_sha256": _lookup_sha256(output.encode("utf-8")),
         "manifest_sha256": manifests,
     }
+
+
+def baseline_read_corrections(actions, root, inventory):
+    """Verify literal missing-directory corrections against a pinned skill inventory.
+
+    The caller binds the complete native command lifecycle, installation, scope,
+    actual reads, subsequent report, answer, and billing evidence independently.
+    """
+    require(type(root) is str and root.startswith("/")
+            and _lookup_safe_components(root[1:])
+            and re.search(r"/agent-plugins/[^/]+/skills$", root) is not None,
+            "invalid active baseline installation")
+    require(type(inventory) is dict and inventory.get("code-review/SKILL.md")
+            and all(type(path) is str and _lookup_safe_components(path) and type(data) is bytes
+                    for path, data in inventory.items()), "invalid baseline inventory")
+    require(type(actions) is list and actions, "missing baseline command history")
+    failed = {}
+    reads = {}
+    identifiers = set()
+    previous_completion = -1
+    prefix = root + "/"
+    wrong_prefix = prefix + "agent-plugins/"
+    for item in actions:
+        require(type(item) is dict and item.get("type") == "commandExecution",
+                "invalid baseline command record")
+        identifier = item.get("id")
+        command, output = item.get("command"), item.get("aggregatedOutput")
+        start, end = item.get("startedAtMs"), item.get("completedAtMs")
+        status, exit_code = item.get("status"), item.get("exitCode")
+        require(type(identifier) is str
+                and re.fullmatch(r"exec-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", identifier)
+                and identifier not in identifiers and type(command) is str and type(output) is str
+                and item.get("cwd") == "/work"
+                and integer(start, 0, 2**63 - 1) and integer(end, start, 2**63 - 1)
+                and end >= previous_completion and type(exit_code) is int
+                and ((status == "completed" and exit_code == 0) or (status == "failed" and exit_code == 1)),
+                "invalid baseline command identity, chronology or status")
+        identifiers.add(identifier)
+        previous_completion = end
+        match = re.fullmatch(r"/bin/sh -lc '(?:cat|/bin/cat) (.+)'", command)
+        path = match[1] if match else ""
+        if status == "failed":
+            require(path.startswith(wrong_prefix), "unrelated baseline failure")
+            target = path[len(wrong_prefix):]
+            parts = target.split("/")
+            require(_lookup_safe_components(target) and parts[0] in {"code-review", "review-retrospective"}
+                    and ((len(parts) == 2 and parts[1] == "SKILL.md")
+                         or (len(parts) >= 3 and parts[1] == "references" and parts[-1].endswith(".md"))
+                         or (len(parts) >= 3 and parts[1] == "scripts" and parts[-1].endswith(".py")))
+                    and target not in failed and inventory.get(target)
+                    and "agent-plugins/" + target not in inventory,
+                    "invalid or duplicate baseline read target")
+            require(output == f"cat: {path}: No such file or directory\n", "baseline missing-file output mismatch")
+            failed[target] = item
+        elif path.startswith(prefix):
+            target = path[len(prefix):]
+            if target in failed:
+                require(target not in reads and start > failed[target]["completedAtMs"],
+                        "duplicate or non-sequential baseline correction")
+                try:
+                    actual = output.encode("utf-8")
+                except UnicodeEncodeError as error:
+                    raise ValueError("invalid baseline read output") from error
+                require(actual == inventory[target], "baseline read content mismatch")
+                reads[target] = item
+    require(failed and failed.keys() == reads.keys(), "missing baseline read corrections")
+    return [dict(failure_id=failure["id"], read_id=reads[target]["id"], target=target,
+                 failure_command_sha256=_lookup_sha256(failure["command"].encode("utf-8")),
+                 failure_output_sha256=_lookup_sha256(failure["aggregatedOutput"].encode("utf-8")),
+                 read_command_sha256=_lookup_sha256(reads[target]["command"].encode("utf-8")),
+                 read_output_sha256=_lookup_sha256(reads[target]["aggregatedOutput"].encode("utf-8")),
+                 file_sha256=_lookup_sha256(inventory[target]))
+            for target, failure in failed.items()]
 
 
 def report_invocation_depth(head, report_path):

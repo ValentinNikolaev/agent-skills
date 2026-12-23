@@ -1002,7 +1002,9 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertEqual(previous["plan"], "03e2cae470ab164fcb64379f73ad0de7f47218dccb4162decb58820b85366c36")
         self.assertEqual(gate.digest([gate.SUBSCRIPTION_FORMAT, after, gate.V56_REVIEW_CACHE_METRIC]),
                          "0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42")
-        self.assertEqual(current["plan"], "6a92722559f96b1bb03db1fb5bf23540e1feac8ff48d1e06e62bd017f56f46c4")
+        self.assertEqual(gate.digest([gate.SUBSCRIPTION_FORMAT, after, "review-client-context-v3"]),
+                         "6a92722559f96b1bb03db1fb5bf23540e1feac8ff48d1e06e62bd017f56f46c4")
+        self.assertEqual(current["plan"], "d1627ecb9378e36346e58fac27672f0e312c720a75c4d9854aa7385f0f4578f3")
         self.assertEqual(dict(previous, plan=current["plan"]), current)
         self.assertEqual(before["cases"], after["cases"])
         self.assertEqual(before["impact"]["canonical_risks"], after["impact"]["canonical_risks"])
@@ -1168,6 +1170,9 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertNotEqual(old, evidence["plan"])
         with self.assertRaisesRegex(ValueError, "stale subscription plan"):
             gate.subscription_decision(plan, dict(evidence, plan=old))
+        old_aggregate = gate.digest([gate.SUBSCRIPTION_FORMAT, plan, "review-client-context-v3"])
+        with self.assertRaisesRegex(ValueError, "stale subscription plan"):
+            gate.subscription_decision(plan, dict(evidence, plan=old_aggregate))
         first = next(p for p in evidence["pairs"] if p["case"] == key)
         first["baseline"].update(self.input_result((500000, 0)))
         single = next(p for p in evidence["pairs"] if p["case"] == other)
