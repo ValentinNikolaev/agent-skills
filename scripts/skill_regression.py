@@ -874,6 +874,89 @@ def subscription_context_limit(comparison, key, baseline: int) -> int:
     return context_limit(baseline)
 
 
+_LOOKUP_COMPONENT = re.compile(r"[A-Za-z0-9._+\-]+")
+_LOOKUP_HELPER = re.compile(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+\.py")
+_LOOKUP_REQUIRED = {
+    "SKILL.md",
+    "scripts/prepare_review_report.py",
+    "references/verify-review-claims.md",
+}
+
+
+def _lookup_safe_components(path):
+    return all(
+        part not in {".", ".."} and _LOOKUP_COMPONENT.fullmatch(part)
+        for part in path.split("/")
+    )
+
+
+def _lookup_sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _lookup_manifest(inventory, relative, reference, name):
+    if type(inventory) is not dict or not _LOOKUP_REQUIRED <= inventory.keys():
+        raise ValueError("incomplete inventory")
+    if any(
+        type(path) is not str or not _lookup_safe_components(path) or type(data) is not bytes
+        for path, data in inventory.items()
+    ):
+        raise ValueError("invalid inventory path or content")
+    if relative in inventory or reference not in inventory:
+        raise ValueError("lookup must be absent and correspond to an existing reference")
+    if any(name in path or name.encode("ascii") in data for path, data in inventory.items()):
+        raise ValueError("lookup name is present in the inventory")
+    entries = [[path, _lookup_sha256(data)] for path, data in sorted(inventory.items())]
+    return digest(entries)
+
+
+def lookup_receipt(item, root, inventories):
+    """Return a diagnostic receipt or raise ValueError for any ineligible lookup.
+
+    The caller must independently bind root and both complete inventories to
+    the activated, pinned deliveries and establish the surrounding trace checks.
+    """
+    if (type(root) is not str or not root.startswith("/")
+            or not root.endswith("/skills/code-review") or not _lookup_safe_components(root[1:])):
+        raise ValueError("invalid active skill root")
+    if type(inventories) is not list or len(inventories) != 2:
+        raise ValueError("two delivery inventories required")
+    if (type(item) is not dict or item.get("type") != "commandExecution"
+            or item.get("status") != "failed" or item.get("cwd") != "/work"
+            or type(item.get("exitCode")) is not int or item["exitCode"] != 1):
+        raise ValueError("not a failed command lookup")
+    command = item.get("command")
+    output = item.get("aggregatedOutput")
+    identifier = item.get("id")
+    if (type(command) is not str or type(output) is not str
+            or type(identifier) is not str or not identifier or not identifier.isprintable()
+            or any(char.isspace() for char in identifier)):
+        raise ValueError("missing command, output or identifier")
+
+    match = re.fullmatch(r"/bin/sh -lc '(?:cat|/bin/cat) (.+)'", command)
+    prefix = root + "/scripts/"
+    if match is None or not match[1].startswith(prefix):
+        raise ValueError("lookup is outside the active skill scripts")
+    path = match[1]
+    name = path[len(prefix):]
+    if not _LOOKUP_HELPER.fullmatch(name):
+        raise ValueError("lookup requires one literal Python helper path")
+    if output != f"cat: {path}: No such file or directory\n":
+        raise ValueError("missing-file output does not match the command")
+
+    relative = "scripts/" + name
+    reference = "references/" + name[:-3].replace("_", "-") + ".md"
+    manifests = [_lookup_manifest(inventory, relative, reference, name) for inventory in inventories]
+    return {
+        "path": path,
+        "reference": reference,
+        "id": identifier,
+        "command_sha256": _lookup_sha256(command.encode("utf-8")),
+        "output_sha256": _lookup_sha256(output.encode("utf-8")),
+        "manifest_sha256": manifests,
+    }
+
+
 def subscription_plan(comparison):
     require(comparison["deliveries"] != DELIVERIES
             and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE

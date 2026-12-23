@@ -60,6 +60,36 @@ These distinctions apply prospectively. Keep stopped runs closed. Do not
 retry a slot, discard tokens or revise its classification after seeing the
 result.
 
+For fresh studies of the registered review-guides delivery pair, classify a
+missing-helper lookup as a diagnostic only on the scored Codex
+`review-line-recheck` scenario, on either delivery. Permit at most one such
+lookup per answer, after verified complete reads of the activated `SKILL.md`
+and the corresponding reference. A successful pinned `prepare_review_report.py`
+call with the complete report must follow in the same answer. No other failed
+command is allowed in an answer containing this lookup. Controls, other
+scenarios and clients retain their original checks.
+
+`lookup_receipt` in `scripts/skill_regression.py` checks the native failed command record without
+executing it or reading its requested path. It accepts a single literal
+`cat` or `/bin/cat` inside `/bin/sh -lc`, targeting a simple Python filename in
+the active code-review installation's `scripts/` directory, with exit code 1
+and the exact matching missing-file output. The filename must be absent and
+unmentioned in both pinned code-review inventories and must correspond to an
+existing hyphenated Markdown reference in *both* deliveries by replacing
+hyphens with underscores and `.md` with `.py`. The trusted observer must bind
+the supplied absolute root and both complete inventories to the actual
+activated installations and immutable deliveries. The helper returns the
+command ID, absolute path, relative reference and SHA-256 fingerprints of the
+command, output and both inventory manifests. A receipt alone cannot establish
+eligibility: the independent assessor must reconcile the full native trace,
+including preceding reads, the later successful report, and all usage records.
+
+Retain the failed action, diagnostic receipt and full usage in the evidence.
+It supplies no credit for a read or a tool execution. Verify the report and
+its references against the actual materials, including rejection of invented
+helper references. All limits for context, evidence, quality, isolation and
+authorized subscription usage still apply. Keep earlier STOP decisions closed.
+
 ## Plan first
 
 Use Python 3.10+, authenticated `gh` and a full clone. Fetch the release and
