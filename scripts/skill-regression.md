@@ -58,7 +58,9 @@ to the first attempt, including any corrections within the same answer.
 
 These distinctions apply prospectively. Keep stopped runs closed. Do not
 retry a slot, discard tokens or revise its classification after seeing the
-result.
+result. The bounded [observer recovery](#bounded-observer-recovery) below
+preserves the original STOP and allows continuation only after proof of an
+observer defect under its explicit authorization.
 
 A completed, independently verified scored observation can contain an error
 in the baseline's behavior. Record `status: ok` for the completed observation
@@ -118,6 +120,53 @@ It supplies no credit for a read or a tool execution. Verify the report and
 its references against the actual materials, including rejection of invented
 helper references. All limits for context, evidence, quality, isolation and
 authorized subscription usage still apply. Keep earlier STOP decisions closed.
+
+### Bounded observer recovery
+
+Apply STOP immediately for a candidate regression, failed mandatory check,
+invalid or incomplete observation, or unverified execution. Preserve all raw
+records and cumulative costs. A defect isolated to the observer's recognition
+of an already completed action may justify a separate offline recovery under
+explicit owner authorization, provided the actual execution and every release
+requirement remain fully verifiable. Never retry a reserved slot, including an
+interrupted slot. Missing evidence cannot be recovered by inference or by
+running the task again within the same study.
+
+One recovery is authorized for the registered v56 review-guides study frozen
+as `1583226ce9895e9a9fb3f35e866fa05e107a7287217e4e9946958973b668b67d`.
+It covers only the observer's rejection of the parameter group order in an
+otherwise successful, pinned read-only `prepare_review_report.py` invocation
+on scored Codex `review-line-recheck`. Earlier stopped studies remain closed.
+The pure `report_invocation_depth(head, report_path)` helper in
+`scripts/skill_regression.py` recognizes only the exact isolated interpreter,
+literal trusted report path and the six permutations of `--compact`,
+`--depth <approved-depth>` and `--input -`. The approved depth values are
+`quick`, `standard`, `deep` and `delta-small`. The caller must independently
+verify the trusted installed path, shell envelope, literal stdin, invocation,
+depth, exit status and exact output. The helper supplies no proof of execution
+or successful validation on its own.
+
+Before reserving another slot, preserve the original STOP and its reason,
+freeze, registration, delivery and tool pins, raw records, controls and full
+usage. Recheck all affected original pairs offline, including each successful
+side, using the unchanged evidence, original rubrics, quality and context
+floors, authority, provenance and isolation requirements. Establish
+deterministic byte equivalence between the recorded successful tool output
+and the output of the pinned validator on the same literal input and argument
+values. Document the minimal observer correction and its tests in a separate
+immutable recovery record that binds the original STOP, the original trace
+and evidence digests, the corrected observer and the independent assessment.
+Require independent full review and approval of the observer change and the
+recovered data before any resumption. Retain the original protocol and
+all four controls and first-attempt observations, with the original cost.
+
+Only after that approval may the same schedule continue with the next
+unreserved slot and its remaining unreserved first attempts (126 for this
+study). No reserved slot may be repeated or replaced. Apply every original
+release gate to the complete study. If evidence is missing, any task, scope,
+client, delivery, billing policy, rubric, quality requirement or authority
+changes, or the original outcome cannot be proven, continuation is blocked.
+Honor every subsequent STOP; this authorization does not cover later defects.
 
 ## Plan first
 
@@ -495,7 +544,7 @@ Both clients use the same case rubrics. The gate applies its per-pair quality, c
 
 ### Assess and confirm
 
-Stop on the first failed slot and preserve every raw record for the assessor. A fully observed scored baseline defect is assessed under the rubric as described above; invalid observations on either side and candidate floor failures still stop the study. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
+Stop on the first failed slot and preserve every raw record for the assessor. A fully observed scored baseline defect is assessed under the rubric as described above; invalid observations on either side and candidate floor failures still stop the study. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. The explicitly authorized bounded observer recovery above may allow continuation of the existing schedule after offline proof and independent approval, without retrying any reserved slot. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
 
 The independent assessor audits the sealed template against every raw slot, including failed attempts, and checks traces, activation, isolation, client environment, rubric scores and selection history. Set `assessment` to the raw report SHA-256. The completed evidence retains the exact freeze digest. The owner checks the assessment and evidence, posts the exact `statement` output as a GitHub comment and puts its ID in `comment`. The statement accepts the unknown backend snapshot and sampling seed for both clients. GitHub authenticates this owner record as in the v1 procedure. The owner confirmation does not establish the undisclosed backend state.
 

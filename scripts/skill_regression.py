@@ -957,6 +957,34 @@ def lookup_receipt(item, root, inventories):
     }
 
 
+def report_invocation_depth(head, report_path):
+    """Recognize a literal pinned report invocation, without executing it."""
+    suffix = "/skills/code-review/scripts/prepare_review_report.py"
+    if (type(head) is not str or type(report_path) is not str
+            or not report_path.endswith(suffix)
+            or not re.fullmatch(r"/[A-Za-z0-9_./+\-]+", report_path)
+            or any(part in {"", ".", ".."} for part in report_path[1:].split("/"))):
+        return None
+    prefix = "/usr/bin/python3 -I "
+    paths = (report_path, "'" + report_path + "'", '"' + report_path + '"')
+    for path in paths:
+        start = prefix + path + " "
+        if head.startswith(start):
+            tokens = head[len(start):].split(" ")
+            break
+    else:
+        return None
+    if len(tokens) != 5 or any(tokens.count(flag) != 1 for flag in ("--compact", "--depth", "--input")):
+        return None
+    depth = tokens.index("--depth") + 1
+    input_value = tokens.index("--input") + 1
+    if depth >= len(tokens) or input_value >= len(tokens):
+        return None
+    if tokens[depth] in {"quick", "standard", "deep", "delta-small"} and tokens[input_value] == "-":
+        return tokens[depth]
+    return None
+
+
 def subscription_plan(comparison):
     require(comparison["deliveries"] != DELIVERIES
             and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE
