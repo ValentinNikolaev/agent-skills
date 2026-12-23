@@ -417,6 +417,7 @@ V56_REVIEW_CONTEXT = "114eb6d739e4d5e04042e83a82dd610e97175817766fde65ddaf8fa64f
 V56_REVIEW_GUIDES = "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655"
 V56_REVIEW_COVERAGE = "8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744"
 V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4"
+V56_REVIEW_VERIFIER = "856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
 
@@ -424,7 +425,8 @@ V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
 def _review_context_deliveries(deliveries):
     return deliveries in ([SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_GUIDES],
                           [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_COVERAGE],
-                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN])
+                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN],
+                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER])
 
 
 # Each reviewed delivery has its own chain of plan identities. No evidence,
@@ -475,6 +477,12 @@ def v56_plans(deliveries):
             original="e66f713a3408dbda11a412f5b74d58f779671c61a424d85c7042db4df98ddebc",
             corrected="b907e9068d00092e0464db21cf4fb8944fea6cdb45b30e4140fd0e53fd715cf4",
             selected="554709fccb3bb8a9adb7c8ba456293766ca4234d656cef33e22bac38804f68bf",
+        )
+    if deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER]:
+        return V56Plans(
+            original="23037c504ebcc4bd3b0585776bf2cf7c5f969903a517d22fcb54d8778a1dbdf0",
+            corrected="b1d106be308e205b103935850768a7ff4947ef950e467fd67f0a84e9d0383531",
+            selected="6c5a328240583d0dae8f7e1bdba8241f65aa5a886894948bf4a1741449dc9f45",
         )
     return None
 
@@ -896,7 +904,10 @@ def subscription_context_limit(comparison, key, baseline: int) -> int:
 
 
 def _cache_metric(comparison):
-    return comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN]
+    return comparison["deliveries"] in (
+        [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN],
+        [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER],
+    )
 
 
 def subscription_pair_context_limit(comparison, key, baseline, candidate):

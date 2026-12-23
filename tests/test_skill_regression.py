@@ -853,6 +853,28 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertNotEqual(gate.v56_plans(pair), gate.v56_plans([pair[0], gate.V56_REVIEW_COVERAGE]))
         self.check_review_registration(pair)
 
+    def test_review_verifier_requires_its_own_scope_and_subscription_plan(self):
+        pair = ["2c1e7054172eb80ac804015ebe35452ec710d0f656c7c03ff5a5ee795de3b783",
+                "856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d"]
+        self.assertEqual(gate.v56_plans(pair), (
+            "23037c504ebcc4bd3b0585776bf2cf7c5f969903a517d22fcb54d8778a1dbdf0",
+            "b1d106be308e205b103935850768a7ff4947ef950e467fd67f0a84e9d0383531",
+            "6c5a328240583d0dae8f7e1bdba8241f65aa5a886894948bf4a1741449dc9f45"))
+        self.assertNotEqual(gate.v56_plans(pair), gate.v56_plans([pair[0], gate.V56_REVIEW_STDIN]))
+        self.check_review_registration(pair)
+
+    def test_review_verifier_cache_scope_and_extra_step(self):
+        plan, _, key, _ = self.review_guides_context_fixture(gate.V56_REVIEW_VERIFIER)
+        baseline = self.input_result((10000, 5000), (10000, 5000))
+        candidate = self.input_result((10000, 6000), (11006, 6006))
+        extra_request = self.input_result((10000, 6000), (10000, 6000), (1006, 1006))
+        limit = gate.subscription_pair_context_limit
+        self.assertEqual(limit(plan, key, baseline, candidate), 21006)
+        self.assertEqual(limit(plan, key, baseline, extra_request), 20006)
+        pair = plan["deliveries"]
+        for foreign in (pair[::-1], ["a"*64, pair[1]], pair + ["a"*64]):
+            self.assertFalse(gate._cache_metric(dict(plan, deliveries=foreign)))
+
     def check_review_registration(self, pair):
         guides = [pair[0], gate.V56_REVIEW_GUIDES]
         self.assertEqual(gate.v56_impact_paths(pair), gate.v56_impact_paths(guides))
@@ -959,6 +981,29 @@ class TrustedV56Impact(unittest.TestCase):
         self.assertEqual(len(current["pairs"]), 64)
         self.assertEqual(sum("input_steps" in pair[side] for pair in current["pairs"]
                              for side in pair["order"]), 48)
+        for stale, target in ((before, after), (after, before)):
+            with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+                gate.subscription_template(dict(stale, deliveries=target["deliveries"]))
+
+    def test_review_verifier_preserves_the_registered_schedule(self):
+        baseline = "ec6672eb25a18a869fbc171de4667ac609584c85"
+        stdin = "8080a172aaac63af7870038f6ea03108602dcc7a"
+        verifier = "9ee8561fc83c7237a8d5216fdd58b87ad429302a"
+        for commit in (baseline, stdin, verifier):
+            if subprocess.run(["git", "cat-file", "-e", commit], cwd=ROOT,
+                              capture_output=True).returncode:
+                self.skipTest("historical v56 Git objects are unavailable")
+        before, after = [
+            gate.trusted_v56_impact(gate.plan("v55.1.0", baseline, commit), commit)
+            for commit in (stdin, verifier)
+        ]
+        self.assertEqual(after["deliveries"], [before["deliveries"][0], gate.V56_REVIEW_VERIFIER])
+        previous, current = map(gate.subscription_template, (before, after))
+        self.assertEqual(previous["plan"], "03e2cae470ab164fcb64379f73ad0de7f47218dccb4162decb58820b85366c36")
+        self.assertEqual(current["plan"], "0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42")
+        self.assertEqual(dict(previous, plan=current["plan"]), current)
+        self.assertEqual(before["cases"], after["cases"])
+        self.assertEqual(before["impact"]["canonical_risks"], after["impact"]["canonical_risks"])
         for stale, target in ((before, after), (after, before)):
             with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
                 gate.subscription_template(dict(stale, deliveries=target["deliveries"]))
