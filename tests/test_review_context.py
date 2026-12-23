@@ -12,6 +12,43 @@ def read(path):
 
 
 class ReviewContextTests(unittest.TestCase):
+    def test_self_contained_quick_verifier_has_an_explicit_first_read_route(self):
+        skill = read("SKILL.md")
+        opening = skill.split("\n## Keep execution read-only", 1)[0]
+        for requirement in (
+            "Quick self-contained handoffs (scope, intent, candidates, applicable rules, both snapshots supplied)",
+            "[claim checks](references/verify-review-claims.md)",
+            "[verification handoff](references/finder-and-verifier.md#verification-handoff)",
+            "[report contract](references/report-contract.md)",
+            "every triggered fix/conditional/language/rule reference",
+            "run-contract.md and review-cost-examples.md are coordinator reads",
+            "Supplied finder candidates alone do not trigger external-review learning.",
+            "Follow all handoff duties including empty-candidate controls, dependency-pin contracts, candidate assessments and verified sibling sweep.",
+        ):
+            self.assertIn(requirement, opening)
+
+    def test_quick_verifier_retains_complete_handoff_duties(self):
+        handoff = read("references/finder-and-verifier.md").split("\n## Verification handoff\n", 1)[1].split("\n## ", 1)[0]
+        for obligation in (
+            "reruns the key red/green pair and one clean control, and saves their logs",
+            "lists each default, zero-value meaning, limit or enum the pin changed",
+            "Return one assessment for every candidate, including refuted ones, with reviewer identity, quoted file/line evidence",
+            "pass new candidates through the same verification",
+            "This bounded search applies at every depth",
+        ):
+            self.assertIn(obligation, handoff)
+        skill = read("SKILL.md")
+        self.assertIn("Both reviewers apply [delta checks](references/review-fix-deltas.md)", skill)
+
+    def test_supplied_rules_keep_their_passes_without_coordinator_discovery(self):
+        skill = read("SKILL.md")
+        self.assertIn("verify supplied scope, provenance and rules; request missing evidence.", skill)
+        self.assertIn("Coordinator: capture the [run record]", skill)
+        self.assertIn("At every depth, including quick, inventory and record dispositions of applicable rules.", skill)
+        self.assertIn("Outside this quick-verifier route, read [project review assets](references/project-review-assets.md)", skill)
+        self.assertIn("self-contained quick verifiers read it only for integration gaps or triggered test/comment/wire-contract passes", skill)
+        self.assertIn("A project-named rule that remains unread makes the round `INCOMPLETE`", skill)
+
     def test_direct_delta_route_and_legacy_anchor(self):
         skill = read("SKILL.md")
         conditional = read("references/conditional-checks.md")
