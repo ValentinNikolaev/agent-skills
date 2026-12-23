@@ -123,7 +123,8 @@ change other files, so use its actual plan for authorization.
 
 ### Context and migration
 
-For baseline input B, each candidate may use at most
+Except for the explicitly registered review-only metric below, for baseline input B,
+each candidate may use at most
 `min(131072, B + min(6, (B * 3) // 10000))` input tokens. Integer division
 rounds down. The extra allowance is zero at 3,333 tokens, one at 3,334 and
 six at 20,000, always subject to the absolute ceiling. Each pair stands alone.
@@ -229,9 +230,52 @@ links and prior anchors separately against the preceding delivery.
 
 The comparison of v55.1.0 with
 `aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3d3655`
-requires a new study under plan
+was registered under plan
 `1844fde327a092dfedeb49cb1c52ef8fa63c9d5180547046c63ecfbd45e4fa77`.
 Keep all four controls, 128 first attempts, scoring rules and release floors.
+
+The subsequent context measurement revision keeps the exact registered delivery
+pair and its 16 scenarios. It changes the subscription plan digest by adding
+`review-input-steps-v1`; the new plan is
+`2cbb3c53de3536108803da77afa3ad33775404acf8a9889f550d442a3ceab460`.
+The earlier plan and its stopped outcomes remain historical. Use fresh controls,
+registration, 128 first attempts, independent assessment and owner approval.
+
+Only the six trusted scenarios whose `expected_skills` include `code-review`
+use the revised metric, on both deliveries and in both native clients. The
+outer subscription format is unchanged. For those observations record the
+ordered, nonempty `input_steps` list, one object per actual native model request,
+with exactly `input_tokens` and `cache_read_tokens` integer fields. Each full
+input is between 1 and 2^31-1 tokens, including cache creation and cache reads;
+cache reads are between zero and that request's full input. Sum the full inputs
+into the existing `context_tokens` field (also bounded to 1..2^31-1); do not
+replace it with uncached input. Missing, extra, malformed or unreconciled steps
+fail the check. Other scenarios and delivery pairs keep the existing schema
+and calculation.
+
+For each candidate review, the maximum full input of any single native request
+and the sum of `input_tokens - cache_read_tokens` across all requests must
+independently be at most 131072. Cache creation counts as uncached input. The
+absolute bounds apply only to candidates. The relative gate still compares the
+sum of **all** full inputs, including cache reads and repeated context, against
+`B + min(6, (B * 3) // 10000)` for the matched baseline's full total B. No
+cache discount applies to this comparison. With no cache reads or a single
+request, the combined limits reduce to the previous rule. Every other floor,
+quality, routing, authority, provenance, isolation and STOP requirement stays
+in force.
+
+The native observer must bind the ordered steps to each actual native model
+request in the raw trace, including unsuccessful requests consuming input,
+reconcile native full/cache-read/cache-creation
+counters against the reported totals, and detect missing, duplicate, reordered,
+extra or unattributed requests. Missing native usage fails observation. The
+independent assessor checks the same trace,
+accounting and per-pair limits before signing. An undifferentiated turn total,
+estimated cache count or fabricated step breakdown cannot establish eligibility.
+Use `check_subscription_context(comparison, key, result, candidate)` for the
+shape and absolute bounds and `subscription_context_limit(comparison, key, B)`
+for the relative full-input ceiling. Passing the public arithmetic checks alone
+does not authenticate the trace or the step sequence.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
