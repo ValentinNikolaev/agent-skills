@@ -985,6 +985,109 @@ def report_invocation_depth(head, report_path):
     return None
 
 
+def claude_interleaved_read_inputs(events, totals):
+    """Reconcile ordered Claude request usage for interleaved successful Reads.
+
+    The caller must first verify the native trace, actions and immutable
+    evidence. This fallback does not authorize any other observation.
+    """
+    try:
+        return _claude_interleaved_read_inputs(events, totals)
+    except (KeyError, TypeError, IndexError, AttributeError, OverflowError) as error:
+        raise ValueError("malformed Claude accounting events") from error
+
+
+def _claude_interleaved_read_inputs(events, totals):
+    from datetime import datetime
+
+    keys = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    require(type(events) is list and type(totals) is dict, "invalid Claude accounting inputs")
+    groups, requests, uuids, calls = {}, set(), set(), set()
+    current = pending = boundary = timestamp = terminal = last_block = None
+    interleaved = False
+    for event in events:
+        require(type(event) is dict and type(event.get("type")) is str, "invalid Claude event")
+        kind = event["type"]
+        if kind == "result":
+            require(terminal is None and current is not None and pending is None and boundary is None
+                    and last_block == "text" and event["subtype"] == "success", "invalid terminal result")
+            terminal = event["usage"]
+            require(type(terminal) is dict, "missing terminal usage")
+            continue
+        if kind not in ("user", "assistant"):
+            continue  # Non-message records require independent native validation.
+        require(terminal is None, "message after terminal result")
+        message = event["message"]
+        content = message["content"]
+        require(type(message) is dict and type(content) is list and len(content) == 1
+                and type(content[0]) is dict, "invalid split message block")
+        block = content[0]
+        block_type = block["type"]
+        if kind == "user":
+            if pending is not None:
+                tool_id, tool_name = pending
+                require(block_type == "tool_result" and block["tool_use_id"] == tool_id
+                        and block.get("is_error", False) is False, "unmatched or failed tool result")
+                boundary = tool_name
+                pending = None
+            elif current is None:
+                require(boundary is None and block_type == "text", "invalid initial user event")
+                boundary = "start"
+            else:
+                require(boundary == "Skill" and event.get("isSynthetic") is True
+                        and block_type == "text", "unexpected user event")
+                boundary = "synthetic"
+            continue
+
+        require(pending is None, "missing tool result")
+        mid, rid, uid = message["id"], event["request_id"], event["uuid"]
+        require(all(type(value) is str and value and not any(c.isspace() for c in value)
+                    for value in (mid, rid, uid)), "invalid Claude identifiers")
+        require(re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", uid)
+                and uid not in uuids, "invalid or repeated assistant UUID")
+        uuids.add(uid)
+        instant = datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
+        require(instant.tzinfo is not None and (timestamp is None or instant >= timestamp),
+                "unordered assistant timestamps")
+        timestamp = instant
+        usage = tuple(message["usage"][key] for key in keys)
+        require(all(integer(value, 0, 2**31-1) for value in usage)
+                and integer(sum(usage), 1, 2**31-1), "invalid request usage")
+        if mid in groups:
+            require(current == (mid, rid) and groups[mid] == usage, "closed request or changed usage")
+            if boundary is not None:
+                require(boundary == "Read" and block_type == "tool_use" and block["name"] == "Read",
+                        "unexpected interleaving within request")
+                interleaved = True
+        else:
+            require(boundary in ("start", "synthetic", "Read") and rid not in requests,
+                    "invalid new request boundary")
+            groups[mid] = usage
+            requests.add(rid)
+            current = (mid, rid)
+        boundary = None
+        if block_type == "tool_use":
+            tool_id, tool_name = block["id"], block["name"]
+            require(type(tool_id) is str and tool_id and tool_id not in calls
+                    and tool_name in ("Read", "Skill"), "unknown or reused tool call")
+            calls.add(tool_id)
+            pending = (tool_id, tool_name)
+        else:
+            require(block_type in ("thinking", "text"), "unsupported assistant content")
+        last_block = block_type
+
+    require(interleaved and terminal is not None and groups, "no completed interleaved Read accounting")
+    sums = tuple(sum(counts[index] for counts in groups.values()) for index in range(len(keys)))
+    for key, value in zip(keys, sums):
+        require(integer(terminal[key], 0, 2**31-1) and terminal[key] == value,
+                "terminal input counters differ from request totals")
+    for key, value in (("inputTokens", sum(sums)), ("createdInputTokens", sums[1]),
+                       ("cachedInputTokens", sums[2]), ("outputTokens", terminal["output_tokens"])):
+        require(integer(value, 0, 2**31-1) and integer(totals[key], 0, 2**31-1)
+                and totals[key] == value, "native usage totals do not reconcile")
+    return [dict(input_tokens=sum(counts), cache_read_tokens=counts[2]) for counts in groups.values()]
+
+
 def subscription_plan(comparison):
     require(comparison["deliveries"] != DELIVERIES
             and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE

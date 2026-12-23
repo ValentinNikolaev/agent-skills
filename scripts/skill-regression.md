@@ -125,14 +125,17 @@ authorized subscription usage still apply. Keep earlier STOP decisions closed.
 
 Apply STOP immediately for a candidate regression, failed mandatory check,
 invalid or incomplete observation, or unverified execution. Preserve all raw
-records and cumulative costs. A defect isolated to the observer's recognition
-of an already completed action may justify a separate offline recovery under
-explicit owner authorization, provided the actual execution and every release
-requirement remain fully verifiable. Never retry a reserved slot, including an
-interrupted slot. Missing evidence cannot be recovered by inference or by
-running the task again within the same study.
+records and cumulative costs. A proven defect isolated to the observer's
+recognition or event accounting of an already completed action may justify a
+separate offline recovery within the same freeze, under the owner's explicit
+authorization and independent approval of each case. Require the actual
+execution and every release requirement to remain fully verifiable. Never
+retry a reserved slot, including an interrupted slot. Missing evidence cannot
+be recovered by inference or by running the task again within the same study.
+The procedure authorizes no reopening of earlier studies or changes to the
+original scores, tasks, requirements or recorded costs.
 
-One recovery is authorized for the registered v56 review-guides study frozen
+The first recovery was authorized for the registered v56 review-guides study frozen
 as `1583226ce9895e9a9fb3f35e866fa05e107a7287217e4e9946958973b668b67d`.
 It covers only the observer's rejection of the parameter group order in an
 otherwise successful, pinned read-only `prepare_review_report.py` invocation
@@ -150,10 +153,16 @@ Before reserving another slot, preserve the original STOP and its reason,
 freeze, registration, delivery and tool pins, raw records, controls and full
 usage. Recheck all affected original pairs offline, including each successful
 side, using the unchanged evidence, original rubrics, quality and context
-floors, authority, provenance and isolation requirements. Establish
-deterministic byte equivalence between the recorded successful tool output
-and the output of the pinned validator on the same literal input and argument
-values. Document the minimal observer correction and its tests in a separate
+floors, authority, provenance and isolation requirements. For report invocations,
+establish deterministic byte equivalence between the recorded successful tool
+output and the output of the pinned validator on the same literal input and
+argument values. For event accounting, derive the exact counts from the immutable
+native records and independently reconcile all counters and full cost, with no
+omission, estimation or double counting. Require independent replay of the actual
+actions, the substantive assessment of all findings and the rubric decisions.
+Preserve measured baseline defects, including unsupported findings and lower
+quality scores; a recovery corrects the observation record without replacing or
+improving the baseline answer. Document the minimal observer correction and its tests in a separate
 immutable recovery record that binds the original STOP, the original trace
 and evidence digests, the corrected observer and the independent assessment.
 Require independent full review and approval of the observer change and the
@@ -161,12 +170,43 @@ recovered data before any resumption. Retain the original protocol and
 all four controls and first-attempt observations, with the original cost.
 
 Only after that approval may the same schedule continue with the next
-unreserved slot and its remaining unreserved first attempts (126 for this
-study). No reserved slot may be repeated or replaced. Apply every original
+unreserved slot and its remaining unreserved first attempts. No reserved slot
+may be repeated or replaced. Apply every original
 release gate to the complete study. If evidence is missing, any task, scope,
 client, delivery, billing policy, rubric, quality requirement or authority
 changes, or the original outcome cannot be proven, continuation is blocked.
-Honor every subsequent STOP; this authorization does not cover later defects.
+Honor every subsequent STOP and require a new independent recovery review for
+each independently proven observer defect before continuation.
+
+The current authorized accounting recovery concerns the same v56 freeze,
+after four original controls and five scored observations. Two pairs are
+complete and the third is incomplete. In the scored baseline Claude
+`review-line-recheck` answer, successful `Read` calls and their corresponding
+user tool results interleave within one native request/message identity.
+The previous observer incorrectly closed that identity at each user event.
+Preserve the STOP and all nine observations, including the baseline with its
+actual rubric scores. The first unreserved slot is index 5 (zero-based), with
+123 scheduled scored observations remaining. Before it can be reserved,
+independently replay the affected observation under the same freeze and all
+original native checks, including the registered turn limit. The earlier
+report-argument recovery had 126 observations remaining and supplies no
+approval for this additional incident.
+
+The pure `claude_interleaved_read_inputs(events, totals)` helper in
+`scripts/skill_regression.py` provides a narrow accounting fallback for this
+native form. It requires the caller's prior native verification of execution,
+activation, trace and raw stream integrity, action inputs and full read bytes,
+session, permissions, environment, settings and billing. It preserves the
+existing path for other results. The fallback requires at least one successful
+same-request `Read` interleaving, matches each call to its successful tool
+result and permits only the checked Skill/Read message boundaries. Each unique
+request and message identity contributes its full input once, including fresh
+input, cache creation and cache reads. Every repeated usage record must match;
+reused identities across closed requests, duplicate assistant UUIDs, unordered
+timestamps, missing results or irreconcilable counters fail. The final native
+input components and terminal output must match the independently verified
+totals. The helper is an accounting check on supplied records. It supplies no
+proof of action integrity, actual usage entitlement, quality or eligibility.
 
 ## Plan first
 
