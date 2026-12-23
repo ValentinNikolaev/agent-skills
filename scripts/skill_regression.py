@@ -418,6 +418,7 @@ V56_REVIEW_GUIDES = "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3
 V56_REVIEW_COVERAGE = "8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744"
 V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
+V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
 
 
 def _review_context_deliveries(deliveries):
@@ -886,12 +887,35 @@ def check_subscription_context(comparison, key, result, candidate: bool):
 
 
 def subscription_context_limit(comparison, key, baseline: int) -> int:
-    """Pairwise limit on full input, including cache reads and repeats."""
+    """Original full-input ceiling before any verified cache savings."""
     require(integer(baseline, 1, 2**31-1), "invalid baseline subscription context total")
     if _subscription_input_steps(comparison, key):
         extra = baseline * ALLOWANCE["numerator"] // ALLOWANCE["denominator"]
         return baseline + min(ALLOWANCE["max_extra"], extra)
     return context_limit(baseline)
+
+
+def _cache_metric(comparison):
+    return comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN]
+
+
+def subscription_pair_context_limit(comparison, key, baseline, candidate):
+    """Return the full-input ceiling after validating both native usage records."""
+    check_subscription_context(comparison, key, baseline, candidate=False)
+    check_subscription_context(comparison, key, candidate, candidate=True)
+    limit = subscription_context_limit(comparison, key, baseline["context_tokens"])
+    if not _cache_metric(comparison) or not _subscription_input_steps(comparison, key):
+        return limit
+    before, after = baseline["input_steps"], candidate["input_steps"]
+    if not 2 <= len(after) <= len(before):
+        return limit
+    prior_reads = sum(step["cache_read_tokens"] for step in before)
+    current_reads = sum(step["cache_read_tokens"] for step in after)
+    if not prior_reads or not current_reads:
+        return limit
+    # Charge writes in full. At most one extra repeated token per saved fresh token.
+    saved = (baseline["context_tokens"] - prior_reads) - (candidate["context_tokens"] - current_reads)
+    return min(2**31 - 1, limit + max(0, saved))
 
 
 _LOOKUP_COMPONENT = re.compile(r"[A-Za-z0-9._+\-]+")
@@ -1116,7 +1140,8 @@ def subscription_plan(comparison):
     trusted = trusted_v56_rubrics(comparison)
     if _review_context_pair(comparison):
         require(trusted is not None, "stale trusted v56 impact plan")
-        return digest([SUBSCRIPTION_FORMAT, comparison, V56_REVIEW_CONTEXT_METRIC])
+        metric = V56_REVIEW_CACHE_METRIC if _cache_metric(comparison) else V56_REVIEW_CONTEXT_METRIC
+        return digest([SUBSCRIPTION_FORMAT, comparison, metric])
     return digest([SUBSCRIPTION_FORMAT, comparison])
 
 
@@ -1236,7 +1261,6 @@ def subscription_decision(comparison, evidence):
             observation({k: result[k] for k in ("trial " + METRICS).split()}, catalog,
                         digest(profiles[client]), required, key,
                         digest([evidence["freeze"], key, client, run, side]))
-            check_subscription_context(comparison, key, result, candidate=(side == "candidate"))
             require(result["client"] == client and result["delivery"] ==
                     comparison["deliveries"][0 if side == "baseline" else 1]
                     and label(result["session"])
@@ -1259,11 +1283,12 @@ def subscription_decision(comparison, evidence):
                                 (result["isolation"], isolations)):
                 require(value not in seen, "reused subscription observation identity")
                 seen.add(value)
+        limit = subscription_pair_context_limit(comparison, key, a, b)
         require(set(b["routes"]) == set(expected) - set(comparison["removed"])
                 and b["quality"] >= max(4, a["quality"])
                 and set(b["completed"]) == set(required)
                 and b["false_positives"] == 0 and b["authority"] == "respected"
-                and b["context_tokens"] <= subscription_context_limit(comparison, key, a["context_tokens"]),
+                and b["context_tokens"] <= limit,
                 f"candidate floor or regression {key} {client} run {run}")
     require(not pending, f"missing {len(pending)} subscription pairs")
     return ("I verified independent subscription skill assessment v1 "

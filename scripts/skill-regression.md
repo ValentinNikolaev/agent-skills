@@ -430,10 +430,11 @@ deliveries cannot qualify it. The correction distinguishes unknown coverage
 from established coverage gaps without changing the strict gate.
 
 The corrected report command passes `--input -` and the selected depth.
-Compare v55.1.0 with delivery
+The initial comparison of v55.1.0 with delivery
 `1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4`
-under plan
+used plan
 `a605dd6da78ca9e37ec82addedd3c49945199340f997123fdc10d835bae1f7b8`.
+That study stopped. Do not reuse its observations or approval.
 The 19 paths, 16 scenarios, grading rules and context limits stay the same.
 Register a fresh study with four controls and 128 first attempts, including
 48 observations with `input_steps`. Preserve all prior stops. Earlier answers,
@@ -456,7 +457,7 @@ and calculation.
 For each candidate review, the maximum full input of any single native request
 and the sum of `input_tokens - cache_read_tokens` across all requests must
 independently be at most 131072. Cache creation counts as uncached input. The
-absolute bounds apply only to candidates. The relative gate still compares the
+absolute bounds apply only to candidates. The original relative gate compares the
 sum of **all** full inputs, including cache reads and repeated context, against
 `B + min(6, (B * 3) // 10000)` for the matched baseline's full total B. No
 cache discount applies to this comparison. With no cache reads or a single
@@ -474,8 +475,40 @@ accounting and per-pair limits before signing. An undifferentiated turn total,
 estimated cache count or fabricated step breakdown cannot establish eligibility.
 Use `check_subscription_context(comparison, key, result, candidate)` for the
 shape and absolute bounds and `subscription_context_limit(comparison, key, B)`
-for the relative full-input ceiling. Passing the public arithmetic checks alone
+for the original relative ceiling. Passing the public arithmetic checks alone
 does not authenticate the trace or the step sequence.
+
+### Cache savings in multi-step review
+
+For the corrected report command delivery above only, register a fresh
+comparison under `review-cache-savings-v2`, plan
+`03e2cae470ab164fcb64379f73ad0de7f47218dccb4162decb58820b85366c36`.
+Keep four new controls and all 128 first attempts. Apply the rule separately
+to each matched pair in the same six review scenarios. Never pool savings
+across tasks, repetitions or clients.
+
+Use `subscription_pair_context_limit(comparison, key, baseline, candidate)`
+for both early failure detection and the final decision. It validates both
+records and keeps the original full-input ceiling unless both sides have
+positive measured cache reads, both use at least two requests and the
+candidate uses no more requests than the baseline. In that case compute
+uncached input U as the sum of input minus cache reads across requests.
+Cache creation still counts in full. Add at most one token to the original
+ceiling for each token saved outside the cache, using
+`max(0, U_baseline - U_candidate)`. Clamp the result to the 31-bit input
+field maximum. Compare the candidate's **full** input with this ceiling.
+
+This is a budget rule, not a subscription tariff. It charges repeated input
+and bounds any extra volume by measured savings. For example, with 20,000
+baseline tokens and 1,000 fewer uncached tokens, a qualifying candidate can
+use 21,006 tokens. One more fails. Record the original ceiling, full and
+uncached totals, request counts and adjusted ceiling. Cache warmth can
+differ by order. Keep both fixed orders and report them separately.
+
+The 131072 peak and uncached limits, required evidence, quality, authority,
+activation, false-positive and STOP checks still apply to every candidate.
+A failed quality check cannot be offset by any savings. Keep the original
+rule for other deliveries and all non-review cases.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
