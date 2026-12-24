@@ -41,6 +41,25 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
 
 
 class ArchitectureFindingTests(unittest.TestCase):
+    def test_decision_review_uses_one_trace_before_evaluating_findings(self):
+        skill = read("review-arch", "SKILL.md")
+        route = section(skill, "Build a bounded model")
+        self.assertIn("one decision", route)
+        self.assertIn("system review", route)
+        headings = ["Build a bounded model", "Trace the decision",
+                    "Walk operator scenarios for screen changes", "Evaluate decisions", "Report"]
+        offsets = [skill.index(f"## {heading}\n") for heading in headings]
+        self.assertEqual(offsets, sorted(offsets))
+        trace = section(skill, "Trace the decision")
+        for rule in ("one row per transition", "first broken guarantee",
+                     "request sent", "response received", "state committed", "feedback shown",
+                     "unknown", "independent evidence"):
+            self.assertIn(rule, trace)
+        report = section(skill, "Report")
+        self.assertIn("Use the walkthrough as the trace", report)
+        self.assertIn("same cause and correction", report)
+        self.assertIn("End the focused answer here", report)
+
     def test_focused_decision_filters_extras_without_hiding_proven_risks(self):
         skill = read("review-arch", "SKILL.md")
         model = section(skill, "Build a bounded model")
