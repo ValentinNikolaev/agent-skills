@@ -56,15 +56,15 @@ For each consequential decision, assess:
 
 Ground each finding in a file, diagram, decision record, requirement, or observed runtime behavior. Trace the consequence through a plausible scenario and check for mitigations. Do not infer operational needs solely from a methodology or demand every quality attribute be maximized. If a key priority is unknown, present the conditional alternatives and the decision needed.
 
-Before assigning severity, name the guarantee at risk and trace the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding and turn the rest into an open question. Report a reachable risk with its trigger even if it has not occurred.
+For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding and turn the rest into an open question.
 
-For a suspected lost update, trace one field through the last read, the value sent, the stored value just before the write and the result. If one writer saves B and another reads B, sending back the same value preserves B unless a later edit intervenes. If the second writer read A before B was saved, accepting that stale value can erase B. Look for a version check or merge that prevents the overwrite. A full payload alone cannot establish a lost update.
+For a suspected lost update, show the field and its last read, value sent, stored value just before the write and result. Identify which stored value would be lost and whether a version check or merge protects it. Sending back the same value preserves that field. Accepting a stale value after an intervening edit can erase the edit. If the proposed sequence preserves the field, discard the overwrite claim.
 
 ## Walk operator scenarios for screen changes
 
 When the reviewed design or a supplied plan adds or changes screens, walk the operator scenarios in every mode, including light, following the [operator walkthrough procedure](../plan-review/references/operator-walkthrough.md). Preserve all scenario rows under a finding display cap. Also trace ownership of validation, errors, and recovery across the UI/service boundary. A spec-prescribed dead end remains a concern; identify the affected decision without turning this into a line-level code review or redesigning unrelated components. A design that leaves neither UI nor service responsible for explaining a failure needs correction even if each component follows its local contract.
 
-Track persisted values, the pending draft, and visible feedback separately. A refresh can drop edits after an atomic rejection while the server's guarantee still holds. Trace the retry payload without assuming the retry succeeds.
+Track persisted values, the pending draft and visible feedback separately. A refresh can discard a draft after an atomic rejection. Trace immediate retry and edit-then-retry as separate branches from the same state. In the latter, apply the edit before deriving the retry payload. Stop at submission unless the contract or evidence shows whether the retry succeeds.
 
 ## Several changes, when requested
 
@@ -86,6 +86,12 @@ For Go systems, trace ownership of background goroutines, shared state, connecti
 Selected Go lifecycle considerations adapt [Samber's design-pattern guidance](https://github.com/samber/cc-skills-golang/blob/8e899e20ff0cd4dc524af3993e4c62d8ee8c5717/skills/golang-design-patterns/SKILL.md), under the bundled `LICENSE.samber-cc-skills-golang`.
 
 ## Report
+
+In every mode, replay each claim before assigning IDs or severity, including observations and walkthrough rows.
+
+1. Show a short evidence trace for each retained finding: **before → event → after**, with the source and broken guarantee. Reuse a walkthrough row when it already shows the trace.
+2. Try to disprove the impact using the same events in the same order. If the trace contradicts it, drop the claim everywhere. If a necessary premise is missing, record an open question or coverage gap without asserting damage. Keep required walkthrough rows.
+3. Keep reachable risks with their explicit triggers and consequences. Cross-check the verdict, table and recommendations against the surviving traces.
 
 Return the reviewed boundary and evidence, then a verdict of `SOUND`, `CONCERNS`, or `BLOCKED`. `BLOCKED` means essential context is unavailable. Group evidence-backed findings as critical risks, significant concerns, and observations; give each a stable ID (`ARCH-001`, `ARCH-002`, and so on, independent of its group), the triggering scenario, impact, and smallest useful decision or experiment. Include sound decisions worth preserving, open questions, and verification limits. A structural concern does not automatically block a small code change; state what decision it affects.
 

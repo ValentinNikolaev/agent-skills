@@ -41,6 +41,20 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
 
 
 class ArchitectureFindingTests(unittest.TestCase):
+    def test_findings_require_a_replay_before_reporting(self):
+        skill = read("review-arch", "SKILL.md")
+        report = section(skill, "Report")
+        for rule in ("before assigning IDs", "including observations",
+                     "before → event → after", "drop the claim",
+                     "open question", "walkthrough rows"):
+            self.assertIn(rule, report)
+        decisions = section(skill, "Evaluate decisions")
+        self.assertIn("show the field", decisions)
+        self.assertIn("which stored value would be lost", decisions)
+        walkthrough = section(skill, "Walk operator scenarios for screen changes")
+        self.assertIn("separate branches", walkthrough)
+        self.assertIn("apply the edit before deriving the retry payload", walkthrough)
+
     def test_lost_update_requires_a_conflicting_write(self):
         skill = read("review-arch", "SKILL.md")
         decisions = section(skill, "Evaluate decisions")
