@@ -57,23 +57,23 @@ Do not manufacture requirements or repository facts. When no explicit requiremen
 
 ## Validate the plan
 
-Check applicable concerns:
+Check these points where applicable.
 
-- each acceptance criterion maps to a plan step;
-- steps do not add unrequested functionality;
-- assumptions about current code and behavior match repository evidence;
-- dependencies, interfaces, data ownership, and operation ordering are viable;
-- security, privacy, authentication, and authorization boundaries are explicit;
-- destructive changes include migration, rollback, and recovery;
-- partial failures, retries, idempotency, concurrency, and edge cases are handled;
-- tests and verification cover changed behavior and likely failure modes;
-- for search across components, show how an authorised reader's query retrieves a known fixture record and what identifies it in the results. Cite the plan or ask for the missing detail;
-- safe parallel work is identified without obscuring dependencies;
-- existing infrastructure is reused when it is the established fit.
+- Map each acceptance criterion to a step. Flag unrequested functionality.
+- Verify assumptions about current behavior and code against repository evidence.
+- Check dependencies, interfaces, data ownership and ordering.
+- Require clear security, privacy, authentication and authorization boundaries.
+- Check migration, rollback and recovery for destructive changes.
+- Trace partial failures, retries, idempotency, concurrency and edge cases.
+- Check tests cover changes and likely failures.
+- For search across components, show how an authorised reader's query retrieves a known fixture record and what identifies it in the results. Cite the plan or ask for the missing detail.
+- Identify safe parallel work and dependencies. Reuse suitable established infrastructure.
 
-Report only issues that improve correctness, safety, completeness, or maintainability. Omit preferences and speculative alternatives.
+Report issues affecting correctness, safety, completeness or maintainability. Omit preferences and speculation.
 
-When a plan calls a service once per item, use the supported input size and retry policy to check its call budget. If the plan depends on batching to meet a limit, verify the provider's operation and the version or rollout step that makes it usable by this consumer. A stale client snapshot cannot establish provider-wide absence. If the operation requires a coordinated release, identify which step must wait. A bounded loop that delivers every required result within budget needs no redesign.
+Locate the first incompatible write during rollout, including backfills. Which older builds can still run or return? Trace rollback with retained data through supported reads and saves. Flag reachable loss at the enabling step. Check exclusions and whether forward recovery meets the contract.
+
+Check per-item call budgets against supported input size and retries. If batching is necessary, verify provider support and the version or rollout step enabling this consumer. A stale client snapshot cannot establish provider-wide absence. Identify which step must wait for coordination. Keep bounded loops delivering all required results within budget.
 
 ## Walk operator scenarios for screen changes
 
