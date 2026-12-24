@@ -24,11 +24,15 @@ Read repository instructions, test locations, manifests, configuration, and CI c
 
 ## Choose a discriminating observation
 
-Name the caller-visible boundary and the behavior one case will observe before writing the test. Use the existing contract and domain vocabulary; ask only when a missing decision changes the expected behavior. Do not require fresh approval for every test boundary already established by the task.
+Before writing a case, name the caller-visible behavior and boundary in domain terms. Follow the established contract. Ask only when a missing decision changes the expected behavior.
 
-Name the concrete regression the case would reject, then inspect existing coverage before adding it. Extend or parameterize equivalent scenarios when sufficient; keep distinct failure paths. Follow [the scope and copy guidance](references/test-observations.md#scope-and-reuse) to avoid duplicate suites, incidental wording checks, and tests of unrelated global or framework behavior. Do not add tests solely to increase their count or match the number of public methods; repository requirements still apply.
+Name the regression and inspect coverage first. Extend equivalent cases while preserving distinct failure paths. Follow [scope and copy guidance](references/test-observations.md#scope-and-reuse) for incidental wording and unrelated defaults. Respect repository rules without chasing test or method counts.
 
-Prefer tests that survive an internal refactor. Mock external boundaries when useful without mocking away the behavior under test. Internal seams, interactions, call counts, and persistence observations can be legitimate when they express the contract being checked; they are not automatically defects or universally forbidden techniques.
+Prefer tests that survive refactoring. Mock external boundaries without replacing the behavior under test. Internal seams, interactions, call counts and stored state can express a contract.
+
+For queue progress after a partial batch, seed more jobs than fit. Force a reachable stop, preserve state for the next pass and check jobs attempted within the promised bound. Reservations can hide starvation.
+
+After a committed write and lost reply, replay the same key and inputs without resetting state. Check the reply and the effect separately. Identical receipts can hide two debits.
 
 Derive expected results independently from a specification, worked example, or known literal. A test that repeats the implementation's algorithm can repeat its bug. See [references/test-observations.md](references/test-observations.md) for concrete controls. Work in vertical slices: one observed failure, one minimal implementation, then the next behavior; do not build a speculative batch of tests around an imagined design.
 

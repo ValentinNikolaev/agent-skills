@@ -1,5 +1,147 @@
 [
   {
+    "id": "plan-queue-priority-cap",
+    "skill": "plan-review",
+    "category": "indirect",
+    "prompt": "Review this implementation plan. First remove the limit of three urgent jobs per four-job batch, then take urgent jobs first and fill remaining places with ordinary jobs. Four urgent jobs can arrive every pass. The plan promises to serve the oldest waiting ordinary job within three passes. Check the calculation.",
+    "expected_skills": ["plan-review"]
+  },
+  {
+    "id": "arch-queue-priority",
+    "skill": "review-arch",
+    "category": "indirect",
+    "prompt": "Assess one scheduling decision. Both classes must make progress. Urgent work can fill every batch and always goes first. Does this architecture guarantee progress for ordinary jobs? Compare a reserved slot.",
+    "expected_skills": ["review-arch"]
+  },
+  {
+    "id": "arch-queue-oldest-first",
+    "skill": "review-arch",
+    "category": "overlap",
+    "prompt": "Assess whether the scheduler design can indefinitely skip the oldest ordinary job. Each pass processes the four oldest jobs to completion, regardless of class. Four newer urgent jobs arrive each pass. No rollout plan or diff is in scope.",
+    "expected_skills": ["review-arch"]
+  },
+  {
+    "id": "tdd-queue-partial-batch",
+    "skill": "test-driven-development",
+    "category": "indirect",
+    "prompt": "Four recurring jobs A through D must each run within four passes. We reserve the first two, attempt one and stop. Both reserved jobs move to the tail in order. Write a failing regression test first, then fix the scheduler so only attempted jobs move.",
+    "expected_skills": ["test-driven-development"]
+  },
+  {
+    "id": "tdd-queue-review-only",
+    "skill": "test-driven-development",
+    "category": "negative",
+    "prompt": "Review only the changed worker diff for regressions. It timestamps every reserved job even when processing stops halfway through a batch. Do not edit the implementation or tests.",
+    "expected_skills": ["code-review"]
+  },
+  {
+    "id": "api-design-lost-reply",
+    "skill": "api-and-interface-design",
+    "category": "indirect",
+    "prompt": "Before we implement transfers, define what the client can safely do if the reply is lost. Specify what a retry with the same key means for both the result and the balance.",
+    "expected_skills": ["api-and-interface-design"]
+  },
+  {
+    "id": "tdd-lost-reply",
+    "skill": "test-driven-development",
+    "category": "indirect",
+    "prompt": "The transfer handler ignores the key and debits twice after a lost reply. First show a failing regression test, then fix the handler so a retry returns the original receipt without another debit.",
+    "expected_skills": ["test-driven-development"]
+  },
+  {
+    "id": "verify-impl-lost-reply",
+    "skill": "verify-impl",
+    "category": "overlap",
+    "prompt": "The transfer PR is open. Trace each requirement in spec.md to the entire implementation, including unchanged paths. R5 promises the original receipt and no second debit on replay. Report compliance without editing.",
+    "expected_skills": ["verify-impl"]
+  },
+  {
+    "id": "code-review-lost-reply",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Review only this diff moving the balance check before the idempotency lookup. A retry after a lost reply must still return the original receipt without another debit. Report introduced defects without edits.",
+    "expected_skills": ["code-review"]
+  },
+  {
+    "id": "tdd-lost-reply-negative",
+    "skill": "test-driven-development",
+    "category": "negative",
+    "prompt": "Our existing retry test is green and compares the two receipts. Prove whether it detects a second debit after a lost reply. Leave the implementation unchanged.",
+    "expected_skills": ["prove-checks"]
+  },
+  {
+    "id": "review-success-producers",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Review this diff treating done and closed as successes in the operator report. The notification and cancellation services both emit these codes. Check what operators will believe happened.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-helper-failures",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Review this diff making a shared page fetcher throw on empty error responses. The first call is required and the second enriches already loaded rows. Report regressions without edits.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-sticky-list",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Review this diff adding focusable, relatively positioned buttons to a scrolling list with a sticky header. Check what happens when scrolling and tabbing.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-hot-getter",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Review the fix that reads a fractional component through a getter inside the timestamp formatter on every row. The displayed value is correct. Check for introduced overhead and whether reusing a result is safe.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "review-success-cosmetic",
+    "skill": "code-review",
+    "category": "negative",
+    "prompt": "Design a new back-office dashboard for operators triaging overdue jobs. Choose a palette for the queue. No diff or success classification is involved.",
+    "expected_skills": [
+      "admin-dashboard-design"
+    ]
+  },
+  {
+    "id": "spec-scope-pending",
+    "skill": "review-spec",
+    "category": "indirect",
+    "prompt": "Assess this proposed specification for readiness. It explicitly asks the owner to accept CSV only instead of CSV and JSON. Our workflow collects that decision after document review, before implementation.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
+    "id": "spec-scope-implicit",
+    "skill": "review-spec",
+    "category": "indirect",
+    "prompt": "Review the proposed import spec for readiness. The request names CSV and JSON. The specification covers only CSV and lists no open questions.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
+    "id": "spec-scope-implementation",
+    "skill": "review-spec",
+    "category": "negative",
+    "prompt": "Check whether the existing importer satisfies the approved CSV and JSON requirements. Trace each requirement to code evidence.",
+    "expected_skills": [
+      "verify-impl"
+    ]
+  },
+  {
     "id": "admin-dashboard-design-operational-queue",
     "skill": "admin-dashboard-design",
     "category": "indirect",

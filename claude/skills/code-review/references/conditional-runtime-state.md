@@ -19,7 +19,9 @@ When a patch inserts or moves a filter, trim or normalization stage, write down 
 
 ## Invariants under event order
 
-Apply when changed code groups, merges, deduplicates, or assigns ownership to identities, anchors, leases, chains, or equivalent entities. State the promised invariants from the contract, then trace creation-order permutations, concurrent first writes, and entry through a stale or left-behind handle. Track which identity each read and write uses, including conflicting winners and write-once records; a stable key on one path does not prove that all paths converge. Report the concrete order that breaks an invariant, with the normal order as a control.
+For changed grouping, merging, deduplication or ownership of identities, anchors, leases or chains, state the invariants. Vary creation order, race first writes and try stale handles. Trace each read and write by identity, including conflicting winners and write-once records. Report the failing and normal sequences.
+
+For keyed retries after commit and a lost reply, check response and total effects against the contract. Can changed state cause rejection before replay lookup? Contrast a valid new key.
 
 ## Persisted shortcuts guarded at write time
 

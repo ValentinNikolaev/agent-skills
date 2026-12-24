@@ -72,7 +72,7 @@ class DiscoveryEvaluationTests(unittest.TestCase):
         self.assertTrue(discovery.parse_trace("codex", codex)[1])
 
     def test_isolated_codex_bundle_identity_and_calibration(self):
-        case = self.cases[0]
+        case = next(row for row in self.cases if row["id"] == "admin-dashboard-design-operational-queue")
         selection = discovery.plan(case, "minimal", self.owners)
         with tempfile.TemporaryDirectory() as temp:
             bundle = Path(temp) / "bundle"
