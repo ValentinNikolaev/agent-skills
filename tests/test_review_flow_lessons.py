@@ -41,6 +41,17 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
 
 
 class ArchitectureFindingTests(unittest.TestCase):
+    def test_branch_outcomes_and_conflicts_need_their_own_witnesses(self):
+        skill = read("review-arch", "SKILL.md")
+        walk = section(skill, "Walk operator scenarios for screen changes")
+        for rule in ("Sent", "Outcome", "unknown", "both retry rows",
+                     "per branch", "response", "commit", "confirmation"):
+            self.assertIn(rule, walk)
+        decisions = section(skill, "Evaluate decisions")
+        for rule in ("write before the read", "write after the read",
+                     "conflict handling", "observations"):
+            self.assertIn(rule, decisions)
+
     def test_screen_trace_uses_the_shared_walkthrough_and_single_field_retry(self):
         skill = read("review-arch", "SKILL.md")
         trace = section(skill, "Trace the decision")

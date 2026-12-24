@@ -57,7 +57,7 @@ Use only the shared walkthrough table, `Step → Plan/design/spec section → Ve
 
 1. Track persisted values, the pending draft and visible feedback separately. After an atomic rejection, carry the stored values forward. Apply the client's recovery steps before tracing retries.
 2. For a shared save, start two separate branches from the same post-recovery draft. In one row, retry immediately. In another, correct only the bad field and leave every sibling as it stands. For this row, apply the edit before deriving the retry payload. If an action is blocked, show the barrier and available recovery instead of inventing a submission.
-3. For each branch, show what the current design sends. Stop at submission unless the contract or evidence shows whether the retry succeeds. Mark unknown outcomes as gaps in that row. Keep a proposed fix or manual reconstruction of lost edits separate from both rows.
+3. For each branch, put **Sent** (actual payload or blocked) and **Outcome** (supported result or `unknown`) in the Step cell. Stop at submission unless the contract or evidence shows whether the retry succeeds. Justify response, commit and visible confirmation per branch. Use `unknown` in both retry rows when input validity is the only evidence. Keep proposed fixes and manual reconstruction outside these rows.
 4. An error shown against a different value can be a consequence of draft loss. A separate ownership defect requires evidence of a separate broken responsibility.
 
 ## Evaluate decisions
@@ -75,7 +75,7 @@ Ground each finding in a file, diagram, decision record, requirement, or observe
 
 For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding. Raise an open question only when the missing fact matters to the decision.
 
-For a suspected lost update, show the field and its last read, value sent, stored value just before the write and result. Identify which stored value would be lost and whether a version check or merge protects it. Sending back the same value preserves that field. Accepting a stale value after an intervening edit can erase the edit. If the proposed sequence preserves the field, discard the overwrite claim.
+For a suspected lost update, show the field and its last read, value sent, stored value just before the write and result. Identify which stored value would be lost and whether a version check or merge protects it. Compare two orders, even for observations. A write before the read is already reflected if that read returns the new value. Without an intervening change, sending back the same value preserves that field. A conflicting write after the read can be lost if the service accepts the stale value. If the sequence preserves the field, discard the overwrite claim. Require conflict handling only for a supported risk or explicit requirement.
 
 ## Several changes, when requested
 

@@ -157,6 +157,17 @@ class ConditionalGuideTests(unittest.TestCase):
         self.assertIn("`INCOMPLETE` (a failed required-reference read or unresolved project rules) is a run status carrying no merge verdict", skill)
         self.assertIn("A material unverified assumption bars `APPROVE`", skill)
 
+    def test_unknown_test_inventory_stops_at_inspection(self):
+        report = self.section(read("SKILL.md"), "Report")
+        for rule in ("inspect existing tests", "only if absent", "Missing tests",
+                     "open finding", "test inventory", "source inspection"):
+            self.assertIn(rule, report)
+        guide = self.section(read("references/conditional-test-and-design.md"),
+                             "Tests that replace the checked component")
+        for rule in ("the test cannot see the effect", "individual test",
+                     "suite coverage", "unknown", "production component"):
+            self.assertIn(rule, guide)
+
     def test_unknown_coverage_cannot_be_promoted_to_a_defect(self):
         report = self.section(read("SKILL.md"), "Report")
         self.assertIn("Mark unestablished coverage `unknown` for source-only or incomplete test evidence.", report)

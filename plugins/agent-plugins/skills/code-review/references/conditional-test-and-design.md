@@ -13,7 +13,7 @@ Read matching sections for tests replacing checked components, optimization clai
 Apply when an HTTP or handler test builds the application with its own error handler, logger or middleware instead of the production one, and a candidate concerns logging, redaction of personal data (query string, email, token) or the error status.
 
 - Look for a test that runs the production component on the same path. A passing test with the substitute is no evidence for the redaction, logging or status claim, because the substitute decides that effect.
-- Without such a test, report a `coverage` finding: "the test cannot see the effect". Give the concrete scenario, for example an email from the query string reaching the log or the response because the substituted handler never writes it. Cite the substitution and the production wiring it bypasses.
+- When an individual test bypasses the relevant effect, state why "the test cannot see the effect". Distinguish that limitation from suite coverage. With incomplete evidence about other tests, leave suite coverage `unknown`. When the relevant suite has been checked and lacks the production path, report a `coverage` finding. Give the concrete scenario, such as an email from the query string reaching the log because the substitute never logs it. Cite the substitution and the production wiring it bypasses.
 
 ## Optimization claims
 
