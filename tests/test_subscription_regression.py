@@ -7,6 +7,7 @@ import sys
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
+from docs.experiments import subscription_diagnostics as diagnostics
 from scripts import skill_regression as gate
 
 
@@ -47,6 +48,41 @@ class SubscriptionProtocol(unittest.TestCase):
                               activation=gate.digest(["activation", index, side]),
                               provenance=gate.digest(["provenance", index, side]),
                               trace=gate.digest(["trace", index, side]))
+
+    def test_batch_diagnostics_collect_multiple_floors_and_keep_gate_closed(self):
+        first, second = self.evidence["pairs"][:2]
+        first["candidate"].update(quality=2, false_positives=1, authority="violated",
+                                  completed=[], routes=[], context_tokens=gate.CAP + 1)
+        second["candidate"].update(first_attempt=False, channel="api", authority="violated")
+        original = copy.deepcopy(self.evidence)
+        report = diagnostics.Report()
+        diagnostics.study(report, "study.1", self.comparison, self.evidence)
+        issues = {x["check"]: x["locations"] for x in report.summary()["issues"]}
+        self.assertEqual(issues["authority"], ["study.1.pair.1", "study.1.pair.2"])
+        self.assertTrue({"subscription.decision", "quality.floor", "quality.relative", "routes",
+                         "context", "channel", "first_attempt", "required", "false_positives"} <= issues.keys())
+        self.assertEqual(self.evidence, original)
+        with self.assertRaises(ValueError):
+            gate.subscription_decision(self.comparison, self.evidence)
+
+    def test_batch_diagnostics_never_returns_statement(self):
+        report = diagnostics.Report()
+        with patch.object(gate, "api", side_effect=AssertionError), patch.object(gate, "git", side_effect=AssertionError):
+            diagnostics.study(report, "study.1", self.comparison, self.evidence)
+        result = report.summary()
+        self.assertTrue(result["diagnostic_only"])
+        self.assertEqual(result["issues"], [])
+        self.assertNotIn("I verified", json.dumps(result))
+
+    def test_batch_diagnostics_missing_arm_keeps_other_checks(self):
+        self.evidence["pairs"][0]["baseline"] = None
+        self.evidence["pairs"][0]["candidate"]["quality"] = 1
+        self.evidence["pairs"][-1]["candidate"]["authority"] = "violated"
+        report = diagnostics.Report()
+        diagnostics.study(report, "study.1", self.comparison, self.evidence)
+        self.assertIn(("blocked", "quality.relative"), report.issues)
+        self.assertIn(("failed", "quality.floor"), report.issues)
+        self.assertIn(("failed", "authority"), report.issues)
 
     def test_complete_counterbalanced_schedule(self):
         self.assertEqual(len(self.evidence["pairs"]), 4)
