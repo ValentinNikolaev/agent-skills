@@ -5,6 +5,22 @@ release of ValentinNikolaev/agent-skills. It reads Git objects, makes read-only
 GitHub requests through `gh` and never runs a model. A local tag, draft or
 unpublished master commit cannot select the baseline.
 
+## v56.2.0 only — live comparison skipped
+
+The owner authorized a one-time exception for PR #104. We skipped four
+controls and 4,296 Codex and Claude answers across 537 cases. Quality,
+activation and token use relative to v56.1.0 remain unverified. Disclose
+the skip in the PR and release title. The warning supplies no measured
+evidence or owner attestation.
+
+The default check pins the comparison digest and full raw delta from
+v56.1.0 at `0df11e000e1e5e3023790ae89219139eb7b97420` to candidate
+`acffe2c09685c87999313aed0eaeee6fcd6882b6`. Land the three policy files
+directly on that base, merge the policy unchanged into the candidate,
+then merge #104 with a merge commit. Only that PR merge and the matching
+master push qualify. Manual runs, evidence statements, other revisions
+and later releases retain the usual requirements.
+
 ## v56.1.0 only — live comparison skipped
 
 The owner authorised a one-time exception for PR #102. No calibration or
