@@ -5825,5 +5825,68 @@
     "expected_skills": [
       "prove-checks"
     ]
+  },
+  {
+    "id": "prove-checks-sibling-red",
+    "skill": "prove-checks",
+    "category": "indirect",
+    "prompt": "Does our passing receipt test detect duplicate debits? With the replay guard disabled in a scratch copy both named cases debited 7 down to 4 on the same key. The receipt test still passed and the balance test failed. Both passed before and after restoring the guard.",
+    "expected_skills": [
+      "prove-checks"
+    ]
+  },
+  {
+    "id": "prove-checks-wrong-key",
+    "skill": "prove-checks",
+    "category": "indirect",
+    "prompt": "A green retry test is offered as proof against double charging. Its negative control changed both the guard and the request key. The balance assertion went red. What can we actually credit to the test?",
+    "expected_skills": [
+      "prove-checks"
+    ]
+  },
+  {
+    "id": "prove-checks-muted-job",
+    "skill": "prove-checks",
+    "category": "indirect",
+    "prompt": "Assess the evidence for our green CI job. The selected case failed on the intended defect and passed after restoration. The wrapper logged the failure but returned zero. Distinguish the assertion from the job outcome.",
+    "expected_skills": [
+      "prove-checks"
+    ]
+  },
+  {
+    "id": "prove-checks-unreached",
+    "skill": "prove-checks",
+    "category": "incomplete",
+    "prompt": "The test still passed after a source edit to the retry guard. There is no record of which build ran or whether the second debit occurred. Did that test miss the regression?",
+    "expected_skills": [
+      "prove-checks"
+    ]
+  },
+  {
+    "id": "prove-checks-replay-negative",
+    "skill": "prove-checks",
+    "category": "negative",
+    "prompt": "Implement a known fix for duplicate debits. Start by writing a failing regression test that saves the balance and retries with the same key.",
+    "expected_skills": [
+      "test-driven-development"
+    ]
+  },
+  {
+    "id": "tdd-replay-snapshot",
+    "skill": "test-driven-development",
+    "category": "indirect",
+    "prompt": "Write the failing test first, then implement the agreed replay guard. The account is mutable and both requests can return identical receipts. Protect the balance on the second call.",
+    "expected_skills": [
+      "test-driven-development"
+    ]
+  },
+  {
+    "id": "tdd-replay-proof-negative",
+    "skill": "test-driven-development",
+    "category": "negative",
+    "prompt": "Audit whether the existing green test with before and after references to one account would catch an extra debit. No product edits.",
+    "expected_skills": [
+      "prove-checks"
+    ]
   }
 ]

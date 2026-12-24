@@ -6,7 +6,9 @@ Choose an observation that distinguishes a plausible wrong implementation from t
 
 For prices 10 and 5, assert the worked total 15. Reusing the production reduction and rounding algorithm can copy its defect into the expectation.
 
-For a rounding rule, choose an input where the plausible wrong rule differs, and derive the expected amount from the stated business rule. Do not invent a rounding policy to manufacture a failing test.
+For rounding, choose an input distinguishing the stated rule from a plausible mistake. Never invent a policy to force failure.
+
+Before replay, snapshot the relevant mutable values independently. Two references to the same account can agree after a second debit. Save the balance after the first debit, retry with the same key and compare against that saved amount.
 
 ## Observable boundaries
 
@@ -20,9 +22,9 @@ For a last-copy race use two connections under the target isolation. When permit
 
 For a rollback guarantee, fail after the first write in an isolated transaction and read the resulting state through a separate connection after rollback. For crash recovery, interrupt a disposable worker at the relevant point and observe what survives restart. An injected exception exercises normal unwinding, which may run cleanup that process termination skips. If the real boundary is unavailable, report the narrower behavior exercised.
 
-For a parser fix, choose the smallest malformed input that the original parser mishandled. Observe the relevant assertion fail before the fix, then pass after it. A missing dependency or a filter selecting no tests does not establish this failure.
+For a parser fix use the smallest mishandled input. Observe the intended assertion fail then pass. Missing dependencies or empty selections cannot establish detection.
 
-Add the next case after the first cycle teaches something about the implementation. Keep refactoring inside the red-green-refactor workflow and re-run the relevant cases afterward. Use `prove-checks` for a separate investigation of whether an existing green signal can detect its claimed defect.
+Let each red-green-refactor cycle inform the next case. Rerun after refactoring. Use `prove-checks` to audit an existing green signal.
 
 ## Scope and reuse
 
