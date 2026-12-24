@@ -41,6 +41,14 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
 
 
 class ArchitectureFindingTests(unittest.TestCase):
+    def test_lost_update_requires_a_conflicting_write(self):
+        skill = read("review-arch", "SKILL.md")
+        decisions = section(skill, "Evaluate decisions")
+        for rule in ("last read", "value sent", "value just before the write",
+                     "same value preserves", "stale value", "version check",
+                     "unknown outcome"):
+            self.assertIn(rule, decisions)
+
     def test_scenario_assumptions_do_not_establish_a_defect(self):
         skill = read("review-arch", "SKILL.md")
         decisions = section(skill, "Evaluate decisions")

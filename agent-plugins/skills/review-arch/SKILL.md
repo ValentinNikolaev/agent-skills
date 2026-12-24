@@ -34,7 +34,7 @@ model/mode, scope, and limits in the requested report or inline handoff.
 1. Name the system boundary, users, purpose, scale, deployment environment, and known quality priorities. Source these from the request and directly relevant documents; mark unknowns instead of assuming enterprise-scale needs.
 2. Read applicable repository instructions and relevant architecture decisions. Reuse supplied shared context and research as above; inspect representative implementation paths only for missing or doubtful boundary facts. Follow data and control across the boundaries under review without repeating established source reads.
 3. List the major decisions actually present: component responsibilities, data ownership, communication, persistence, failure isolation, deployment, and operational ownership. Record explicit deferrals.
-4. Form at least one realistic scenario that stresses each material quality goal, such as a partial dependency failure, simultaneous updates, or increased load. State the scenario's assumptions.
+4. Stress each material quality goal with a realistic scenario. Start with the supplied sequence. Label additional events as assumptions and keep them separate from the observed failure.
 
 When behavior-defining data lives outside the repository (prompts, knowledge-base/rule rows, feature flags, remote config), record the source and capture time of any snapshot used as evidence and compare it with edits mentioned in the issue/PR discussion. A snapshot older than a known edit is a verification limit, not evidence of current content. Name the fresh read needed to confirm it; unknown capture time or edit chronology also limits verification.
 
@@ -51,13 +51,15 @@ For each consequential decision, assess:
 
 Ground each finding in a file, diagram, decision record, requirement, or observed runtime behavior. Trace the consequence through a plausible scenario and check for mitigations. Do not infer operational needs solely from a methodology or demand every quality attribute be maximized. If a key priority is unknown, present the conditional alternatives and the decision needed.
 
-Before assigning severity, name the guarantee at risk and trace the step that breaks it. If part of the claim depends on an unstated contract or an extra event, keep the supported finding and turn the rest into an open question. Report a reachable risk with its trigger even if it has not occurred.
+Before assigning severity, name the guarantee at risk and trace the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding and turn the rest into an open question. Report a reachable risk with its trigger even if it has not occurred.
+
+For a suspected lost update, trace one field through the last read, the value sent, the stored value just before the write and the result. If one writer saves B and another reads B, sending back the same value preserves B unless a later edit intervenes. If the second writer read A before B was saved, accepting that stale value can erase B. Look for a version check or merge that prevents the overwrite. A full payload alone cannot establish a lost update.
 
 ## Walk operator scenarios for screen changes
 
 When the reviewed design or a supplied plan adds or changes screens, walk the operator scenarios in every mode, including light, following the [operator walkthrough procedure](../plan-review/references/operator-walkthrough.md). Preserve all scenario rows under a finding display cap. Also trace ownership of validation, errors, and recovery across the UI/service boundary. A spec-prescribed dead end remains a concern; identify the affected decision without turning this into a line-level code review or redesigning unrelated components. A design that leaves neither UI nor service responsible for explaining a failure needs correction even if each component follows its local contract.
 
-Track persisted values, the pending draft, and visible feedback separately. A refresh can drop edits after an atomic rejection while the server's guarantee still holds. Trace the retry payload without assuming the retry succeeds. For a lost update, show which intervening write gets overwritten.
+Track persisted values, the pending draft, and visible feedback separately. A refresh can drop edits after an atomic rejection while the server's guarantee still holds. Trace the retry payload without assuming the retry succeeds.
 
 ## Several changes, when requested
 
