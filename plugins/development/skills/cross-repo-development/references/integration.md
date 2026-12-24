@@ -1,10 +1,12 @@
 # Integration evidence
 
-Agree on what crosses the repository boundary and how to observe it. Use the existing API or interface design workflow when the contract needs design. Give each owner the contract revision, relevant valid and failure cases, and the inputs that allow parallel work. A mock can unblock consumer implementation. Confirm the real boundary against actual candidate builds before reporting integration as passed.
+Agree on the observable contract. Use the API or interface design workflow if needed. Share the revision, success and failure cases and inputs for parallel work with each owner. Mocks can unblock development. Only real candidate builds can prove integration.
 
-1. Select the affected repositories and name the integration check, contract version, and environment or configuration used. Use the project's existing test and setup commands. Confirm the actual checked-out or built commit for each input. A dirty checkout or artifact with unverifiable source has an unknown revision for this check.
-2. Record the observed outcome, exact input SHAs, contract, environment, check and proof pointer such as a test log or CI artifact. Keep repository-only checks in their repository entries. Use a CI run as integration evidence when its job actually exercised the boundary and records the relevant versions.
-3. On resume, review or delivery, compare the expected inputs with the saved evidence. Treat a changed input as stale. Preserve the earlier result as history and repeat the affected check on the current inputs. A failure on the current inputs remains a failure. Record missing or unknown inputs as unverified. If a mock was used for development, include a real producer/consumer check in the acceptance evidence.
+1. Select affected repositories. Use project setup and test commands. Verify each actual checkout or build commit. Dirty checkouts and artifacts of unverifiable origin have unknown revisions.
+2. Record outcome, exact input SHAs, contract version, environment, check and proof (log or artifact). Keep repository-only checks separate. Accept CI evidence only when the job exercises the real boundary and records versions.
+3. On resume, review or delivery compare inputs. Retain stale evidence as history and rerun affected checks. Report current failures and mark unknown or missing inputs unverified. Include a real producer/consumer check even after development with mocks.
+
+For partial results send a mixed batch through the provider serializer and consumer decoder. Check per-key outcomes for a hit, confirmed miss and failure, reordered when permitted. Compare any omitted row with the contract. Repeat with the deployed client during version skew. Identify each client build in the environment and each scenario in the check. Save the wire response and caller outcomes with sensitive data removed.
 
 For `ADMIN-142`, the UI can start with the agreed filter response. Verify a real query from the frontend candidate against the backend candidate. If the backend SHA changes, repeat that check against the new backend build. Keep the UI's standalone test results if their own inputs are still current.
 

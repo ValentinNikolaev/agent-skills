@@ -20,11 +20,11 @@ Design an interface consumers can use, validate, and evolve. Adapted from Addy O
 
 ## Fix the consumer contract
 
-1. Read repository instructions, existing versioned contracts, callers, serializers, tests, and deployment constraints. Name the consumers and what they need to accomplish.
-2. Define inputs, outputs, types or schema, errors, side effects, ordering, defaults, and lifecycle. Separate transport validation from trusted internal invariants. Treat external responses as untrusted data.
-3. For a changed interface, inventory observable old behavior and compatibility obligations. Prefer additive evolution when consumers may be deployed independently; document intentional breaks and migration requirements.
+1. Read repository instructions, versioned contracts, callers, serializers, tests and deployment constraints. Name consumers and goals.
+2. Define input and output schemas, errors, side effects, ordering, defaults and lifecycle. Separate transport validation from internal invariants. Treat external responses as untrusted. For batches specify atomic or partial results, matching by key or position, and when omission means confirmed absence. Show how callers recognize failure and which successes they can keep.
+3. Inventory observable old behavior and compatibility obligations. Prefer additive changes for independently deployed consumers. Check how older clients decode new outcomes. Document breaks and migrations.
 4. Cover pagination, partial updates, authorization, idempotency, in-flight duplicates, timeouts and retries where relevant. After a lost reply, specify the caller's safe next action whether the write committed or never ran. For keyed retries define identity, replay window, permitted effects and responses to matching or different inputs.
-5. Compare at least one simpler contract that meets the same requirements. Identify naming or versioning choices that create ambiguity for consumers.
+5. Compare a simpler contract meeting the same requirements. Flag ambiguous names or versions.
 
 ## Compare alternative interfaces when the decision warrants it
 
@@ -35,7 +35,7 @@ Explore distinct interfaces before implementation for consequential decisions or
 3. Compare ease of correct use, misuse, lifecycle ownership, testability through the interface, change locality, implementation cost, and compatibility. More methods or fewer lines alone do not determine quality. A thin adapter can still earn its place at a real integration boundary.
 4. Recommend one shape or a justified combination and state the deciding scenario. Do not implement an exploration-only request.
 
-Use independent design passes only when requested or authorized by the applicable workflow. Parallel agents are optional; respect the project budget and do not require three or more agents for every contract decision. Keep project terminology rather than imposing a new glossary.
+Use independent passes only on request or with workflow authorization. Parallel agents are optional. Respect project budgets and terminology.
 
 This comparison guidance adapts Matt Pocock's [Design It Twice](https://github.com/mattpocock/skills/blob/49dd158d1076134a641b33efb035946536778336/skills/engineering/codebase-design/DESIGN-IT-TWICE.md), under the bundled `LICENSE.mattpocock-skills`.
 

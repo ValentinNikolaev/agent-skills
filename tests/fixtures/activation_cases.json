@@ -5636,5 +5636,59 @@
     "expected_skills": [
       "verify-impl"
     ]
+  },
+  {
+    "id": "api-and-interface-design-mixed-batch-indirect",
+    "skill": "api-and-interface-design",
+    "category": "indirect",
+    "prompt": "Before implementation, define a bulk lookup protocol. One key can time out while others succeed or are absent. Older clients assume missing rows mean no match. How should clients match and interpret results during rollout?",
+    "expected_skills": [
+      "api-and-interface-design"
+    ]
+  },
+  {
+    "id": "api-and-interface-design-mixed-batch-negative",
+    "skill": "api-and-interface-design",
+    "category": "negative",
+    "prompt": "Review this decoder diff for regressions. The existing protocol guarantees one row per input in request order and the patch now matches by position.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "cross-repo-development-mixed-batch-indirect",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "Implement the agreed per-key retry response in the provider and consumer repositories. Verify a mixed reply on both candidate builds and with the client still deployed during rollout. Record which revisions passed.",
+    "expected_skills": [
+      "cross-repo-development"
+    ]
+  },
+  {
+    "id": "cross-repo-development-mixed-batch-negative",
+    "skill": "cross-repo-development",
+    "category": "negative",
+    "prompt": "Design the public contract for an all-or-nothing batch import across two services. Describe the response after one invalid item. No repository changes or coordination.",
+    "expected_skills": [
+      "api-and-interface-design"
+    ]
+  },
+  {
+    "id": "code-review-mixed-batch-indirect",
+    "skill": "code-review",
+    "category": "indirect",
+    "prompt": "Review the lookup patch for a,b,c. Rows can arrive in any order. Keep successes and retry failed keys. The patch zips inputs with rows and the installed client ignores error, defaulting absent status to missing. HTTP 200 [{\"id\":\"b\",\"status\":\"missing\"},{\"id\":\"c\",\"error\":\"retry\"},{\"id\":\"a\",\"status\":\"ok\"}]",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "code-review-mixed-batch-negative",
+    "skill": "code-review",
+    "category": "negative",
+    "prompt": "Implement an agreed sparse lookup across the API and SDK repositories. Omitted keys mean not found by contract. Exercise the two builds together and track their release order.",
+    "expected_skills": [
+      "cross-repo-development"
+    ]
   }
 ]
