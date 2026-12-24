@@ -418,6 +418,7 @@ V56_REVIEW_GUIDES = "aea5f7570747f637500e2a9be09d8534768f9c314a9b91605dba113f2d3
 V56_REVIEW_COVERAGE = "8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744"
 V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4"
 V56_REVIEW_VERIFIER = "856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d"
+V56_ARCH_EVIDENCE = "a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
 V56_CLIENT_CONTEXT_METRIC = "review-client-context-v3-baseline-reads"
@@ -427,7 +428,8 @@ def _review_context_deliveries(deliveries):
     return deliveries in ([SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_GUIDES],
                           [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_COVERAGE],
                           [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN],
-                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER])
+                          [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER],
+                          [SUBSCRIPTION_DELIVERIES[0], V56_ARCH_EVIDENCE])
 
 
 # Each reviewed delivery has its own chain of plan identities. No evidence,
@@ -484,6 +486,12 @@ def v56_plans(deliveries):
             original="23037c504ebcc4bd3b0585776bf2cf7c5f969903a517d22fcb54d8778a1dbdf0",
             corrected="b1d106be308e205b103935850768a7ff4947ef950e467fd67f0a84e9d0383531",
             selected="6c5a328240583d0dae8f7e1bdba8241f65aa5a886894948bf4a1741449dc9f45",
+        )
+    if _arch_evidence(deliveries):
+        return V56Plans(
+            original="2cbb7ea6227deecfe4de94d325ba3d9121c753b4264b5b5461f456cea7513343",
+            corrected="61de9454ca3edc69b8c55d9e765e78cfeed9e8e8023b781a7248265e8539f4f3",
+            selected="1a22b4fc7365573b321a41e051e680d4c88c66572e15187be50598e990a6fe79",
         )
     return None
 
@@ -716,11 +724,23 @@ def v56_audit_test(target):
     require(entry == V56_AUDIT_TEST.encode("ascii"), "missing or changed v56 audit-docs tests")
 
 
+def _arch_evidence(deliveries):
+    return deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_ARCH_EVIDENCE]
+
+
+def _v56_groups(deliveries):
+    if _arch_evidence(deliveries):
+        return V56_OWNER_SKILLS | {"review-arch"}, [174, 35, 304]
+    return V56_OWNER_SKILLS, [160, 39, 314]
+
+
 def v56_impact_paths(deliveries):
     if _review_context_deliveries(deliveries):
         review_cases = (1, 2, 3, 4, 15, 16)
+        arch = {"agent-plugins/skills/review-arch/SKILL.md": (9,)} if _arch_evidence(deliveries) else {}
         return {
             **V56_IMPACT,
+            **arch,
             "agent-plugins/skills/code-review/SKILL.md": review_cases,
             "agent-plugins/skills/code-review/references/conditional-checks.md": review_cases,
             "agent-plugins/skills/code-review/references/review-fix-deltas.md": review_cases,
@@ -789,15 +809,16 @@ def trusted_v56_impact(comparison, target=None):
     result["cases"] = selected
     result["pairs"] = len(selected) * REPEATS
     result["observations"] = result["pairs"] * 2
+    owners, counts = _v56_groups(comparison["deliveries"])
     excluded = {"changed_owner": [], "explicit_route": [], "graph_only": []}
     for key, row in comparison["cases"].items():
-        group = ("changed_owner" if row["skill"] in V56_OWNER_SKILLS else
-                 "explicit_route" if V56_OWNER_SKILLS.intersection(row["expected_skills"]) else
+        group = ("changed_owner" if row["skill"] in owners else
+                 "explicit_route" if owners.intersection(row["expected_skills"]) else
                  "graph_only")
         excluded[group].append(key)
     excluded = {group: sorted(keys) for group, keys in excluded.items()}
     require([len(excluded[group]) for group in ("changed_owner", "explicit_route", "graph_only")]
-            == [160, 39, 314], "stale v56 exclusion groups")
+            == counts, "stale v56 exclusion groups")
     result["impact"] = {
         "source_plan": plans.corrected,
         "canonical_risks": {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
@@ -828,7 +849,7 @@ def trusted_v56_rubrics(comparison):
                                               for path, numbers in paths.items()}
             and digest(sorted(key for keys in impact["excluded_groups"].values() for key in keys)) == V56_EXCLUDED_KEYS
             and [len(impact["excluded_groups"].get(group, [])) for group in
-                 ("changed_owner", "explicit_route", "graph_only")] == [160, 39, 314]
+                 ("changed_owner", "explicit_route", "graph_only")] == _v56_groups(comparison["deliveries"])[1]
             and impact["exclusion_reason"] == {
                 "changed_owner": "Existing owner cases displaced by scenario pairs for the changed decision and nearby correct control",
                 "explicit_route": "Cross-skill route cases displaced by registered direct and shared consumers, including PR73 corrections",
@@ -905,10 +926,8 @@ def subscription_context_limit(comparison, key, baseline: int) -> int:
 
 
 def _cache_metric(comparison):
-    return comparison["deliveries"] in (
-        [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN],
-        [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER],
-    )
+    return (_client_context_metric(comparison)
+            or comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN])
 
 
 def subscription_pair_context_limit(comparison, key, baseline, candidate):
@@ -931,7 +950,8 @@ def subscription_pair_context_limit(comparison, key, baseline, candidate):
 
 
 def _client_context_metric(comparison):
-    return comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER]
+    return (comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER]
+            or _arch_evidence(comparison["deliveries"]))
 
 
 def _scheduled_pairs(comparison, pairs):

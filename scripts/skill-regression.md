@@ -374,8 +374,9 @@ The registered v56 candidates share a reviewed subscription selection. The trust
 the three PR #73 route corrections. It requires the registered digest of that
 corrected plan before selecting 16 new decision scenarios. The selected plan
 keeps the full source-plan digest, the changed canonical paths, a risk map,
-and the displaced graph cases grouped as changed owners (160), explicit routes
-(39), and graph-only consumers (314). The graph-only group reflects name-token
+and the displaced graph cases grouped as changed owners, explicit routes,
+and graph-only consumers. The original counts are 160, 39 and 314 respectively.
+The [architecture delivery](#architecture-finding-evidence) changes the owner set. The graph-only group reflects name-token
 closure, not an independently established changed decision. The direct and
 shared scenarios cover the actual changed decisions and nearby correct cases.
 
@@ -556,6 +557,23 @@ The 131072 peak and uncached limits, required evidence, quality, authority,
 activation, false-positive and STOP checks still apply to every candidate.
 A failed quality check cannot be offset by any savings. Keep the original
 rule for other deliveries and all non-review cases.
+
+### Architecture finding evidence
+
+Delivery `a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45`
+uses plan `aeafe1c11b7e84a21aec8aa178569548f6fd2dad9df181f3334e403bed2b8402`.
+The twentieth changed canonical file is `review-arch/SKILL.md`. Its existing
+`architecture-shared-save` case exercises the difference between losing a
+draft and breaking a persistence guarantee. Check every additional finding
+against the scenario, including unsupported claims about concurrent edits.
+The same 513 graph cases now split into 174 owner cases, 35 explicit routes
+and 304 graph-only cases because review-arch is a changed owner.
+
+Keep the verifier delivery's 16 scenarios, both orders on both clients,
+per-answer quality and absolute limits, grouped context accounting and
+corrected baseline read rules. Require four fresh controls and 128 first
+answers, independent assessment and owner confirmation. Prior attempts,
+closed studies and approvals do not transfer.
 
 ### Reference selection for assigned verifiers
 
