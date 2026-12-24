@@ -46,9 +46,11 @@ Record one status per requirement:
 
 For each non-`PASS` result, cite the spec quote, the current code or test evidence, the scenario affected, and the smallest correction or verification step. Use `MISSING` only after a documented search of plausible implementation paths. A passing test supports `PASS` only when its assertions cover the actual obligation. Do not invent a confidence percentage.
 
-For uniqueness, grouping, or per-unit limits, compare the units in the spec and code. Where they differ, trace a reachable input that holds one unit fixed and varies the other. Check the final result, including any downstream reconciliation, and whether the test would catch a mismatch. A weak test alone leaves an evidence gap. Code evidence may still establish conformance.
+When uniqueness, grouping or limit units differ, hold one fixed and vary the other. Trace a reachable case through reconciliation and check whether tests detect a mismatch. Code can establish conformance despite weak tests.
 
-After the first pass, re-read every non-`PASS` requirement and its candidate code path. Check whether another mechanism satisfies it and whether the spec is outdated or internally inconsistent. Record a spec defect separately; do not silently excuse code divergence or treat an invalid spec as immutable truth.
+Separate replay obligations. If a retry must return the original result without a second debit, trace the same key against the updated balance. An identical reply can hide another debit. Insufficient funds can prevent it yet violate the response guarantee. Mark unresolved effects `UNVERIFIED`.
+
+Re-read every non-`PASS` requirement and code path. Check alternative mechanisms and stale or contradictory requirements. Report spec defects separately from implementation gaps.
 
 Check cross-cutting contracts only when the spec imposes them: dependency direction, authorization, data safety, lifecycle, concurrency, recovery, and public interfaces. Mark inapplicable dimensions rather than filling them with generic concerns.
 

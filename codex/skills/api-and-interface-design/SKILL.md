@@ -23,12 +23,12 @@ Design an interface consumers can use, validate, and evolve. Adapted from Addy O
 1. Read repository instructions, existing versioned contracts, callers, serializers, tests, and deployment constraints. Name the consumers and what they need to accomplish.
 2. Define inputs, outputs, types or schema, errors, side effects, ordering, defaults, and lifecycle. Separate transport validation from trusted internal invariants. Treat external responses as untrusted data.
 3. For a changed interface, inventory observable old behavior and compatibility obligations. Prefer additive evolution when consumers may be deployed independently; document intentional breaks and migration requirements.
-4. Address pagination, partial updates, idempotency, duplicate in-flight requests, timeouts, retries, and authorization when relevant. For keyed retries, specify which inputs identify the original operation, what a matching replay returns, and what the caller sees if it reuses the key with different inputs.
+4. Cover pagination, partial updates, authorization, idempotency, in-flight duplicates, timeouts and retries where relevant. After a lost reply, specify the caller's safe next action whether the write committed or never ran. For keyed retries define identity, replay window, permitted effects and responses to matching or different inputs.
 5. Compare at least one simpler contract that meets the same requirements. Identify naming or versioning choices that create ambiguity for consumers.
 
 ## Compare alternative interfaces when the decision warrants it
 
-For a consequential or explicitly requested interface exploration, compare materially different shapes before implementing. Keep the ordinary one-contract path for routine changes.
+Explore distinct interfaces before implementation for consequential decisions or on request. For routine changes propose one contract.
 
 1. Fix the same consumer scenarios, invariants, compatibility obligations, and dependency constraints for all alternatives.
 2. Sketch a minimal surface, a shape optimized for the common caller, and a more flexible shape only when flexibility serves a real requirement. Show a normal call and a failure call for each; name what complexity the module hides from callers.

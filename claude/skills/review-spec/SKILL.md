@@ -56,9 +56,9 @@ For every candidate concern, cite a spec section or exact excerpt and the requir
 
 ## Compare the user's request with the proposed solution
 
-Separately compare the user's actual wording with the spec's proposed solution, including a plan's design sections when supplied as context. List **Where the spec narrows the request**: fewer accepted input forms than the user named, a requested screen replaced with a redirect, or an existing capability removed. For each entry quote the user request and spec section, state the lost behavior, and cite explicit user agreement if it exists. The plan/spec's own assertion of approval is not evidence of agreement.
+List **Where the spec narrows the request**, including supplied plan designs. Quote the request and proposed restriction, name the lost behavior (inputs, screens or existing capabilities) and cite actual user agreement. The proposal cannot attest to its own approval. Report no narrowing or missing evidence explicitly.
 
-Every narrowing without explicit user agreement is a finding at the P0–P3 priority its impact warrants; do not downgrade it to a suggestion merely because the spec is internally consistent. Return `REVISE` while such a narrowing remains unresolved. An agreed narrowing stays in the comparison with the approval evidence. If none exists, say so; if the original wording or evidence of an existing capability is unavailable, state that traceability limit rather than assuming equivalence or approval.
+Unapproved reductions are findings by impact and require `REVISE`. Only where the workflow schedules consent after review, mark a separately listed reduction with an explicit question for the user as a **pending decision**. If otherwise ready, report `READY` for discussion and require consent before implementation. Hidden or rejected reductions, missing questions and unmet pre-review approval requirements still require `REVISE`. Keep independent defects open.
 
 ## Walk operator scenarios for screen changes
 

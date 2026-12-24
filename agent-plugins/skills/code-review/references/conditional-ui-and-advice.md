@@ -9,10 +9,11 @@ Read matching sections for changes to web UI, accessibility or advice selected b
 
 ## Web UI and accessibility
 
-- Check native semantics, keyboard reachability, visible focus, form labels and errors, heading order, image alternatives, and focus behavior for dialogs or dynamic content touched by the change.
-- For modals with variable content, verify that content and actions remain reachable on short viewports and at zoom: inspect maximum height and scrolling, including long errors, summaries, and narrow-screen wrapping. Compare sibling dialogs in the repository and identify the concrete clipping or unreachable action; a desktop screenshot alone is insufficient.
-- Check authorization and validation on the server even when the UI hides or disables an action.
-- Treat automated accessibility tools, browser audits, screen-reader passes, screenshots, and visual regression suites as high-cost follow-ups unless the user already requested them.
+- Check native semantics, keyboard access, visible focus, labels, errors, headings, alternatives and dynamic or dialog focus.
+- For sticky headers, trace positioned rows in paint order across stacking contexts. Separately check keyboard focus scrolling against header height and effective scroll-padding or equivalent clearance. Show actual overlap or obscured focus before reporting.
+- For variable modals compare sibling dialogs. Check height and scrolling with long errors, summaries and wrapping at zoom and short heights. Identify clipped content or unreachable actions beyond desktop screenshots.
+- Verify server validation and authorization despite hidden or disabled actions.
+- Automated accessibility, browser and screen-reader audits, screenshots and visual suites remain high-cost unless requested.
 
 ## Advice text chosen by code and state
 

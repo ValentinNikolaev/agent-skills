@@ -76,7 +76,7 @@ Use the trace to check the relevant responsibilities and tradeoffs. For a whole 
 - whether a simpler architecture meets the same constraints;
 - whether an apparent anti-pattern has a concrete failure mode here rather than merely matching a label.
 
-Ground each finding in a file, diagram, decision record, requirement, or observed runtime behavior. Trace the consequence through a plausible scenario and check for mitigations. Do not infer operational needs solely from a methodology or demand every quality attribute be maximized. If a key priority is unknown, present the conditional alternatives and the decision needed.
+Ground findings in files, diagrams, decisions, requirements or runtime observations. Trace a plausible scenario and check mitigations. Avoid inferring needs from methodology or maximising every attribute. For unknown priorities give conditional alternatives and the decision needed.
 
 For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding. Raise an open question only when the missing fact matters to the decision.
 
@@ -93,7 +93,11 @@ Use this section only when the request names more than one change. Pin each revi
 
 ## Capacity and lifecycle evidence
 
-Check who owns scarce resources, releases them, isolates failures, and supplies evidence for capacity and deadline guarantees. Detect structural hazards such as workers holding a pool slot while requiring another from the exhausted pool before release. Leave ordered numeric timing/capacity derivations to `plan-review` and reuse its supplied results; do not repeat them. If an essential guarantee lacks evidence, identify the missing bound or analysis and leave that guarantee unverified. A supplied calculation's confirmed contradiction or a reachable structural deadlock is a critical risk with `CONCERNS`, blocking the affected architecture decision until corrected.
+Trace resource ownership, release, failure isolation and capacity or deadline guarantees. Check for workers holding a slot while waiting for another in an exhausted pool.
+
+Under strict priority, can one class fill every batch indefinitely? What protects the others after a cap changes? Check whether unattempted reservations lose their place. Flag starvation only when it violates a guarantee.
+
+Leave ordered timing and capacity calculations to `plan-review` and reuse its results. Leave unsupported guarantees unverified and name the missing evidence. A confirmed contradiction in supplied calculations or reachable structural deadlock is a critical risk (`CONCERNS`) blocking the affected decision until corrected.
 
 ## Go lifecycle, when applicable
 
