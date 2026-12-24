@@ -107,23 +107,29 @@ class ReleaseException(unittest.TestCase):
             self.assertIn(gate.EVIDENCE, str(error.exception))
 
     def test_v561_default_check_binds_pr_and_push_but_never_attests(self):
+        self.check_minor_exception("V561", "v56.0.0", "v56.1.0", 102, 4248)
+
+    def test_v562_default_check_binds_pr_and_push_but_never_attests(self):
+        self.check_minor_exception("V562", "v56.1.0", "v56.2.0", 104, 4296)
+
+    def check_minor_exception(self, prefix, previous, version, pr, answers):
         gate.git("update-ref", "HEAD", self.target)
         comparison = dict(deliveries=["old", "new"], affected=["skill"])
-        self.install(patch.object(gate, "published", return_value=("v56.0.0", self.start)))
+        self.install(patch.object(gate, "published", return_value=(previous, self.start)))
         self.install(patch.object(gate, "plan", return_value=comparison))
         self.install(patch.object(gate, "trusted_v56_impact", return_value=comparison))
-        self.install(patch.multiple(
-            gate, V561_EXCEPTION_BASE=self.start, V561_EXCEPTION_CANDIDATE=self.candidate,
-            V561_EXCEPTION_DELTA=gate.V56_EXCEPTION_DELTA,
-            V561_EXCEPTION_PLAN=gate.digest(comparison)))
-        self.env["GITHUB_REF"] = "refs/pull/102/merge"
-        for event, ref in (("pull_request", "refs/pull/102/merge"), ("push", "refs/heads/master")):
+        pins = dict(BASE=self.start, CANDIDATE=self.candidate, DELTA=gate.V56_EXCEPTION_DELTA,
+                    PLAN=gate.digest(comparison))
+        for key, value in pins.items():
+            self.install(patch.object(gate, f"{prefix}_EXCEPTION_{key}", value))
+        self.env["GITHUB_REF"] = f"refs/pull/{pr}/merge"
+        for event, ref in (("pull_request", self.env["GITHUB_REF"]), ("push", "refs/heads/master")):
             with patch.dict(self.env, GITHUB_EVENT_NAME=event, GITHUB_REF=ref), \
                     patch.object(sys, "argv", ["gate", "check"]), redirect_stdout(io.StringIO()) as out:
                 gate.main()
-            self.assertIn("v56.1.0", out.getvalue())
+            self.assertIn(version, out.getvalue())
             self.assertIn("SKIPPED", out.getvalue())
-            self.assertIn("4248", out.getvalue())
+            self.assertIn(str(answers), out.getvalue())
 
         def needs_evidence(command="check"):
             with patch.object(sys, "argv", ["gate", command]), \
@@ -136,8 +142,8 @@ class ReleaseException(unittest.TestCase):
                        dict(TRUSTED=self.start), dict(GITHUB_SHA=self.head)):
             with self.subTest(change=change), patch.dict(self.env, change):
                 needs_evidence()
-        for key in ("PLAN", "BASE", "CANDIDATE", "DELTA"):
-            with self.subTest(key=key), patch.object(gate, "V561_EXCEPTION_" + key, "0" * 64):
+        for key in pins:
+            with self.subTest(key=key), patch.object(gate, f"{prefix}_EXCEPTION_{key}", "0" * 64):
                 needs_evidence()
 
         (self.repo / "tests/added").write_text("extra")

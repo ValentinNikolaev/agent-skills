@@ -1631,7 +1631,7 @@ def authorize(comment, statement, reserved=False):
             and record["author_association"] == "OWNER", "missing or stale owner confirmation")
 
 
-# Each owner exception pins one merge. Neither records a successful comparison.
+# Each owner exception pins one merge. None records a successful comparison.
 V56_EXCEPTION_PLAN = "f6080f7695937555a6f3f7df13a0589efa3f09eaa3a5104e4c68e9bd9e42f519"
 V56_EXCEPTION_BASE = "e6a8e783f3cfc784e71e9209d941bd3b712f1f39"
 V56_EXCEPTION_CANDIDATE = "be355544fa4779ead6c503033ed7608532468365"
@@ -1641,6 +1641,11 @@ V561_EXCEPTION_PLAN = "961a7af52bd3200bb238befc45f280b608e02f3253466286bb632294b
 V561_EXCEPTION_BASE = "97370ce8c8d5f8ff589d9b55c386d1a991554921"
 V561_EXCEPTION_CANDIDATE = "218c1c5532df5a714a219e973be6f918a8b38f24"
 V561_EXCEPTION_DELTA = "f2fa909c045bd77ab8e09a6b53c12589b0fd102ed18d0d176dd9e1d505c2f0a3"
+
+V562_EXCEPTION_PLAN = "8f833410fe99e55a3137865c9862d00ded9a46197c49c98d8bede11376cbb7cd"
+V562_EXCEPTION_BASE = "0df11e000e1e5e3023790ae89219139eb7b97420"
+V562_EXCEPTION_CANDIDATE = "acffe2c09685c87999313aed0eaeee6fcd6882b6"
+V562_EXCEPTION_DELTA = "f6b26d12e341a723b52bdb6588f0c5be9336523917e72c3b358c4f95ced11587"
 
 
 def v56_release_exception(target, identity):
@@ -1708,13 +1713,19 @@ def main():
         print(json.dumps(output, sort_keys=True, indent=2))
         return
     if comparison["affected"]:
-        if (args.command == "check" and not subscription and not native
-                and digest(comparison) == V561_EXCEPTION_PLAN
-                and _pinned_release_merge(target, V561_EXCEPTION_BASE, V561_EXCEPTION_CANDIDATE,
-                                          V561_EXCEPTION_DELTA, "refs/pull/102/merge")):
-            print("::warning::v56.1.0 only: owner exception. Codex and Claude live comparison "
-                  "SKIPPED (4 controls and 4248 answers). Regression performance is unverified.")
-            return
+        if args.command == "check" and not subscription and not native:
+            identity = digest(comparison)
+            for version, pr, answers, pin, previous, candidate, delta in (
+                ("v56.1.0", 102, 4248, V561_EXCEPTION_PLAN, V561_EXCEPTION_BASE,
+                 V561_EXCEPTION_CANDIDATE, V561_EXCEPTION_DELTA),
+                ("v56.2.0", 104, 4296, V562_EXCEPTION_PLAN, V562_EXCEPTION_BASE,
+                 V562_EXCEPTION_CANDIDATE, V562_EXCEPTION_DELTA),
+            ):
+                if identity == pin and _pinned_release_merge(
+                        target, previous, candidate, delta, f"refs/pull/{pr}/merge"):
+                    print(f"::warning::{version} only: owner exception. Codex and Claude live comparison "
+                          f"SKIPPED (4 controls and {answers} answers). Regression performance is unverified.")
+                    return
         if (args.command == "check" and subscription
                 and v56_release_exception(target, identity)):
             print("::warning::v56.0.0 only: owner exception. Codex and Claude live comparison "
