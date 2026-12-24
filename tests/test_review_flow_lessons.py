@@ -40,6 +40,19 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
     return anchor in headings and f"{target.name}#{anchor})" in source
 
 
+class ArchitectureFindingTests(unittest.TestCase):
+    def test_scenario_assumptions_do_not_establish_a_defect(self):
+        skill = read("review-arch", "SKILL.md")
+        decisions = section(skill, "Evaluate decisions")
+        for rule in ("name the guarantee", "step that breaks it",
+                     "keep the supported finding", "open question"):
+            self.assertIn(rule, decisions)
+        walkthrough = section(skill, "Walk operator scenarios for screen changes")
+        for rule in ("persisted values", "draft", "visible feedback",
+                     "atomic rejection", "retry payload", "retry succeeds"):
+            self.assertIn(rule, walkthrough)
+
+
 class SupervisionContractTests(unittest.TestCase):
     """Cases: external reviewers found fail-closed, redaction and index defects after reviewers finished."""
 

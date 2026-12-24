@@ -51,9 +51,13 @@ For each consequential decision, assess:
 
 Ground each finding in a file, diagram, decision record, requirement, or observed runtime behavior. Trace the consequence through a plausible scenario and check for mitigations. Do not infer operational needs solely from a methodology or demand every quality attribute be maximized. If a key priority is unknown, present the conditional alternatives and the decision needed.
 
+Before assigning severity, name the guarantee at risk and trace the step that breaks it. If part of the claim depends on an unstated contract or an extra event, keep the supported finding and turn the rest into an open question. Report a reachable risk with its trigger even if it has not occurred.
+
 ## Walk operator scenarios for screen changes
 
 When the reviewed design or a supplied plan adds or changes screens, walk the operator scenarios in every mode, including light, following the [operator walkthrough procedure](../plan-review/references/operator-walkthrough.md). Preserve all scenario rows under a finding display cap. Also trace ownership of validation, errors, and recovery across the UI/service boundary. A spec-prescribed dead end remains a concern; identify the affected decision without turning this into a line-level code review or redesigning unrelated components. A design that leaves neither UI nor service responsible for explaining a failure needs correction even if each component follows its local contract.
+
+Track persisted values, the pending draft, and visible feedback separately. A refresh can drop edits after an atomic rejection while the server's guarantee still holds. Trace the retry payload without assuming the retry succeeds. For a lost update, show which intervening write gets overwritten.
 
 ## Several changes, when requested
 
