@@ -1,0 +1,107 @@
+"""One release may disclose a skipped comparison. No measured pass is created."""
+
+import hashlib
+import io
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from scripts import skill_regression as gate
+
+
+class ReleaseException(unittest.TestCase):
+    def install(self, change):
+        change.start()
+        self.addCleanup(change.stop)
+
+    def setUp(self):
+        self.env = {}
+        self.install(patch.object(gate, "os", SimpleNamespace(environ=self.env)))
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        repo = Path(temp.name)
+        original = gate.git
+
+        def git(*args):
+            return original("-C", str(repo), "-c", "core.autocrlf=false", "-c", "core.hooksPath=disabled", *args)
+
+        self.install(patch.object(gate, "git", git))
+        git("init", "-q")
+        git("config", "user.name", "Fixture")
+        git("config", "user.email", "fixture@example.org")
+
+        def commit(*parents):
+            git("add", ".")
+            tree = git("write-tree").decode().strip()
+            return git("commit-tree", tree, "-m", "fixture",
+                       *(arg for parent in parents for arg in ("-p", parent))).decode().strip()
+
+        self.commit = commit
+        self.repo = repo
+        self.start = commit()
+        (repo / "skill").write_text("candidate")
+        self.candidate = commit(self.start)
+        (repo / "skill").unlink()
+        for name in ("scripts/skill_regression.py", "scripts/skill-regression.md",
+                     "tests/test_v56_release_exception.py"):
+            (repo / name).parent.mkdir(exist_ok=True)
+            (repo / name).write_text("policy")
+        self.base = commit(self.start)
+        (repo / "skill").write_text("candidate")
+        self.head = commit(self.candidate, self.base)
+        self.target = commit(self.base, self.head)
+        self.install(patch.multiple(
+            gate, V56_EXCEPTION_BASE=self.start, V56_EXCEPTION_CANDIDATE=self.candidate,
+            V56_EXCEPTION_DELTA=hashlib.sha256(git(
+                "diff-tree", "-r", "-z", "--no-abbrev", self.start, self.candidate)).hexdigest()))
+        self.install(patch.dict(self.env, GITHUB_REPOSITORY=gate.REPO, GITHUB_SHA=self.target,
+                                    TRUSTED=self.base, GITHUB_EVENT_NAME="pull_request",
+                                    GITHUB_REF="refs/pull/42/merge"))
+
+    def allowed(self, target=None):
+        return gate.v56_release_exception(target or self.target, gate.V56_EXCEPTION_PLAN)
+
+    def test_only_exact_pr_and_push(self):
+        self.assertTrue(self.allowed())
+        self.assertFalse(gate.v56_release_exception(self.target, "0" * 64))
+        for key, value in (("GITHUB_REPOSITORY", "other/repo"), ("GITHUB_SHA", self.head),
+                           ("TRUSTED", self.start), ("GITHUB_REF", "refs/heads/master"),
+                           ("GITHUB_EVENT_NAME", "workflow_dispatch")):
+            with self.subTest(key=key), patch.dict(self.env, {key: value}):
+                self.assertFalse(self.allowed())
+        with patch.dict(self.env, GITHUB_REF="refs/heads/master", GITHUB_EVENT_NAME="push"):
+            self.assertTrue(self.allowed())
+        with patch.object(gate, "V56_EXCEPTION_BASE", self.candidate):
+            self.assertFalse(self.allowed())
+
+    def test_reject_other_head_merge_resolution_and_non_delivery_edits(self):
+        extra = self.commit(self.head)
+        other = self.commit(self.base, extra)
+        (self.repo / "tests/added").write_text("extra")
+        altered = self.commit(self.candidate, self.base)
+        for target in (other, self.commit(self.base, self.head), self.commit(self.base, altered)):
+            with self.subTest(target=target), patch.dict(self.env, GITHUB_SHA=target):
+                self.assertFalse(self.allowed(target))
+
+    def test_check_discloses_skip_and_statement_still_requires_evidence(self):
+        gate.git("update-ref", "HEAD", self.target)
+        comparison = dict(deliveries=["old", "new"], affected=["skill"])
+        self.install(patch.object(gate, "published", return_value=("v55.1.0", self.start)))
+        self.install(patch.object(gate, "plan", return_value=comparison))
+        self.install(patch.object(gate, "trusted_v56_impact", return_value=comparison))
+        self.install(patch.object(gate, "v56_plans", return_value=True))
+        self.install(patch.object(gate, "subscription_plan", return_value=gate.V56_EXCEPTION_PLAN))
+        self.install(patch.object(gate, "authorize", side_effect=AssertionError))
+        with patch.object(sys, "argv", ["gate", "check"]), redirect_stdout(io.StringIO()) as out:
+            gate.main()
+        self.assertIn("SKIPPED", out.getvalue())
+        for command, ref in (("statement", "refs/pull/42/merge"), ("check", "refs/heads/other")):
+            with patch.object(sys, "argv", ["gate", command]), patch.dict(self.env, GITHUB_REF=ref), \
+                    self.assertRaises(subprocess.CalledProcessError) as error:
+                gate.main()
+            self.assertIn(gate.EVIDENCE, str(error.exception))
