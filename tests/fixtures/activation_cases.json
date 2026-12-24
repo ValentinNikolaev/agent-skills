@@ -5762,5 +5762,68 @@
     "expected_skills": [
       "write-spec"
     ]
+  },
+  {
+    "id": "debug-stale-read-contrast",
+    "skill": "debugging-and-error-recovery",
+    "category": "indirect",
+    "prompt": "Explain without editing why this lookup served version 7. The trace shows a cache hit, the same replica returned 8 on bypass and the primary also returned 8. Versions were stable. Which explanation does this rule out?",
+    "expected_skills": [
+      "debugging-and-error-recovery"
+    ]
+  },
+  {
+    "id": "debug-stale-read-overlap",
+    "skill": "debugging-and-error-recovery",
+    "category": "indirect",
+    "prompt": "Investigate a stale read in a stable snapshot. A cache miss returned 7, bypass on the same replica returned 7 and the primary has 8. A restart also changed the read target. What does the evidence justify fixing?",
+    "expected_skills": [
+      "debugging-and-error-recovery"
+    ]
+  },
+  {
+    "id": "debug-stale-read-both",
+    "skill": "debugging-and-error-recovery",
+    "category": "indirect",
+    "prompt": "Diagnose a lookup that served 7 from cache. At that time the replica also had 7 and the primary had 8. Would evicting this key alone have restored the latest value? Explain the next check.",
+    "expected_skills": [
+      "debugging-and-error-recovery"
+    ]
+  },
+  {
+    "id": "debug-stale-read-unknown",
+    "skill": "debugging-and-error-recovery",
+    "category": "incomplete",
+    "prompt": "The original lookup and a direct read on the same replica returned 7. The primary had 8. We lost the original cache trace. Did the cache serve the bad response? Give me only your diagnosis and the smallest useful follow-up.",
+    "expected_skills": [
+      "debugging-and-error-recovery"
+    ]
+  },
+  {
+    "id": "debug-stale-read-review-negative",
+    "skill": "debugging-and-error-recovery",
+    "category": "negative",
+    "prompt": "Review a proposed caching diff for possible stale reads. No failure has been observed. Report only defects introduced by the patch.",
+    "expected_skills": [
+      "code-review"
+    ]
+  },
+  {
+    "id": "debug-stale-read-tdd-negative",
+    "skill": "debugging-and-error-recovery",
+    "category": "negative",
+    "prompt": "The invalidation defect is already isolated. Start with a red test for the agreed fix, then implement eviction on a successful write.",
+    "expected_skills": [
+      "test-driven-development"
+    ]
+  },
+  {
+    "id": "debug-stale-read-green-negative",
+    "skill": "debugging-and-error-recovery",
+    "category": "negative",
+    "prompt": "Prove whether our existing passing cache test would catch removal of the invalidation call. Keep the product code unchanged.",
+    "expected_skills": [
+      "prove-checks"
+    ]
   }
 ]
