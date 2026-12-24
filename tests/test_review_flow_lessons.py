@@ -41,6 +41,25 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
 
 
 class ArchitectureFindingTests(unittest.TestCase):
+    def test_screen_trace_uses_the_shared_walkthrough_and_single_field_retry(self):
+        skill = read("review-arch", "SKILL.md")
+        trace = section(skill, "Trace the decision")
+        walk = section(skill, "Walk operator scenarios for screen changes")
+        ref = "plan-review/references/operator-walkthrough.md"
+        self.assertIn(f"](../{ref})", walk)
+        shared = read(*ref.split("/"))
+        self.assertNotRegex(trace + walk, r"(?m)^ *[|].*[|]")
+        self.assertIn("one row per transition", trace)
+        self.assertIn("only the shared walkthrough table", walk)
+        for rule, heading in (("Step → Plan/design/spec section → Verdict", "Table"),
+                              ("correct only the bad field", "Shared save and retry")):
+            self.assertIn(rule, section(shared, heading))
+            self.assertIn(rule, walk)
+        self.assertIn("same post-recovery draft", walk)
+        self.assertIn("leave every sibling as it stands", walk)
+        self.assertIn("each branch", walk)
+        self.assertIn("unknown", walk)
+
     def test_decision_review_uses_one_trace_before_evaluating_findings(self):
         skill = read("review-arch", "SKILL.md")
         route = section(skill, "Build a bounded model")

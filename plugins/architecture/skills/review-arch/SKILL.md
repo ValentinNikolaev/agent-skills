@@ -43,11 +43,7 @@ When behavior-defining data lives outside the repository (prompts, knowledge-bas
 
 ## Trace the decision
 
-Start from the supplied sequence. Use one row per transition, citing the design or observed behavior. For screens, build these rows directly in the walkthrough below. For other decisions a short inline sequence suffices.
-
-| Event and source | State before → supported change | Guarantee after this step |
-|---|---|---|
-| Action or trigger | What the responsible component actually does | Preserved, broken or unknown |
+Start from the supplied sequence. For screens, use one row per transition in the operator walkthrough below. For other decisions use a short inline sequence. Cite the source, show what changed and check whether the guarantee holds, breaks or remains unknown.
 
 Separate request sent, response received, state committed and feedback shown. Each needs independent evidence from the contract or observation. If only the request is known, end the branch with the submitted values and mark the result unknown. If the contract supplies further effects, follow them in their stated order.
 
@@ -57,11 +53,12 @@ Locate the first broken guarantee. Test whether removing that transition would p
 
 When the reviewed design or a supplied plan adds or changes screens, walk the operator scenarios in every mode, including light, following the [operator walkthrough procedure](../../support/plan-review/references/operator-walkthrough.md). Preserve all scenario rows under a finding display cap. Also trace ownership of validation, errors, and recovery across the UI/service boundary. A spec-prescribed dead end remains a concern; identify the affected decision without turning this into a line-level code review or redesigning unrelated components. A design that leaves neither UI nor service responsible for explaining a failure needs correction even if each component follows its local contract.
 
-Fill the walkthrough in this order.
+Use only the shared walkthrough table, `Step → Plan/design/spec section → Verdict`. Put the action, state change, visible feedback and next action in Step. Cite the source in the middle column. Use the shared verdict labels and link each defect to its finding ID. Keep the architecture verdict separate.
 
-1. Track persisted values, the pending draft and visible feedback separately. After an atomic rejection, carry the stored values forward. Apply each client action to the draft and feedback it actually changes.
-2. For a shared save, branch from the resulting form. Trace immediate retry and edit-then-retry as separate branches. In the latter, apply the edit before deriving the retry payload. Stop at submission unless the contract or evidence shows whether the retry succeeds.
-3. Put any gap in the affected row. An error shown against a different value can be a consequence of draft loss. A separate ownership defect requires evidence of a separate broken responsibility.
+1. Track persisted values, the pending draft and visible feedback separately. After an atomic rejection, carry the stored values forward. Apply the client's recovery steps before tracing retries.
+2. For a shared save, start two separate branches from the same post-recovery draft. In one row, retry immediately. In another, correct only the bad field and leave every sibling as it stands. For this row, apply the edit before deriving the retry payload. If an action is blocked, show the barrier and available recovery instead of inventing a submission.
+3. For each branch, show what the current design sends. Stop at submission unless the contract or evidence shows whether the retry succeeds. Mark unknown outcomes as gaps in that row. Keep a proposed fix or manual reconstruction of lost edits separate from both rows.
+4. An error shown against a different value can be a consequence of draft loss. A separate ownership defect requires evidence of a separate broken responsibility.
 
 ## Evaluate decisions
 
