@@ -45,14 +45,14 @@ For a specification targeting Go, read [references/go-spec-checks.md](references
 
 Check the dimensions that apply:
 
-- **Goal and scope:** The proposed behavior and excluded cases are clear enough to implement consistently.
-- **Consistency:** Requirements, examples, diagrams, interfaces, and acceptance criteria do not contradict each other or binding project decisions.
-- **Feasibility:** Named symbols, dependencies, migrations, environments, and integration points exist or have a credible creation path.
-- **Boundaries:** Ownership of data, authentication and authorization, trust boundaries, failure handling, retries, concurrency, and lifecycle rules are explicit where relevant.
-- **Testability:** Each material obligation has an observable success or failure condition; numeric limits, defaults, ordering, and edge cases are specified when they affect behavior.
+- **Goal and scope:** Behavior and exclusions support consistent implementation.
+- **Consistency:** Requirements, examples, diagrams, interfaces, acceptance criteria and binding decisions agree.
+- **Feasibility:** Named symbols, dependencies, migrations, environments and integrations exist or have credible creation paths.
+- **Boundaries:** Check data ownership, authentication, authorization, trust boundaries, failures, retries, concurrency and lifecycle. For overlapping requests sharing an invariant, even on different rows, can a tester judge both replies and the final state? Accept any winner the spec permits. Flag missing outcomes without prescribing a lock.
+- **Testability:** Each material obligation has an observable pass/fail condition. Check relevant limits, defaults, order and edge cases.
 - **Constraints:** Stated cost, performance, and operational priorities have explicit acceptance conditions. Flag unknown priorities as questions, not defects; leave competing architectures to `review-arch`.
 
-For every candidate concern, cite a spec section or exact excerpt and the requirement, code, or decision that makes it consequential. Check whether another part of the spec answers it before reporting it. Do not demand implementation detail that the project intentionally leaves to the implementer. Do not invent requirements to fill a template.
+For each concern cite the spec section or exact excerpt and the requirement, code or decision at risk. Check for answers elsewhere in the spec. Respect implementation discretion. Never invent requirements to fill a template.
 
 ## Compare the user's request with the proposed solution
 

@@ -1,6 +1,6 @@
 {
   "name": "agent-plugins",
-  "version": "56.2.0+codex.20261224192105",
+  "version": "56.3.0+codex.20261224194427",
   "description": "Shared agent workflows adapted for Codex.",
   "skills": "./codex/skills/"
 }

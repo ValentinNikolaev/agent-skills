@@ -5690,5 +5690,77 @@
     "expected_skills": [
       "cross-repo-development"
     ]
+  },
+  {
+    "id": "write-spec-last-copy-indirect",
+    "skill": "write-spec",
+    "category": "indirect",
+    "prompt": "Draft testable requirements for deleting replicas. At least one copy must survive even if two operators simultaneously remove different copies. Specify the observable outcomes.",
+    "expected_skills": [
+      "write-spec"
+    ]
+  },
+  {
+    "id": "write-spec-last-copy-negative",
+    "skill": "write-spec",
+    "category": "negative",
+    "prompt": "Review this existing replica deletion spec for testability. It says to preserve one copy but never describes what callers see when requests overlap.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
+    "id": "review-spec-last-copy-indirect",
+    "skill": "review-spec",
+    "category": "indirect",
+    "prompt": "Is this specification ready for implementation? It permits either deletion to win when two copies remain, requires the other request to report a conflict and promises one surviving copy. Assess the acceptance criteria.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
+    "id": "review-spec-last-copy-negative",
+    "skill": "review-spec",
+    "category": "negative",
+    "prompt": "Compare two storage designs for protecting the final replica under concurrent deletes. Assess transaction ownership and isolation assumptions.",
+    "expected_skills": [
+      "review-arch"
+    ]
+  },
+  {
+    "id": "review-arch-last-copy-indirect",
+    "skill": "review-arch",
+    "category": "indirect",
+    "prompt": "Assess this storage design before we build it. Each worker checks that two copies exist before its transaction, then locks and deletes its own row. Can we guarantee that at least one copy survives?",
+    "expected_skills": [
+      "review-arch"
+    ]
+  },
+  {
+    "id": "review-arch-last-copy-negative",
+    "skill": "review-arch",
+    "category": "negative",
+    "prompt": "Write a red test first and fix our SQLite deletion path. Force two requests to read the replica count before either deletes. Check both replies and the surviving copy.",
+    "expected_skills": [
+      "test-driven-development"
+    ]
+  },
+  {
+    "id": "test-driven-development-last-copy-indirect",
+    "skill": "test-driven-development",
+    "category": "indirect",
+    "prompt": "Drive the fix from a failing test. Two overlapping requests can remove the last two replicas. Exercise both commit orders without sleeps, then make the smallest change that preserves a copy.",
+    "expected_skills": [
+      "test-driven-development"
+    ]
+  },
+  {
+    "id": "test-driven-development-last-copy-negative",
+    "skill": "test-driven-development",
+    "category": "negative",
+    "prompt": "Write a feature specification for replica deletion with concurrent users. Define acceptance criteria for a conflicting request. Leave tests and implementation for later.",
+    "expected_skills": [
+      "write-spec"
+    ]
   }
 ]

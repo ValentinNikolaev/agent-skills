@@ -4,15 +4,17 @@ Choose an observation that distinguishes a plausible wrong implementation from t
 
 ## Independent expected values
 
-For a cart with prices 10 and 5, a worked example gives total 15. Assert that result. Recomputing the total with the same reduction and rounding algorithm as production can reproduce the same defect in the expected value.
+For prices 10 and 5, assert the worked total 15. Reusing the production reduction and rounding algorithm can copy its defect into the expectation.
 
 For a rounding rule, choose an input where the plausible wrong rule differs, and derive the expected amount from the stated business rule. Do not invent a rounding policy to manufacture a failing test.
 
 ## Observable boundaries
 
-If the requirement is that a created record can be retrieved, create it through the public interface, retrieve it, and assert the required fields. A test tied only to the name of an internal repository method can fail after a behavior-preserving refactor.
+To test retrieval, create and fetch through the public interface and assert required fields. Tying the test to an internal method name makes harmless refactors fail.
 
-If the requirement is that a transaction commits atomically, an isolated database observation can be the correct boundary. If the requirement is one payment attempt per idempotency key, an observed external call count can be the contract. Choose based on the behavior, not a blanket ban on mocks or database assertions.
+Choose observations by contract. An isolated database can show atomicity. External call counts can show one payment attempt per idempotency key.
+
+For a last-copy race use two connections under the target isolation. When permitted, stage both reads before either delete without sleeps. Vary commit order. Assert both replies, then check surviving copies from a fresh connection. Compare serial requests. If a lock blocks the second read, bound the wait and release the first writer before continuing.
 
 ## Negative controls and vertical slices
 
