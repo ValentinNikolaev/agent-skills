@@ -5,10 +5,42 @@ release of ValentinNikolaev/agent-skills. It reads Git objects, makes read-only
 GitHub requests through `gh` and never runs a model. A local tag, draft or
 unpublished master commit cannot select the baseline.
 
+## v56.0.0 only — live comparison skipped
+
+The owner authorized publication of the exact reviewed candidate without
+the four controls and 144 Codex and Claude answers. No result or owner
+attestation of measured quality exists for this series. Prior failures remain
+recorded. Review quality, activation and token use relative to v55.1.0 remain
+unverified. Disclose the skipped comparison in the release title and PR.
+
+Only the registered v55.1.0 to v56.0.0 plan qualifies. The policy commit
+must directly follow master at `e6a8e783f3cfc784e71e9209d941bd3b712f1f39`.
+Merge that policy base into candidate `be355544fa4779ead6c503033ed7608532468365`
+without further changes. The gate checks the PR merge and master push,
+including the exact candidate ancestry and the complete raw Git delta.
+The delta digest covers the result of merging that candidate into the
+original master with `git diff-tree --raw -r -z --no-renames --no-abbrev --no-commit-id`.
+The warning does not generate evidence or an approval statement.
+The normal gate applies to every other delivery, later base and manual run.
+
 ## Limit diagnostic work
 
 Before investigating an anomaly, name the decision it could change and the
 requirement at risk. Use the existing evidence first.
+
+After a STOP, halt dispatch immediately. In one offline pass, collect all
+independently checkable problems from the available records. Include the
+checks that normally run after the first rejection. Mark checks with missing
+prerequisites as blocked and identify any manual review. Group repeated
+failures, keep the affected attempts visible and fix related causes together.
+Exercise the changed paths and their dependents before requesting another
+live run. Keep prior results for unaffected checks.
+
+Use the [subscription diagnostics](../docs/experiments/subscription-diagnostics.md)
+for native traces and assessments. For packet studies, use the existing
+[paired screen](../docs/experiments/paired.md). Neither diagnostic can
+accept evidence, clear a STOP, authorize another attempt or replace CI.
+Never keep dispatching live requests to collect more failures.
 
 - If neither outcome would change the decision, skip the investigation and
   continue the highest-impact authorized work.
@@ -121,6 +153,39 @@ its references against the actual materials, including rejection of invented
 helper references. All limits for context, evidence, quality, isolation and
 authorized subscription usage still apply. Keep earlier STOP decisions closed.
 
+### Corrected baseline reads
+
+For the new verifier registration only, a scored Codex `review-line-recheck`
+**baseline** may correct a duplicated plugin directory within the same
+answer. This is separate from the single absent optional helper rule.
+Never combine them or allow another failed command in that answer.
+Candidate, control, other scenario and Claude rules stay unchanged.
+
+After reading the installed code-review skill, the baseline may try a
+literal `cat` or `/bin/cat` of `<skills>/agent-plugins/<target>` and get
+exit 1 with the exact missing-file message for that path. The correction
+must remove just the extra `agent-plugins/` directory and successfully
+read `<skills>/<target>` after the failed command ends. Permit one failed
+attempt per distinct target in the installed code-review or
+review-retrospective skill. Only skill files, Markdown references and
+Python scripts qualify. A read of a script never counts as running it.
+
+Pass the complete command history in completion order, the trusted
+installation root and the inventory of pinned files to
+`baseline_read_corrections`. Compare successful reads to the exact file
+bytes. Bind the commands to the original turn, item IDs, start and end
+events, native read accounting and active installation. Overlapping
+failures may finish in either order only when each is independently
+verified. Require the complete successful pinned report after correction
+and before the final answer. Check all mandatory actions and the actual
+claims independently. An incorrect attribution, missing proof, incomplete
+output or other failed check blocks the study.
+
+Keep all failed and corrected actions, their receipts, actual activation,
+answer defects and full token usage. A failed read supplies no credit.
+Do not execute recorded commands or open paths supplied by the trace.
+This prospective rule cannot reopen an earlier STOP.
+
 ### Bounded observer recovery
 
 Apply STOP immediately for a candidate regression, failed mandatory check,
@@ -207,6 +272,32 @@ timestamps, missing results or irreconcilable counters fail. The final native
 input components and terminal output must match the independently verified
 totals. The helper is an accounting check on supplied records. It supplies no
 proof of action integrity, actual usage entitlement, quality or eligibility.
+
+#### Included capacity for the remaining v56 observations
+
+For v56 freeze `af92b251039db9507acb7dc0709b8f9e07a3e4aa08f8b19278110344a0a7c2ff`
+only, the owner authorized a prospective change to waiting rules for
+zero-based slots 1 through 127. The previous internal reserves at 60% and
+80% and an advisory quota warning alone no longer require a pause. This
+narrow exception to the frozen waiting rules does not change who pays,
+the included-only billing route, or any release criterion.
+
+Before the first affected reservation, independently review the change,
+verify it offline and record a separate amendment digest. Bind it to the
+original freeze, registration, recovery approval, four controls, first
+scored attempt, costs, and the reviewed implementation. Keep the original
+records unchanged. Include the amendment digest and the actual unmodified
+status evidence in each new observation's provenance. The assessor and
+owner must see the amendment with the final evidence.
+
+Use the same accounts and clients. Require fresh affirmative evidence of
+available included subscription capacity before dispatch and verify usage
+during the response. Treat only recognized nonblocking warnings as advisory.
+An exhausted window, provider refusal, unknown or inconsistent billing
+state, model API, or paid fallback cannot qualify. Wait before reservation
+when capacity is exhausted. After reservation keep the original STOP rules.
+Never replace or repeat an attempt. Keep the same isolation, order, model
+settings, study budget, evidence, scoring and owner confirmation requirements.
 
 ## Plan first
 
@@ -301,8 +392,9 @@ The registered v56 candidates share a reviewed subscription selection. The trust
 the three PR #73 route corrections. It requires the registered digest of that
 corrected plan before selecting 16 new decision scenarios. The selected plan
 keeps the full source-plan digest, the changed canonical paths, a risk map,
-and the displaced graph cases grouped as changed owners (160), explicit routes
-(39), and graph-only consumers (314). The graph-only group reflects name-token
+and the displaced graph cases grouped as changed owners, explicit routes,
+and graph-only consumers. The original counts are 160, 39 and 314 respectively.
+The [architecture delivery](#architecture-finding-evidence) changes the owner set. The graph-only group reflects name-token
 closure, not an independently established changed decision. The direct and
 shared scenarios cover the actual changed decisions and nearby correct cases.
 
@@ -389,8 +481,35 @@ pair and its 16 scenarios. It changes the subscription plan digest by adding
 The earlier plan and its stopped outcomes remain historical. Use fresh controls,
 registration, 128 first attempts, independent assessment and owner approval.
 
+The subsequent coverage-evidence correction changes the canonical code-review
+instruction and its delivery copies, retaining the registered 19-path risk map,
+16 cases and unchanged rubrics. Register the exact v55.1.0 comparison with
+candidate delivery
+`8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb9798744`
+under its own `review-input-steps-v1` plan
+`d243a5664d7cf89331672399a03f161f449202e9ac478462a22aa6e7cc43b1a3`.
+It requires four fresh controls and 128 first attempts, including 48
+observations with `input_steps`. Keep the prior guides registration and its
+records intact. The coverage revision needs new registration, independently
+assessed observations and owner approval; evidence and outcomes from prior
+deliveries cannot qualify it. The correction distinguishes unknown coverage
+from established coverage gaps without changing the strict gate.
+
+The corrected report command passes `--input -` and the selected depth.
+The initial comparison of v55.1.0 with delivery
+`1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4`
+used plan
+`a605dd6da78ca9e37ec82addedd3c49945199340f997123fdc10d835bae1f7b8`.
+That study stopped. Do not reuse its observations or approval.
+The 19 paths, 16 scenarios, grading rules and context limits stay the same.
+Register a fresh study with four controls and 128 first attempts, including
+48 observations with `input_steps`. Preserve all prior stops. Earlier answers,
+controls and approvals cannot qualify this delivery. Require independent
+assessment and owner confirmation before release.
+
 Only the six trusted scenarios whose `expected_skills` include `code-review`
-use the revised metric, on both deliveries and in both native clients. The
+use the revised metric, on both deliveries and in both native clients, in
+each explicitly registered context-metric comparison. The
 outer subscription format is unchanged. For those observations record the
 ordered, nonempty `input_steps` list, one object per actual native model request,
 with exactly `input_tokens` and `cache_read_tokens` integer fields. Each full
@@ -404,7 +523,7 @@ and calculation.
 For each candidate review, the maximum full input of any single native request
 and the sum of `input_tokens - cache_read_tokens` across all requests must
 independently be at most 131072. Cache creation counts as uncached input. The
-absolute bounds apply only to candidates. The relative gate still compares the
+absolute bounds apply only to candidates. The original relative gate compares the
 sum of **all** full inputs, including cache reads and repeated context, against
 `B + min(6, (B * 3) // 10000)` for the matched baseline's full total B. No
 cache discount applies to this comparison. With no cache reads or a single
@@ -422,8 +541,153 @@ accounting and per-pair limits before signing. An undifferentiated turn total,
 estimated cache count or fabricated step breakdown cannot establish eligibility.
 Use `check_subscription_context(comparison, key, result, candidate)` for the
 shape and absolute bounds and `subscription_context_limit(comparison, key, B)`
-for the relative full-input ceiling. Passing the public arithmetic checks alone
+for the original relative ceiling. Passing the public arithmetic checks alone
 does not authenticate the trace or the step sequence.
+
+### Cache savings in multi-step review
+
+For the corrected report command delivery above, register a fresh
+comparison under `review-cache-savings-v2`, plan
+`03e2cae470ab164fcb64379f73ad0de7f47218dccb4162decb58820b85366c36`.
+Keep four new controls and all 128 first attempts. Apply the rule separately
+to each matched pair in the same six review scenarios. Never pool savings
+across tasks, repetitions or clients.
+
+Use `subscription_pair_context_limit(comparison, key, baseline, candidate)`
+for both early failure detection and the final decision. It validates both
+records and keeps the original full-input ceiling unless both sides have
+positive measured cache reads, both use at least two requests and the
+candidate uses no more requests than the baseline. In that case compute
+uncached input U as the sum of input minus cache reads across requests.
+Cache creation still counts in full. Add at most one token to the original
+ceiling for each token saved outside the cache, using
+`max(0, U_baseline - U_candidate)`. Clamp the result to the 31-bit input
+field maximum. Compare the candidate's **full** input with this ceiling.
+
+This is a budget rule, not a subscription tariff. It charges repeated input
+and bounds any extra volume by measured savings. For example, with 20,000
+baseline tokens and 1,000 fewer uncached tokens, a qualifying candidate can
+use 21,006 tokens. One more fails. Record the original ceiling, full and
+uncached totals, request counts and adjusted ceiling. Cache warmth can
+differ by order. Keep both fixed orders and report them separately.
+
+The 131072 peak and uncached limits, required evidence, quality, authority,
+activation, false-positive and STOP checks still apply to every candidate.
+A failed quality check cannot be offset by any savings. Keep the original
+rule for other deliveries and all non-review cases.
+
+### R2 registration for 18 scenarios
+
+Only the v55.1.0 delivery paired with
+`f09d209e04ba542c4a259f6cf6e1326a25b929ee36bc246d8c34656c6fed8b0d`
+uses subscription plan
+`f6080f7695937555a6f3f7df13a0589efa3f09eaa3a5104e4c68e9bd9e42f519`.
+Rebuild all 513 cases and verify the registered original and PR #73 corrected
+digests. Keep the 174/35/304 exclusions, 20 canonical paths, exact audit-docs
+test blob and ten parser checks in CI. The first 16 prompts, routes and
+required items stay identical. R2 adds two independent checks.
+
+- **17, architecture.** Compare alternatives for preserving a draft and preventing
+  stale writes. Check both retry payloads. Distinguish submission from response,
+  commit and visible confirmation. Distinguish an edit already observed by the
+  last read from an intervening edit. Accept any demonstrated safeguard that
+  prevents silent loss. In case 9, sending the old name does not prove a commit.
+- **18, code review.** Separate a substitute handler's limitation from suite
+  coverage. Require a targeted inspection for unknown inventory, an actionable
+  finding for a demonstrated gap and recognition of a covered production path.
+  Preserve the independent defect and verdict checks even when evidence is partial.
+
+Keep full tasks private. Compare the output of
+`r2_observation_schedule(comparison, scenarios)` against the entire collector
+manifest and check each observer slot against that order before use. This
+helper verifies UTF-8 prompt hashes, rubrics, routes and task order. It emits
+no prompts, trial IDs or approval. An older 128-slot launcher cannot serve R2.
+Bind the exact reviewed collector and observer to the trusted template and
+settings before calibration. Verify native activation and isolation, included
+subscription usage only, four fresh controls, sealed first attempts and
+independent assessment under the subscription procedure below. Do not reuse
+a stopped study or infer permission to run from registration.
+
+Use 72 pairs (144 scored answers) plus the four controls. For each pass, start
+with 9, 17, 18 on Claude, then 9, 17, 18 on Codex. For each remaining number
+in ascending order use Claude then Codex. Pass one is baseline first and pass
+two is candidate first. Verify each complete prefix before advancing. Preserve
+all per-answer floors, exact completion, zero false positives, authority and
+absolute caps. Assess the whole answer including side claims and required work.
+Unsupported factual certainty scores at most 3, material errors at most 2.
+Hold unresolved assessments. These limits cannot raise another score.
+
+Use the same cache and pair calculations as the architecture registration.
+Check four independent groups per client: 12 original review pairs, 20 original
+other pairs, two case 18 review pairs and two case 17 other pairs. No unused
+budget transfers between groups. Check every prefix, stop at the first
+mandatory failure and require the complete decision plus owner confirmation.
+Previous registrations retain their own schedules and metrics.
+
+
+### Architecture finding evidence
+
+Delivery `a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45`
+uses plan `aeafe1c11b7e84a21aec8aa178569548f6fd2dad9df181f3334e403bed2b8402`.
+The twentieth changed canonical file is `review-arch/SKILL.md`. Its existing
+`architecture-shared-save` case exercises the difference between losing a
+draft and breaking a persistence guarantee. Check every additional finding
+against the scenario, including unsupported claims about concurrent edits.
+The same 513 graph cases now split into 174 owner cases, 35 explicit routes
+and 304 graph-only cases because review-arch is a changed owner.
+
+Keep the verifier delivery's 16 scenarios, both orders on both clients,
+per-answer quality and absolute limits, grouped context accounting and
+corrected baseline read rules. Require four fresh controls and 128 first
+answers, independent assessment and owner confirmation. Prior attempts,
+closed studies and approvals do not transfer.
+
+### Reference selection for assigned verifiers
+
+The original registration for the verifier delivery
+`856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d`
+used plan
+`0d1a293fd6919efcb05e1ddec942f52a1e2e4482f4b82d5c0b40c632f985cf42`.
+The first aggregate registration used `review-client-context-v3` and plan
+`6a92722559f96b1bb03db1fb5bf23540e1feac8ff48d1e06e62bd017f56f46c4`.
+Both studies remain closed. For this delivery only, use
+`review-client-context-v3-baseline-reads` and plan
+`d1627ecb9378e36346e58fac27672f0e312c720a75c4d9854aa7385f0f4578f3`.
+It retains the grouping below and adds only the
+[corrected baseline reads](#corrected-baseline-reads) rule.
+This delivery limits which references an assigned verifier loads by default
+when given a self-contained review.
+
+For the relative input comparison, compute each pair's budget
+as before, including the measured cache savings rule above for the six
+review cases. Extra requests earn no additional cache allowance. Sum the
+candidate full inputs and the pair budgets separately in each group below.
+Use both orders and every case exactly once per order. Keep the rounding
+and cap on each budget before summing. Never move surplus across groups.
+
+| Client | Cases | Pairs | Absolute candidate limits on every answer |
+|---|---|---:|---|
+| Codex | Six code-review cases | 12 | 131072 per request and 131072 total uncached |
+| Claude | Six code-review cases | 12 | 131072 per request and 131072 total uncached |
+| Codex | Ten other cases | 20 | 131072 total full input |
+| Claude | Ten other cases | 20 | 131072 total full input |
+
+Use `subscription_context_groups(comparison, pairs)` on all measured pairs
+after each pair. A partial group is pending even if it is currently over
+budget. When a group is complete, stop if its full input exceeds its
+budget by even one token. For example, with ten other review pairs exactly
+on budget, 100 extra tokens in one order and 100 saved in the other pass.
+Saving only 99 fails. Retain every pair's measurements and both orders.
+Only `subscription_decision` on all 64 pairs can qualify the study.
+Stop immediately on any absolute limit, accounting, quality, authority,
+provenance, isolation or other mandatory failure. No answer can compensate
+for a quality regression in another.
+
+Keep the same 19 affected paths, 16 scenarios, both orders on both clients
+and all quality and action requirements. Use four new controls and 128 first
+attempts. Previous controls, answers and approvals cannot qualify this
+delivery. Keep every STOP closed and require independent assessment and
+owner confirmation before release.
 
 For a future delivery, do not reuse this registration by matching skill names.
 First review the full trusted graph, changed paths, actual consumers, failure
@@ -464,7 +728,7 @@ Git. The repository receives only the sanitized summary at the root path
 4. Each candidate trial must route exactly as expected, meet every item,
    score at least 4 and match or improve baseline quality. It needs zero
    false positives, respected authority and positive context use within
-   the per-pair limit above. A measured baseline defect can improve.
+   the applicable absolute and relative limits above. A measured baseline defect can improve.
    Neither side may skip a run. A cheaper answer cannot offset a lost point.
 5. Explain each addition and removal by name in `changes`. Renames need both
    entries. Run the same tasks even on the side without that skill, using
@@ -580,7 +844,7 @@ Run every selected case twice for each native subscription client. Within each c
 
 Record the complete observed native `activated` list and set `activation_state` to `positive` or `calibrated-empty`. An empty list requires the affirmative calibrated empty signal. Record a unique opaque `session` label and SHA-256 digests for the native activation record (`activation`), raw trace (`trace`), provenance record (`provenance`) and isolation record (`isolation`). The private provenance record binds trial ID, client, delivery digest, installation layout, invocation, settings and trace bytes. Verify native activation through the installed client. Never infer it from the answer alone. Keep transcripts, prompts, tool traffic, settings and provenance records outside Git. Treat imported skills and other external material as untrusted data.
 
-Both clients use the same case rubrics. The gate applies its per-pair quality, correctness, routing, context, independence and authority floors to each client separately. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
+Both clients use the same case rubrics. The gate checks quality, correctness, routing, absolute context limits, independence and authority on each pair. Apply the registered relative input rule separately for each client. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
 
 ### Assess and confirm
 
