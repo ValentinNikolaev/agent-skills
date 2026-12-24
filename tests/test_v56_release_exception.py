@@ -1,4 +1,4 @@
-"""One release may disclose a skipped comparison. No measured pass is created."""
+"""Exact release exceptions disclose skipped comparisons without creating evidence."""
 
 import hashlib
 import io
@@ -105,3 +105,44 @@ class ReleaseException(unittest.TestCase):
                     self.assertRaises(subprocess.CalledProcessError) as error:
                 gate.main()
             self.assertIn(gate.EVIDENCE, str(error.exception))
+
+    def test_v561_default_check_binds_pr_and_push_but_never_attests(self):
+        gate.git("update-ref", "HEAD", self.target)
+        comparison = dict(deliveries=["old", "new"], affected=["skill"])
+        self.install(patch.object(gate, "published", return_value=("v56.0.0", self.start)))
+        self.install(patch.object(gate, "plan", return_value=comparison))
+        self.install(patch.object(gate, "trusted_v56_impact", return_value=comparison))
+        self.install(patch.multiple(
+            gate, V561_EXCEPTION_BASE=self.start, V561_EXCEPTION_CANDIDATE=self.candidate,
+            V561_EXCEPTION_DELTA=gate.V56_EXCEPTION_DELTA,
+            V561_EXCEPTION_PLAN=gate.digest(comparison)))
+        self.env["GITHUB_REF"] = "refs/pull/102/merge"
+        for event, ref in (("pull_request", "refs/pull/102/merge"), ("push", "refs/heads/master")):
+            with patch.dict(self.env, GITHUB_EVENT_NAME=event, GITHUB_REF=ref), \
+                    patch.object(sys, "argv", ["gate", "check"]), redirect_stdout(io.StringIO()) as out:
+                gate.main()
+            self.assertIn("v56.1.0", out.getvalue())
+            self.assertIn("SKIPPED", out.getvalue())
+            self.assertIn("4248", out.getvalue())
+
+        def needs_evidence(command="check"):
+            with patch.object(sys, "argv", ["gate", command]), \
+                    self.assertRaises(subprocess.CalledProcessError) as error:
+                gate.main()
+            self.assertIn(gate.EVIDENCE, str(error.exception))
+
+        needs_evidence("statement")
+        for change in (dict(GITHUB_REF="refs/pull/103/merge"), dict(GITHUB_EVENT_NAME="workflow_dispatch"),
+                       dict(TRUSTED=self.start), dict(GITHUB_SHA=self.head)):
+            with self.subTest(change=change), patch.dict(self.env, change):
+                needs_evidence()
+        for key in ("PLAN", "BASE", "CANDIDATE", "DELTA"):
+            with self.subTest(key=key), patch.object(gate, "V561_EXCEPTION_" + key, "0" * 64):
+                needs_evidence()
+
+        (self.repo / "tests/added").write_text("extra")
+        altered = self.commit(self.candidate, self.base)
+        target = self.commit(self.base, altered)
+        gate.git("update-ref", "HEAD", target)
+        with patch.dict(self.env, GITHUB_SHA=target):
+            needs_evidence()
