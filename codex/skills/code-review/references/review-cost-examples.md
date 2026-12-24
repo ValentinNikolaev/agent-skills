@@ -1,6 +1,6 @@
 # Review handoff and model examples
 
-These examples illustrate invocation conventions, not new helper CLI flags. Delta trigger, batching, exclusion, and scope examples live with [review-fix deltas](conditional-checks.md#review-fix-deltas).
+These examples illustrate invocation conventions, not new helper CLI flags. Delta trigger, batching, exclusion, and scope examples live with [review-fix deltas](review-fix-deltas.md).
 
 | Request or condition | Before | After |
 |---|---|---|

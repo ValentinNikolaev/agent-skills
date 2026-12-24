@@ -27,20 +27,42 @@ This skill never selects or switches models; see [before/after scope and cost ex
 
 ## Build a bounded model
 
+Choose the scope before listing risks. This choice is independent of normal or light depth.
+
+- **Focused review** when the user asks whether one decision meets a goal. Identify the decision and success criterion. Build the trace below first. Evaluate only the decisions and checks that bear on that guarantee, including any demonstrated critical risk at its boundary.
+- **Whole system review** for a broader assessment. Map the major decisions, known priorities and explicit deferrals. Repeat the trace for each material quality goal and compare alternatives.
+
 Capture the run record as the [run contract](../review-retrospective/references/run-contract.md#capture-records)
 describes, retaining the original design/input revision, report identity,
 model/mode, scope, and limits in the requested report or inline handoff.
 
 1. Name the system boundary, users, purpose, scale, deployment environment, and known quality priorities. Source these from the request and directly relevant documents; mark unknowns instead of assuming enterprise-scale needs.
 2. Read applicable repository instructions and relevant architecture decisions. Reuse supplied shared context and research as above; inspect representative implementation paths only for missing or doubtful boundary facts. Follow data and control across the boundaries under review without repeating established source reads.
-3. List the major decisions actually present: component responsibilities, data ownership, communication, persistence, failure isolation, deployment, and operational ownership. Record explicit deferrals.
-4. Form at least one realistic scenario that stresses each material quality goal, such as a partial dependency failure, simultaneous updates, or increased load. State the scenario's assumptions.
 
 When behavior-defining data lives outside the repository (prompts, knowledge-base/rule rows, feature flags, remote config), record the source and capture time of any snapshot used as evidence and compare it with edits mentioned in the issue/PR discussion. A snapshot older than a known edit is a verification limit, not evidence of current content. Name the fresh read needed to confirm it; unknown capture time or edit chronology also limits verification.
 
+## Trace the decision
+
+Start from the supplied sequence. For screens, use one row per transition in the operator walkthrough below. For other decisions use a short inline sequence. Cite the source, show what changed and check whether the guarantee holds, breaks or remains unknown.
+
+Separate request sent, response received, state committed and feedback shown. Each needs independent evidence from the contract or observation. If only the request is known, end the branch with the submitted values and mark the result unknown. If the contract supplies further effects, follow them in their stated order.
+
+Locate the first broken guarantee. Test whether removing that transition would prevent the failure. Keep later consequences attached to that cause. An unknown downstream outcome cannot erase an earlier demonstrated failure. Add a hypothetical branch only to test a relevant requirement, label its premise and keep it separate from observed events.
+
+## Walk operator scenarios for screen changes
+
+When the reviewed design or a supplied plan adds or changes screens, walk the operator scenarios in every mode, including light, following the [operator walkthrough procedure](../plan-review/references/operator-walkthrough.md). Preserve all scenario rows under a finding display cap. Also trace ownership of validation, errors, and recovery across the UI/service boundary. A spec-prescribed dead end remains a concern; identify the affected decision without turning this into a line-level code review or redesigning unrelated components. A design that leaves neither UI nor service responsible for explaining a failure needs correction even if each component follows its local contract.
+
+Use only the shared walkthrough table, `Step → Plan/design/spec section → Verdict`. Put the action, state change, visible feedback and next action in Step. Cite the source in the middle column. Use the shared verdict labels and link each defect to its finding ID. Keep the architecture verdict separate.
+
+1. Track persisted values, the pending draft and visible feedback separately. After an atomic rejection, carry the stored values forward. Apply the client's recovery steps before tracing retries.
+2. For a shared save, start two separate branches from the same post-recovery draft. In one row, retry immediately. In another, correct only the bad field and leave every sibling as it stands. For this row, apply the edit before deriving the retry payload. If an action is blocked, show the barrier and available recovery instead of inventing a submission.
+3. For each branch, put **Sent** (actual payload or blocked) and **Outcome** (supported result or `unknown`) in the Step cell. Stop at submission unless the contract or evidence shows whether the retry succeeds. Justify response, commit and visible confirmation per branch. Use `unknown` in both retry rows when input validity is the only evidence. Keep proposed fixes and manual reconstruction outside these rows.
+4. An error shown against a different value can be a consequence of draft loss. A separate ownership defect requires evidence of a separate broken responsibility.
+
 ## Evaluate decisions
 
-For each consequential decision, assess:
+Use the trace to check the relevant responsibilities and tradeoffs. For a whole system review, assess each consequential decision against all applicable questions.
 
 - whether it serves the stated business and user goals;
 - which quality attribute it improves and what it costs elsewhere;
@@ -51,9 +73,9 @@ For each consequential decision, assess:
 
 Ground each finding in a file, diagram, decision record, requirement, or observed runtime behavior. Trace the consequence through a plausible scenario and check for mitigations. Do not infer operational needs solely from a methodology or demand every quality attribute be maximized. If a key priority is unknown, present the conditional alternatives and the decision needed.
 
-## Walk operator scenarios for screen changes
+For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding. Raise an open question only when the missing fact matters to the decision.
 
-When the reviewed design or a supplied plan adds or changes screens, walk the operator scenarios in every mode, including light, following the [operator walkthrough procedure](../plan-review/references/operator-walkthrough.md). Preserve all scenario rows under a finding display cap. Also trace ownership of validation, errors, and recovery across the UI/service boundary. A spec-prescribed dead end remains a concern; identify the affected decision without turning this into a line-level code review or redesigning unrelated components. A design that leaves neither UI nor service responsible for explaining a failure needs correction even if each component follows its local contract.
+For a suspected lost update, show the field and its last read, value sent, stored value just before the write and result. Identify which stored value would be lost and whether a version check or merge protects it. Compare two orders, even for observations. A write before the read is already reflected if that read returns the new value. Without an intervening change, sending back the same value preserves that field. A conflicting write after the read can be lost if the service accepts the stale value. If the sequence preserves the field, discard the overwrite claim. Require conflict handling only for a supported risk or explicit requirement.
 
 ## Several changes, when requested
 
@@ -76,6 +98,22 @@ Selected Go lifecycle considerations adapt [Samber's design-pattern guidance](ht
 
 ## Report
 
-Return the reviewed boundary and evidence, then a verdict of `SOUND`, `CONCERNS`, or `BLOCKED`. `BLOCKED` means essential context is unavailable. Group evidence-backed findings as critical risks, significant concerns, and observations; give each a stable ID (`ARCH-001`, `ARCH-002`, and so on, independent of its group), the triggering scenario, impact, and smallest useful decision or experiment. Include sound decisions worth preserving, open questions, and verification limits. A structural concern does not automatically block a small code change; state what decision it affects.
+In every mode, replay each claim before assigning IDs or severity, including observations and walkthrough rows. Try to disprove it using the same events in the same order. If contradicted, drop the claim everywhere. Keep required walkthrough rows. Stop each at the last evidenced state and mark gaps there.
+
+Use `SOUND`, `CONCERNS` or `BLOCKED` (essential context unavailable). Give each finding a stable ID such as `ARCH-001`, severity, trigger, impact and smallest useful correction or experiment. Combine consequences with the same cause and correction. Preserve demonstrated critical risks.
+
+### Focused answer
+
+1. Give the verdict, boundary and deciding guarantee. Identify what works and the first step that breaks the guarantee, if any.
+2. Show the evidence once. Use the walkthrough as the trace for screens. For other decisions show **before → event → after** with its source. Derive every claim from those steps.
+3. Give the smallest correction and verification limits. Include another finding or open question only if its evidence could change the answer or the correction. A new actor or failure needs support from the design or explicit scope in the request. Omit unrelated hypotheses.
+
+End the focused answer here. Do not append the general review below.
+
+### Whole system review
+
+Return the boundary, evidence and verdict. Group findings into critical risks, significant concerns and observations. Show each trace once, referring to walkthrough rows where available. Include sound decisions worth preserving, material open questions, verification limits and the decision each structural concern affects. A concern does not automatically block a small code change.
+
+## Follow-up
 
 For new verified outcome feedback or a material cost signal, use `review-retrospective` once after the result.

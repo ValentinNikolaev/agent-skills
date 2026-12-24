@@ -40,6 +40,100 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
     return anchor in headings and f"{target.name}#{anchor})" in source
 
 
+class ArchitectureFindingTests(unittest.TestCase):
+    def test_branch_outcomes_and_conflicts_need_their_own_witnesses(self):
+        skill = read("review-arch", "SKILL.md")
+        walk = section(skill, "Walk operator scenarios for screen changes")
+        for rule in ("Sent", "Outcome", "unknown", "both retry rows",
+                     "per branch", "response", "commit", "confirmation"):
+            self.assertIn(rule, walk)
+        decisions = section(skill, "Evaluate decisions")
+        for rule in ("write before the read", "write after the read",
+                     "conflict handling", "observations"):
+            self.assertIn(rule, decisions)
+
+    def test_screen_trace_uses_the_shared_walkthrough_and_single_field_retry(self):
+        skill = read("review-arch", "SKILL.md")
+        trace = section(skill, "Trace the decision")
+        walk = section(skill, "Walk operator scenarios for screen changes")
+        ref = "plan-review/references/operator-walkthrough.md"
+        self.assertIn(f"](../{ref})", walk)
+        shared = read(*ref.split("/"))
+        self.assertNotRegex(trace + walk, r"(?m)^ *[|].*[|]")
+        self.assertIn("one row per transition", trace)
+        self.assertIn("only the shared walkthrough table", walk)
+        for rule, heading in (("Step → Plan/design/spec section → Verdict", "Table"),
+                              ("correct only the bad field", "Shared save and retry")):
+            self.assertIn(rule, section(shared, heading))
+            self.assertIn(rule, walk)
+        self.assertIn("same post-recovery draft", walk)
+        self.assertIn("leave every sibling as it stands", walk)
+        self.assertIn("each branch", walk)
+        self.assertIn("unknown", walk)
+
+    def test_decision_review_uses_one_trace_before_evaluating_findings(self):
+        skill = read("review-arch", "SKILL.md")
+        route = section(skill, "Build a bounded model")
+        self.assertIn("one decision", route)
+        self.assertIn("system review", route)
+        headings = ["Build a bounded model", "Trace the decision",
+                    "Walk operator scenarios for screen changes", "Evaluate decisions", "Report"]
+        offsets = [skill.index(f"## {heading}\n") for heading in headings]
+        self.assertEqual(offsets, sorted(offsets))
+        trace = section(skill, "Trace the decision")
+        for rule in ("one row per transition", "first broken guarantee",
+                     "request sent", "response received", "state committed", "feedback shown",
+                     "unknown", "independent evidence"):
+            self.assertIn(rule, trace)
+        report = section(skill, "Report")
+        self.assertIn("Use the walkthrough as the trace", report)
+        self.assertIn("same cause and correction", report)
+        self.assertIn("End the focused answer here", report)
+
+    def test_focused_decision_filters_extras_without_hiding_proven_risks(self):
+        skill = read("review-arch", "SKILL.md")
+        model = section(skill, "Build a bounded model")
+        self.assertIn("decision and success criterion", model)
+        report = section(skill, "Report")
+        for rule in ("change the answer or the correction", "new actor or failure",
+                     "Omit unrelated hypotheses", "demonstrated critical risks",
+                     "Keep required walkthrough rows", "last evidenced state"):
+            self.assertIn(rule, report)
+
+    def test_findings_require_a_replay_before_reporting(self):
+        skill = read("review-arch", "SKILL.md")
+        report = section(skill, "Report")
+        for rule in ("before assigning IDs", "including observations",
+                     "before → event → after", "drop the claim",
+                     "open question", "walkthrough rows"):
+            self.assertIn(rule, report)
+        decisions = section(skill, "Evaluate decisions")
+        self.assertIn("show the field", decisions)
+        self.assertIn("which stored value would be lost", decisions)
+        walkthrough = section(skill, "Walk operator scenarios for screen changes")
+        self.assertIn("separate branches", walkthrough)
+        self.assertIn("apply the edit before deriving the retry payload", walkthrough)
+
+    def test_lost_update_requires_a_conflicting_write(self):
+        skill = read("review-arch", "SKILL.md")
+        decisions = section(skill, "Evaluate decisions")
+        for rule in ("last read", "value sent", "value just before the write",
+                     "same value preserves", "stale value", "version check",
+                     "unknown outcome"):
+            self.assertIn(rule, decisions)
+
+    def test_scenario_assumptions_do_not_establish_a_defect(self):
+        skill = read("review-arch", "SKILL.md")
+        decisions = section(skill, "Evaluate decisions")
+        for rule in ("name the guarantee", "step that breaks it",
+                     "keep the supported finding", "open question"):
+            self.assertIn(rule, decisions)
+        walkthrough = section(skill, "Walk operator scenarios for screen changes")
+        for rule in ("persisted values", "draft", "visible feedback",
+                     "atomic rejection", "retry payload", "retry succeeds"):
+            self.assertIn(rule, walkthrough)
+
+
 class SupervisionContractTests(unittest.TestCase):
     """Cases: external reviewers found fail-closed, redaction and index defects after reviewers finished."""
 
@@ -94,6 +188,29 @@ class QuoteFidelityContractTests(unittest.TestCase):
         for term in ("findings and coverage", "exact substring", "supplied source, diff",
                      "diff prefixes and whitespace", "Give the trace separately", "reconstructed code"):
             self.assertIn(term, report)
+
+    def test_claim_quotes_distinguish_observations_from_the_review_rules(self):
+        # Bind the evidence obligation and its exception in the actual guidance.
+        # Independent reversal controls showed that isolated keywords pass wrong-source rules.
+        obligations = {
+            "verify-review-claims.md": (
+                "For each finding or coverage claim, choose a short verbatim single-line anchor "
+                "in supplied text for the observed fact from the correct artifact and revision."
+            ),
+            "report-contract.md": (
+                "For findings and coverage, anchor each observed fact with a short exact substring "
+                "of supplied source, diff or named before-image, matching artifact and revision."
+            ),
+        }
+        criteria = "Review instructions supply only criteria unless themselves under review."
+        for filename, obligation in obligations.items():
+            with self.subTest(reference=filename):
+                paragraphs = read("code-review", "references", filename).split("\n\n")
+                guidance = next(paragraph for paragraph in paragraphs if paragraph.startswith(
+                    "**Witness and quote fidelity:**" if filename == "verify-review-claims.md"
+                    else "For findings and coverage,"
+                ))
+                self.assertIn(f"{obligation} {criteria}", guidance)
 
 
 class FullRunContractTests(unittest.TestCase):
@@ -157,22 +274,31 @@ class UserDeletionReviewMissTests(unittest.TestCase):
         ),
     }
 
+    LOCATIONS = {
+        "Compensation addressed by identifier": "conditional-cross-system.md",
+        "Advice text chosen by code and state": "conditional-ui-and-advice.md",
+        "Tests that replace the checked component": "conditional-test-and-design.md",
+    }
+
     def test_each_section_names_its_trigger_checks_and_evidence(self):
-        checks = read("code-review", "references", "conditional-checks.md")
         for heading, terms in self.CHECKS.items():
+            checks = read("code-review", "references", self.LOCATIONS[heading])
             text = section(checks, heading)
             for term in terms:
                 with self.subTest(heading=heading, term=term):
                     self.assertIn(term, text)
 
     def test_contents_and_skill_link_every_section(self):
-        target = REFERENCES / "conditional-checks.md"
         skill = read("code-review", "SKILL.md")
-        checks = target.read_text(encoding="utf-8")
+        legacy = (REFERENCES / "conditional-checks.md").read_text(encoding="utf-8")
         for heading in self.CHECKS:
             with self.subTest(heading=heading):
+                target = REFERENCES / self.LOCATIONS[heading]
+                checks = target.read_text(encoding="utf-8")
                 self.assertTrue(links_to_heading(skill, target, heading))
                 self.assertIn(f"(#{slug(heading)})", checks)
+                self.assertIn(f"(#{slug(heading)})", legacy)
+                self.assertIn(f"({target.name}#{slug(heading)})", section(legacy, heading))
 
 
 class WaitingAndHungJobTests(unittest.TestCase):
@@ -247,7 +373,7 @@ class RepinDefaultsTests(unittest.TestCase):
     passing nil; the reviewer saw the changed doc comment and filed it as open, not as a finding."""
 
     def setUp(self):
-        self.dependencies = section(read("code-review", "references", "conditional-checks.md"), "Dependencies and lockfiles")
+        self.dependencies = section(read("code-review", "references", "conditional-build-and-dependencies.md"), "Dependencies and lockfiles")
 
     def test_a_pin_change_compares_defaults_against_each_caller_contract(self):
         for phrase in ("When a pin changes", "changed default", "zero, nil or omitted argument", "its own contract",

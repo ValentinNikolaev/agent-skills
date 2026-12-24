@@ -1,6 +1,7 @@
 """Offline controls for the monitor-ci decision contract."""
 
 import copy
+import io
 import json
 import subprocess
 import sys
@@ -83,6 +84,59 @@ class OutcomeTests(unittest.TestCase):
                 decision = json.loads(result.stdout)
                 self.assertEqual(decision["outcome"], outcome)
                 self.assertEqual(decision["reasons"], reasons)
+
+    def test_successful_suite_does_not_prove_pass_count(self):
+        completed = []
+
+        class Methods(unittest.TestCase):
+            def test_pass(self):
+                completed.append(self.id())
+
+            @unittest.skip("method unavailable")
+            def test_skip(self):
+                self.fail("skipped method executed")
+
+        class SkippedSetup(unittest.TestCase):
+            @classmethod
+            def setUpClass(cls):
+                raise unittest.SkipTest("setup unavailable")
+
+            def test_unavailable(self):
+                self.fail("skipped class executed")
+
+        loader = unittest.TestLoader()
+        suite = unittest.TestSuite(loader.loadTestsFromTestCase(case)
+                                   for case in (Methods, SkippedSetup))
+        log = io.StringIO()
+        result = unittest.TextTestRunner(stream=log, verbosity=2).run(suite)
+        self.assertTrue(result.wasSuccessful())
+        self.assertEqual(result.testsRun, 2)
+        self.assertEqual(len(result.skipped), 2)
+        self.assertEqual({reason for _, reason in result.skipped},
+                         {"method unavailable", "setup unavailable"})
+        self.assertEqual(len(completed), 1)
+        self.assertNotEqual(result.testsRun, len(completed))
+        self.assertNotEqual(result.testsRun - len(result.skipped), len(completed))
+
+        decision = run(observation())
+        self.assertEqual(decision.returncode, 0, decision.stderr)
+        self.assertEqual(json.loads(decision.stdout)["outcome"], "SUCCESS")
+
+        # Protect the report instructions applied to this evidence. The helper
+        # decides the job outcome, and the skill owns the report wording.
+        report = (HELPER.parent.parent / "SKILL.md").read_text(encoding="utf-8").split("## Report\n", 1)[1]
+        for rule in (
+            "distinguish suite status and counts run, passed and skipped",
+            "A job or evaluator `SUCCESS` alone establishes no test counts.",
+            "actual runner logs or results for the pinned run, attempt and job",
+            "preserving each runner's units",
+            "Report explicit pass counts when supported.",
+            "Derive counts only from evidence of exhaustive, disjoint categories covering the same population.",
+            "Setup skips may be outside the run total.",
+            "Keep local results and other attempts separate.",
+            "Mark unverified counts unknown.",
+        ):
+            self.assertIn(rule, report)
 
     def test_bad_inputs(self):
         cases = [
