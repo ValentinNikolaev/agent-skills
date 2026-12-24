@@ -2,6 +2,8 @@
 
 The [paired benchmark runner](paired.md) freezes task inputs, collects first attempts and replays independent grades offline.
 
+The [subscription diagnostics](subscription-diagnostics.md) group independent failures in existing native attempts and scored comparisons before another live study.
+
 The [candidate recheck checklist](recheck.md) compares pinned committed candidates and identifies verification scopes that need refreshing.
 
 The [first-attempt history search](attempt-history.md) finds recorded failures and passing controls across archived studies.

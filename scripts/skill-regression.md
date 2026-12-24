@@ -10,6 +10,20 @@ unpublished master commit cannot select the baseline.
 Before investigating an anomaly, name the decision it could change and the
 requirement at risk. Use the existing evidence first.
 
+After a STOP, halt dispatch immediately. In one offline pass, collect all
+independently checkable problems from the available records. Include the
+checks that normally run after the first rejection. Mark checks with missing
+prerequisites as blocked and identify any manual review. Group repeated
+failures, keep the affected attempts visible and fix related causes together.
+Exercise the changed paths and their dependents before requesting another
+live run. Keep prior results for unaffected checks.
+
+Use the [subscription diagnostics](../docs/experiments/subscription-diagnostics.md)
+for native traces and assessments. For packet studies, use the existing
+[paired screen](../docs/experiments/paired.md). Neither diagnostic can
+accept evidence, clear a STOP, authorize another attempt or replace CI.
+Never keep dispatching live requests to collect more failures.
+
 - If neither outcome would change the decision, skip the investigation and
   continue the highest-impact authorized work.
 - If the evidence already shows a regression or a failed control, apply the
