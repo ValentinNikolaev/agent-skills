@@ -67,20 +67,22 @@ Use only the shared walkthrough table, `Step → Plan/design/spec section → Ve
 
 ## Evaluate decisions
 
-Use the trace to check the relevant responsibilities and tradeoffs. For a whole system review, assess each consequential decision against all applicable questions.
+Use the trace to assess responsibilities and tradeoffs. In a system review check each consequential decision.
 
-- whether it serves the stated business and user goals;
-- which quality attribute it improves and what it costs elsewhere;
-- whether component boundaries and dependency direction preserve clear ownership;
-- whether data consistency, failure recovery, security boundaries, and observability are credible for the scenario;
-- whether a simpler architecture meets the same constraints;
-- whether an apparent anti-pattern has a concrete failure mode here rather than merely matching a label.
+- Does it serve business and user goals?
+- Which quality attribute improves at what cost?
+- Do boundaries and dependency direction preserve ownership?
+- Are consistency, recovery, security boundaries and observability credible here?
+- Could a simpler design meet the constraints?
+- How would a suspected anti-pattern fail here?
 
-Ground findings in files, diagrams, decisions, requirements or runtime observations. Trace a plausible scenario and check mitigations. Avoid inferring needs from methodology or maximising every attribute. For unknown priorities give conditional alternatives and the decision needed.
+Ground findings in project evidence. Trace a plausible scenario and check mitigations. Avoid inferring needs from methodology or maximising every attribute. For unknown priorities give conditional alternatives and the decision needed.
 
 For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding. Raise an open question only when the missing fact matters to the decision.
 
-For a suspected lost update, show the field and its last read, value sent, stored value just before the write and result. Identify which stored value would be lost and whether a version check or merge protects it. Compare two orders, even for observations. A write before the read is already reflected if that read returns the new value. Without an intervening change, sending back the same value preserves that field. A conflicting write after the read can be lost if the service accepts the stale value. If the sequence preserves the field, discard the overwrite claim. Require conflict handling only for a supported risk or explicit requirement.
+For lost updates show the field, last read, value sent, stored value just before the write and result. Identify which stored value would be lost despite any version check or merge. Compare orders even for observations. A write before the read may already be reflected. Without intervening changes the same value preserves the field. A stale value can overwrite a conflicting write after the read. Discard claims if the field survives. Require conflict handling only for supported risks or explicit requirements.
+
+Different rows can share an invariant. Two requests see two copies and delete one apiece, losing the last copy. Trace reads, transaction boundaries, isolation, guards and commit order. Serial writes can use stale counts. Compare serial requests. Can both commit? Do retries recheck? Identify unknown protections.
 
 ## Several changes, when requested
 

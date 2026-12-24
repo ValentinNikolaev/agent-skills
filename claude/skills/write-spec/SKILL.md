@@ -20,15 +20,15 @@ Draft a compact, implementable contract before a significant change. Adapted fro
 
 ## Establish authority and scope
 
-Read the user's requested outcome, repository instructions, related contracts, existing behavior, and any binding decision records. Separate confirmed facts from proposed behavior and assumptions. Ask only for information that determines a material product or safety choice; otherwise make a clearly labeled draft assumption.
+Read the requested outcome, repository instructions, contracts, current behavior and binding decisions. Distinguish facts, proposals and assumptions. Ask about material product or safety choices. Label other assumptions in the draft.
 
 ## Draft the contract
 
-1. State the problem, intended users or consumers, objective, and scope. Identify what behavior is explicitly excluded when that prevents ambiguity.
-2. Break a broad requirement into independently testable capabilities. For each, describe inputs, outputs, state changes, defaults, failure behavior, and the owner of the data or side effect where relevant.
-3. Specify public interfaces, compatibility, authorization, trust boundaries, migration, concurrency, and recovery only to the level needed for this change. Do not invent a mandatory technology stack or file layout.
-4. Give each material obligation an observable acceptance criterion. Include examples and edge cases that resolve otherwise plausible divergent implementations.
-5. Record unresolved decisions with their consequence and the evidence or owner needed to settle them. Do not disguise an open decision as an accepted requirement.
+1. State the problem, users, objective and scope. List exclusions where they prevent ambiguity.
+2. Split requirements into testable capabilities. Describe inputs, outputs, state changes, defaults, failures and ownership of data or effects.
+3. Cover relevant interfaces, compatibility, authorization, trust boundaries, migration, concurrency and recovery. Avoid prescribing an arbitrary stack or layout.
+4. Give each material obligation observable acceptance criteria and examples that resolve ambiguity. For overlapping operations name the shared invariant, allowed replies and committed state. If one copy must survive, two deletions targeting different copies cannot both succeed when only two remain.
+5. Record open decisions, consequences and the owner or evidence needed to settle them. Keep proposed conflict policies separate from confirmed requirements.
 
 ## Deliver and check
 
