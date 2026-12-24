@@ -112,6 +112,9 @@ class ReleaseException(unittest.TestCase):
     def test_v562_default_check_binds_pr_and_push_but_never_attests(self):
         self.check_minor_exception("V562", "v56.1.0", "v56.2.0", 104, 4296)
 
+    def test_v563_default_check_binds_pr_and_push_but_never_attests(self):
+        self.check_minor_exception("V563", "v56.2.0", "v56.3.0", 106, 4360)
+
     def check_minor_exception(self, prefix, previous, version, pr, answers):
         gate.git("update-ref", "HEAD", self.target)
         comparison = dict(deliveries=["old", "new"], affected=["skill"])
