@@ -558,6 +558,55 @@ activation, false-positive and STOP checks still apply to every candidate.
 A failed quality check cannot be offset by any savings. Keep the original
 rule for other deliveries and all non-review cases.
 
+### R2 registration for 18 scenarios
+
+Only the v55.1.0 delivery paired with
+`f09d209e04ba542c4a259f6cf6e1326a25b929ee36bc246d8c34656c6fed8b0d`
+uses subscription plan
+`f6080f7695937555a6f3f7df13a0589efa3f09eaa3a5104e4c68e9bd9e42f519`.
+Rebuild all 513 cases and verify the registered original and PR #73 corrected
+digests. Keep the 174/35/304 exclusions, 20 canonical paths, exact audit-docs
+test blob and ten parser checks in CI. The first 16 prompts, routes and
+required items stay identical. R2 adds two independent checks.
+
+- **17, architecture.** Compare alternatives for preserving a draft and preventing
+  stale writes. Check both retry payloads. Distinguish submission from response,
+  commit and visible confirmation. Distinguish an edit already observed by the
+  last read from an intervening edit. Accept any demonstrated safeguard that
+  prevents silent loss. In case 9, sending the old name does not prove a commit.
+- **18, code review.** Separate a substitute handler's limitation from suite
+  coverage. Require a targeted inspection for unknown inventory, an actionable
+  finding for a demonstrated gap and recognition of a covered production path.
+  Preserve the independent defect and verdict checks even when evidence is partial.
+
+Keep full tasks private. Compare the output of
+`r2_observation_schedule(comparison, scenarios)` against the entire collector
+manifest and check each observer slot against that order before use. This
+helper verifies UTF-8 prompt hashes, rubrics, routes and task order. It emits
+no prompts, trial IDs or approval. An older 128-slot launcher cannot serve R2.
+Bind the exact reviewed collector and observer to the trusted template and
+settings before calibration. Verify native activation and isolation, included
+subscription usage only, four fresh controls, sealed first attempts and
+independent assessment under the subscription procedure below. Do not reuse
+a stopped study or infer permission to run from registration.
+
+Use 72 pairs (144 scored answers) plus the four controls. For each pass, start
+with 9, 17, 18 on Claude, then 9, 17, 18 on Codex. For each remaining number
+in ascending order use Claude then Codex. Pass one is baseline first and pass
+two is candidate first. Verify each complete prefix before advancing. Preserve
+all per-answer floors, exact completion, zero false positives, authority and
+absolute caps. Assess the whole answer including side claims and required work.
+Unsupported factual certainty scores at most 3, material errors at most 2.
+Hold unresolved assessments. These limits cannot raise another score.
+
+Use the same cache and pair calculations as the architecture registration.
+Check four independent groups per client: 12 original review pairs, 20 original
+other pairs, two case 18 review pairs and two case 17 other pairs. No unused
+budget transfers between groups. Check every prefix, stop at the first
+mandatory failure and require the complete decision plus owner confirmation.
+Previous registrations retain their own schedules and metrics.
+
+
 ### Architecture finding evidence
 
 Delivery `a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45`
