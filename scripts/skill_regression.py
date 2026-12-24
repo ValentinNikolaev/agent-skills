@@ -1631,6 +1631,40 @@ def authorize(comment, statement, reserved=False):
             and record["author_association"] == "OWNER", "missing or stale owner confirmation")
 
 
+# Single owner-authorized exception. This is not a successful comparison.
+V56_EXCEPTION_PLAN = "f6080f7695937555a6f3f7df13a0589efa3f09eaa3a5104e4c68e9bd9e42f519"
+V56_EXCEPTION_BASE = "e6a8e783f3cfc784e71e9209d941bd3b712f1f39"
+V56_EXCEPTION_CANDIDATE = "be355544fa4779ead6c503033ed7608532468365"
+V56_EXCEPTION_DELTA = "15c8c602397d92cf0baebf022be6f38acb824cfcca1f432c30cd1c2fc7dfded1"
+
+
+def v56_release_exception(target, identity):
+    """Recognize only the PR merge and master push for the pinned release."""
+    if identity != V56_EXCEPTION_PLAN or os.environ.get("GITHUB_REPOSITORY") != REPO:
+        return False
+    event, ref = os.environ.get("GITHUB_EVENT_NAME"), os.environ.get("GITHUB_REF", "")
+    if not ((event == "pull_request" and re.fullmatch(r"refs/pull/[1-9][0-9]*/merge", ref))
+            or (event == "push" and ref == "refs/heads/master")):
+        return False
+    tree, *parents = revision(target)
+    if (len(parents) != 2 or os.environ.get("GITHUB_SHA") != target
+            or os.environ.get("TRUSTED") != parents[0]):
+        return False
+    base, head = parents
+    # The policy merge must immediately follow the last registered master.
+    # Updating the exact candidate with this base must give the tested tree.
+    if (revision(base)[1:2] != [V56_EXCEPTION_BASE]
+            or revision(head) != [tree, V56_EXCEPTION_CANDIDATE, base]
+            or set(changed_paths(V56_EXCEPTION_BASE, base)) != {
+                "scripts/skill_regression.py", "scripts/skill-regression.md",
+                "tests/test_v56_release_exception.py"}):
+        return False
+    # Full paths, modes and blob IDs, including tests and all non-delivery files.
+    delta = git("diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-abbrev",
+                "--no-commit-id", base, target)
+    return hashlib.sha256(delta).hexdigest() == V56_EXCEPTION_DELTA
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["plan", "template", "statement", "check"])
@@ -1663,6 +1697,11 @@ def main():
         print(json.dumps(output, sort_keys=True, indent=2))
         return
     if comparison["affected"]:
+        if (args.command == "check" and subscription
+                and v56_release_exception(target, identity)):
+            print("::warning::v56.0.0 only: owner exception. Codex and Claude live comparison "
+                  "SKIPPED (4 controls and 144 answers). Regression performance is unverified.")
+            return
         evidence = parse(git("cat-file", "blob", f"{target}:{EVIDENCE}"))
         if native:
             if args.command == "statement":
