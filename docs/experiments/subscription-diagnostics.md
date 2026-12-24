@@ -23,9 +23,21 @@ commands, answers, identifiers and exception text.
   could not be read, or the unchanged subscription gate rejected the study.
 - `blocked` means missing or malformed prerequisites prevented a check.
   Inspect the input error first. Other records and independent checks still run.
-- `manual` means the command timestamps coincide or a single command
-  and open cannot be paired. Inspect the verified native action and origin
+- `manual` means the command timestamps coincide, a single command
+  and open cannot be paired, or a verified timing sequence precedes
+  the item notification. Inspect the verified native action and origin
   records. A timestamp mismatch alone cannot establish a wrong skill.
+
+For a single matched Codex startup command, `timing` lists the item span
+in milliseconds, the interval from exec to open in microseconds and the
+signed open offset from the item start in microseconds. A negative offset
+can occur because [Codex starts the process before emitting the item](https://github.com/openai/codex/blob/50c90d2e9294930c2a5ee77eb106498f1e2a096e/codex-rs/core/src/unified_exec/process_manager.rs#L574-L692).
+The command timer also starts after the process launch. Never add a
+grace period or use a zero duration as permission to skip validation.
+The native observer must match the pinned executable, literal arguments,
+same-thread open, exact output, both watches and complete action order.
+The turn, prior user message and completion still bound an early open.
+This interpretation applies prospectively to the verified client only.
 
 The command exits with 1 for any reported issue, 2 for incorrect arguments
 and 0 when its checks found no issue. All reports are diagnostic only.
