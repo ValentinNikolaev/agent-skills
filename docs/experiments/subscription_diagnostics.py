@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts import skill_regression as gate
+from docs.experiments.subscription_timing import opener_clock
 
 
 class PrivateParser(argparse.ArgumentParser):
@@ -22,6 +23,7 @@ class Report:
     def __init__(self):
         self.issues = {}
         self.checked = 0
+        self.timing = []
 
     def add(self, where, check, status):
         self.issues.setdefault((status, check), []).append(where)
@@ -52,7 +54,7 @@ class Report:
         return {}
 
     def summary(self):
-        return dict(diagnostic_only=True, checks_run=self.checked,
+        return dict(diagnostic_only=True, checks_run=self.checked, timing=self.timing,
                     issues=[dict(status=status, check=check, locations=locations)
                             for (status, check), locations in sorted(self.issues.items())])
 
@@ -92,7 +94,7 @@ def claude_usage(events):
     return bool(messages) and all(type(n) is int for n in totals) and tuple(map(sum, zip(*messages.values()))) == totals
 
 
-def opener_window(trace):
+def opener_window(trace, timing=None):
     # Compare only the unambiguous single-read case. Never guess command ownership.
     turn, = trace["turns"]["data"]
     commands = [x for x in turn["items"] if x["type"] == "commandExecution"]
@@ -108,6 +110,14 @@ def opener_window(trace):
     stamp = float(opens[0]["at"]) * 1000
     if type(start) is not int or type(end) is not int or end < start:
         return False
+    if item.get("source") == "unifiedExecStartup":
+        execution, = [x for x in trace["origins"]["calls"] if x["kind"] == "exec"]
+        details = opener_clock(trace, item, execution, opens[0])
+        if timing is not None:
+            timing.update(details)
+        # A diagnostic cannot prove the binding to the literal command and bytes.
+        if details["open_minus_item_start_us"] < 0:
+            return None
     if start == end:
         return None
     return start <= stamp < end + 1
@@ -133,7 +143,10 @@ def attempt(report, where, pre, trace):
                 x["name"] for x in trace["origins"]["calls"] if x["kind"] in ("file", "tool")))
 
             def window():
-                result = opener_window(trace)
+                timing = {}
+                result = opener_window(trace, timing)
+                if timing:
+                    report.timing.append(dict(location=where, **timing))
                 if result is None:
                     report.add(where, "source.window", "manual")
                 return result
