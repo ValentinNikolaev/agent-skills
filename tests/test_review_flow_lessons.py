@@ -41,6 +41,16 @@ def links_to_heading(source: str, target: Path, heading: str) -> bool:
 
 
 class ArchitectureFindingTests(unittest.TestCase):
+    def test_focused_decision_filters_extras_without_hiding_proven_risks(self):
+        skill = read("review-arch", "SKILL.md")
+        model = section(skill, "Build a bounded model")
+        self.assertIn("decision and success criterion", model)
+        report = section(skill, "Report")
+        for rule in ("change the answer or the correction", "new actor or failure",
+                     "Omit unrelated hypotheses", "demonstrated critical risks",
+                     "Keep required walkthrough rows", "last evidenced state"):
+            self.assertIn(rule, report)
+
     def test_findings_require_a_replay_before_reporting(self):
         skill = read("review-arch", "SKILL.md")
         report = section(skill, "Report")

@@ -39,7 +39,7 @@ model/mode, scope, and limits in the requested report or inline handoff.
 1. Name the system boundary, users, purpose, scale, deployment environment, and known quality priorities. Source these from the request and directly relevant documents; mark unknowns instead of assuming enterprise-scale needs.
 2. Read applicable repository instructions and relevant architecture decisions. Reuse supplied shared context and research as above; inspect representative implementation paths only for missing or doubtful boundary facts. Follow data and control across the boundaries under review without repeating established source reads.
 3. List the major decisions actually present: component responsibilities, data ownership, communication, persistence, failure isolation, deployment, and operational ownership. Record explicit deferrals.
-4. Stress each material quality goal with a realistic scenario. Start with the supplied sequence. Label additional events as assumptions and keep them separate from the observed failure.
+4. For a focused question, identify the decision and success criterion. Test the supplied sequence against that criterion first. Stress each material goal within the requested scope. Label assumptions and distinguish them from observed failures.
 
 When behavior-defining data lives outside the repository (prompts, knowledge-base/rule rows, feature flags, remote config), record the source and capture time of any snapshot used as evidence and compare it with edits mentioned in the issue/PR discussion. A snapshot older than a known edit is a verification limit, not evidence of current content. Name the fresh read needed to confirm it; unknown capture time or edit chronology also limits verification.
 
@@ -56,7 +56,7 @@ For each consequential decision, assess:
 
 Ground each finding in a file, diagram, decision record, requirement, or observed runtime behavior. Trace the consequence through a plausible scenario and check for mitigations. Do not infer operational needs solely from a methodology or demand every quality attribute be maximized. If a key priority is unknown, present the conditional alternatives and the decision needed.
 
-For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding and turn the rest into an open question.
+For each candidate finding, name the guarantee at risk and the step that breaks it. For an unstated contract or unknown outcome, keep the supported finding. Raise an open question only when the missing fact matters to the decision.
 
 For a suspected lost update, show the field and its last read, value sent, stored value just before the write and result. Identify which stored value would be lost and whether a version check or merge protects it. Sending back the same value preserves that field. Accepting a stale value after an intervening edit can erase the edit. If the proposed sequence preserves the field, discard the overwrite claim.
 
@@ -87,11 +87,13 @@ Selected Go lifecycle considerations adapt [Samber's design-pattern guidance](ht
 
 ## Report
 
+For a focused question, give the answer and the smallest necessary correction. Before adding another concern, ask whether the supplied evidence shows it could change the answer or the correction. Omit unrelated hypotheses, advice and questions. A new actor or failure needs support from the design or explicit scope in the request. Preserve demonstrated critical risks at the reviewed boundary. Leave empty finding categories out.
+
 In every mode, replay each claim before assigning IDs or severity, including observations and walkthrough rows.
 
 1. Show a short evidence trace for each retained finding: **before → event → after**, with the source and broken guarantee. Reuse a walkthrough row when it already shows the trace.
-2. Try to disprove the impact using the same events in the same order. If the trace contradicts it, drop the claim everywhere. If a necessary premise is missing, record an open question or coverage gap without asserting damage. Keep required walkthrough rows.
-3. Keep reachable risks with their explicit triggers and consequences. Cross-check the verdict, table and recommendations against the surviving traces.
+2. Try to disprove the impact using the same events in the same order. If the trace contradicts it, drop the claim everywhere. Keep required walkthrough rows. For missing evidence, stop the row at the last evidenced state and mark the gap. A request payload alone establishes neither acceptance nor visible confirmation.
+3. Keep reachable risks within scope with their explicit triggers and consequences. Check the verdict, table and recommendations against the same traces. Remove unsupported outcomes wherever they appear, even if a later caveat qualifies them.
 
 Return the reviewed boundary and evidence, then a verdict of `SOUND`, `CONCERNS`, or `BLOCKED`. `BLOCKED` means essential context is unavailable. Group evidence-backed findings as critical risks, significant concerns, and observations; give each a stable ID (`ARCH-001`, `ARCH-002`, and so on, independent of its group), the triggering scenario, impact, and smallest useful decision or experiment. Include sound decisions worth preserving, open questions, and verification limits. A structural concern does not automatically block a small code change; state what decision it affects.
 
