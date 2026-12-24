@@ -1662,6 +1662,11 @@ V565_EXCEPTION_BASE = "d1a28c6d97d7fad9dd41176f8129917ae2124275"
 V565_EXCEPTION_CANDIDATE = "b081e3671c0b14bd5985c6e216261bb5a3577714"
 V565_EXCEPTION_DELTA = "f51631dbfcd69e9081bcec0a719ae251c0f74c93ace2df4e24390db946df0c0b"
 
+V566_EXCEPTION_PLAN = "dedd3de092046aae4da38962ad5146294a2c9b20b5ccf08b4ded807310207596"
+V566_EXCEPTION_BASE = "48093149912c00005275cbbbebeac93abb906954"
+V566_EXCEPTION_CANDIDATE = "c49ebd131e498adf5f8d258b23a1a279f7518b82"
+V566_EXCEPTION_DELTA = "6e06bc984277dc8669e0bf4ba4f745b07af7b46408355b4f50d01b8937055812"
+
 
 def v56_release_exception(target, identity):
     return identity == V56_EXCEPTION_PLAN and _pinned_release_merge(
@@ -1741,6 +1746,8 @@ def main():
                  V564_EXCEPTION_CANDIDATE, V564_EXCEPTION_DELTA),
                 ("v56.5.0", 110, 4472, V565_EXCEPTION_PLAN, V565_EXCEPTION_BASE,
                  V565_EXCEPTION_CANDIDATE, V565_EXCEPTION_DELTA),
+                ("v56.6.0", 112, 4528, V566_EXCEPTION_PLAN, V566_EXCEPTION_BASE,
+                 V566_EXCEPTION_CANDIDATE, V566_EXCEPTION_DELTA),
             ):
                 if identity == pin and _pinned_release_merge(
                         target, previous, candidate, delta, f"refs/pull/{pr}/merge"):
