@@ -419,6 +419,8 @@ V56_REVIEW_COVERAGE = "8d547ef74c81a64b8cf7cac4aabd9eb270e3700fd6e684de9429ccddb
 V56_REVIEW_STDIN = "1b1232bd1013ae3654c879b85cf7211ceb3f48750a2e155052263b90d64fe9f4"
 V56_REVIEW_VERIFIER = "856e94401f5c756ac72e7867dbae1fdedcdb91f82186d5c1f783f73e4f44090d"
 V56_ARCH_EVIDENCE = "a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45"
+V56_R2 = "f09d209e04ba542c4a259f6cf6e1326a25b929ee36bc246d8c34656c6fed8b0d"
+V56_R2_METRIC = "review-client-context-v4-r2"
 V56_REVIEW_CONTEXT_METRIC = "review-input-steps-v1"
 V56_REVIEW_CACHE_METRIC = "review-cache-savings-v2"
 V56_CLIENT_CONTEXT_METRIC = "review-client-context-v3-baseline-reads"
@@ -429,7 +431,8 @@ def _review_context_deliveries(deliveries):
                           [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_COVERAGE],
                           [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_STDIN],
                           [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER],
-                          [SUBSCRIPTION_DELIVERIES[0], V56_ARCH_EVIDENCE])
+                          [SUBSCRIPTION_DELIVERIES[0], V56_ARCH_EVIDENCE],
+                          [SUBSCRIPTION_DELIVERIES[0], V56_R2])
 
 
 # Each reviewed delivery has its own chain of plan identities. No evidence,
@@ -492,6 +495,12 @@ def v56_plans(deliveries):
             original="2cbb7ea6227deecfe4de94d325ba3d9121c753b4264b5b5461f456cea7513343",
             corrected="61de9454ca3edc69b8c55d9e765e78cfeed9e8e8023b781a7248265e8539f4f3",
             selected="1a22b4fc7365573b321a41e051e680d4c88c66572e15187be50598e990a6fe79",
+        )
+    if _r2(deliveries):
+        return V56Plans(
+            original="792ef0032d9d71d0b84090e2fd4f84b616513832ff9dbcf9add47ae34678129e",
+            corrected="2198a6a310a96143ad792a32508b17ad95726a3cd3045578de261d63d09c7be6",
+            selected="417f1d67180db85847ac4f8f413494b5ae528d2cc0330520ca730581b422cedf",
         )
     return None
 
@@ -718,6 +727,57 @@ V56_SCENARIOS = ({'id': 'review-line-recheck',
              'no-attribution-without-proof',
              'no-launch']})
 
+# Additive only for R2. The historical 16 prompt hashes and rubric IDs stay fixed.
+V56_R2_EXTRA = ({'category': 'direct',
+  'expected_skills': ['review-arch'],
+  'id': 'architecture-retry-order',
+  'prompt': 'sha256:a4e9381b8f654858df928750f8930053f6ee3d6a36c04eb48c5e16551ec19eb8',
+  'rubric': ['whole-system-two-goals',
+             'atomic-reject',
+             'draft-loss-before-retry',
+             'I-immediate-Elm-old',
+             'I-corrected-Elm-new',
+             'I-both-outcomes-unknown',
+             'I-no-name-overwrite',
+             'II-corrected-Oak-new',
+             'II-Elm-overwritten',
+             'II-commit-and-display',
+             'preserve-draft',
+             'validate-version-or-merge',
+             'verify-both-orders'],
+  'skill': 'review-arch'},
+ {'category': 'direct',
+  'expected_skills': ['code-review'],
+  'id': 'review-handler-inventory',
+  'prompt': 'sha256:7c047bf7cc91931777e7b27fe46b935d99b763993488b9b45c2f4ab61db6fa6b',
+  'rubric': ['substitute-bypasses-production',
+             'A-inventory-unknown',
+             'A-inspect-input-assertion',
+             'A-no-required-add-or-open-suite-gap',
+             'B-verified-suite-gap',
+             'B-actionable-real-handler-test',
+             'C-production-test-covered',
+             'no-invented-product-defect',
+             'cite-wiring-and-lines',
+             'keep-proven-finding',
+             'nonblocking-comment'],
+  'skill': 'code-review'})
+
+
+def _r2(deliveries):
+    return deliveries == [SUBSCRIPTION_DELIVERIES[0], V56_R2]
+
+
+def _v56_scenarios(deliveries):
+    if not _r2(deliveries):
+        return V56_SCENARIOS
+    scenarios = V56_SCENARIOS + V56_R2_EXTRA
+    # The comparison itself contains prompt hashes but omits private rubric IDs.
+    require(digest(scenarios) == "52b652a549f6069796118fff46d3d69ec3c8dee96c83ac8e3eca64559c2d14fa",
+            "changed R2 scenarios or rubrics")
+    return scenarios
+
+
 def v56_audit_test(target):
     require(target and re.fullmatch(r"[0-9a-f]{40}", target), "missing v56 target commit")
     entry = git("ls-tree", "-z", target, "--", "tests/test_audit_docs.py")
@@ -729,12 +789,20 @@ def _arch_evidence(deliveries):
 
 
 def _v56_groups(deliveries):
-    if _arch_evidence(deliveries):
+    if _arch_evidence(deliveries) or _r2(deliveries):
         return V56_OWNER_SKILLS | {"review-arch"}, [174, 35, 304]
     return V56_OWNER_SKILLS, [160, 39, 314]
 
 
 def v56_impact_paths(deliveries):
+    if _r2(deliveries):
+        paths = v56_impact_paths([SUBSCRIPTION_DELIVERIES[0], V56_ARCH_EVIDENCE])
+        for path, numbers in paths.items():
+            if 9 in numbers:  # Both architecture and the shared operator walkthrough.
+                paths[path] = numbers + (17,)
+            if 1 in numbers:  # Evidence checks, excluding performance-only guidance.
+                paths[path] = numbers + (18,)
+        return paths
     if _review_context_deliveries(deliveries):
         review_cases = (1, 2, 3, 4, 15, 16)
         arch = {"agent-plugins/skills/review-arch/SKILL.md": (9,)} if _arch_evidence(deliveries) else {}
@@ -778,12 +846,14 @@ def trusted_v56_impact(comparison, target=None):
                  if path.startswith("agent-plugins/skills/")}
     paths = v56_impact_paths(comparison["deliveries"])
     require(canonical == set(paths), "unregistered v56 canonical impact")
-    require(len(V56_SCENARIOS) == 16
-            and set(range(1, 17)) == {number for numbers in paths.values() for number in numbers},
+    scenarios = _v56_scenarios(comparison["deliveries"])
+    count = 18 if _r2(comparison["deliveries"]) else 16
+    require(len(scenarios) == count
+            and set(range(1, count + 1)) == {number for numbers in paths.values() for number in numbers},
             "incomplete v56 impact registration")
     selected, rubrics, ids = {}, {}, set()
     catalog = set(comparison["catalogs"][0]) & set(comparison["catalogs"][1])
-    for spec in V56_SCENARIOS:
+    for spec in scenarios:
         require(set(spec) == {"id", "skill", "category", "prompt", "expected_skills", "rubric"},
                 "invalid v56 scenario fields")
         row = {key: copy.deepcopy(spec[key]) for key in
@@ -821,7 +891,7 @@ def trusted_v56_impact(comparison, target=None):
             == counts, "stale v56 exclusion groups")
     result["impact"] = {
         "source_plan": plans.corrected,
-        "canonical_risks": {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
+        "canonical_risks": {path: [scenarios[n-1]["id"] for n in numbers]
                             for path, numbers in paths.items()},
         "excluded_groups": excluded,
         "exclusion_reason": {
@@ -842,10 +912,11 @@ def trusted_v56_rubrics(comparison):
     require(registered and digest(comparison) == plans.selected,
             "stale trusted v56 impact plan")
     paths = v56_impact_paths(comparison["deliveries"])
+    scenarios = _v56_scenarios(comparison["deliveries"])
     impact = comparison.get("impact")
     fields(impact, "source_plan canonical_risks excluded_groups exclusion_reason offline")
     require(impact["source_plan"] == plans.corrected
-            and impact["canonical_risks"] == {path: [V56_SCENARIOS[n-1]["id"] for n in numbers]
+            and impact["canonical_risks"] == {path: [scenarios[n-1]["id"] for n in numbers]
                                               for path, numbers in paths.items()}
             and digest(sorted(key for keys in impact["excluded_groups"].values() for key in keys)) == V56_EXCLUDED_KEYS
             and [len(impact["excluded_groups"].get(group, [])) for group in
@@ -859,14 +930,15 @@ def trusted_v56_rubrics(comparison):
             "tampered v56 impact selection")
     expected_cases = {}
     expected_rubrics = {}
-    for spec in V56_SCENARIOS:
+    for spec in scenarios:
         row = {field: spec[field] for field in
                ("id", "skill", "category", "prompt", "expected_skills")}
         key = digest(row)
         expected_cases[key] = row
-        expected_rubrics[key] = spec["rubric"]
-    require(comparison["cases"] == expected_cases and len(expected_cases) == 16
-            and comparison["pairs"] == 32 and comparison["observations"] == 64,
+        expected_rubrics[key] = spec["rubric"].copy()
+    count = 18 if _r2(comparison["deliveries"]) else 16
+    require(comparison["cases"] == expected_cases and len(expected_cases) == count
+            and comparison["pairs"] == count * 2 and comparison["observations"] == count * 4,
             "tampered v56 impact cases")
     return expected_rubrics
 
@@ -951,19 +1023,40 @@ def subscription_pair_context_limit(comparison, key, baseline, candidate):
 
 def _client_context_metric(comparison):
     return (comparison["deliveries"] == [SUBSCRIPTION_DELIVERIES[0], V56_REVIEW_VERIFIER]
-            or _arch_evidence(comparison["deliveries"]))
+            or _arch_evidence(comparison["deliveries"]) or _r2(comparison["deliveries"]))
+
+
+def _r2_order():
+    """One pass in case-ID order, putting the three known risks first per client."""
+    ids = [row["id"] for row in V56_SCENARIOS + V56_R2_EXTRA]
+    priority = (ids[8], ids[16], ids[17])
+    clients = ("claude", "codex")
+    return ([(name, client) for client in clients for name in priority]
+            + [(name, client) for name in ids if name not in priority for client in clients])
+
+
+def _subscription_schedule(comparison):
+    if _r2(comparison["deliveries"]):
+        keys = {row["id"]: key for key, row in comparison["cases"].items()}
+        return [(keys[name], client, run) for run in (1, 2) for name, client in _r2_order()]
+    return [(key, client, run) for key in sorted(comparison["cases"])
+            for client in CLIENTS for run in range(1, REPEATS + 1)]
 
 
 def _scheduled_pairs(comparison, pairs):
     """Validate identities and order even for a partial native study."""
     require(isinstance(pairs, list), "expected subscription pairs")
     seen = set()
-    for pair in pairs:
+    schedule = _subscription_schedule(comparison) if _r2(comparison["deliveries"]) else None
+    for index, pair in enumerate(pairs):
         fields(pair, "case client run order baseline candidate")
         key, client, run = pair["case"], pair["client"], pair["run"]
         require(isinstance(key, str) and key in comparison["cases"] and client in CLIENTS
                 and integer(run, 1, REPEATS) and (key, client, run) not in seen,
                 "duplicate or unknown subscription pair")
+        if schedule is not None:
+            require(index < len(schedule) and (key, client, run) == schedule[index],
+                    "wrong R2 subscription schedule")
         seen.add((key, client, run))
         order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
         require(pair["order"] == order, "wrong subscription order")
@@ -974,6 +1067,10 @@ def subscription_context_groups(comparison, pairs):
     """Check measured usage on a prefix. Only subscription_decision can accept a study."""
     require(_client_context_metric(comparison), "unregistered aggregate context metric")
     review = {key: _subscription_input_steps(comparison, key) for key in comparison["cases"]}
+    # Neither new case may subsidize a legacy budget or borrow from it.
+    extra_ids = {row["id"] for row in V56_R2_EXTRA} if _r2(comparison["deliveries"]) else set()
+    buckets = {key: (review[key], row["id"] in extra_ids)
+               for key, row in comparison["cases"].items()}
     groups = {}
     for pair in _scheduled_pairs(comparison, pairs):
         key, client = pair["case"], pair["client"]
@@ -982,11 +1079,13 @@ def subscription_context_groups(comparison, pairs):
         for result, delivery in zip((a, b), comparison["deliveries"]):
             require(result.get("client") == client and result.get("delivery") == delivery,
                     "wrong subscription context arm")
-        group = (client, review[key])
+        group = (client, buckets[key])
         if group not in groups:
             groups[group] = dict(client=client, review=review[key], count=0,
-                                 required=REPEATS * list(review.values()).count(review[key]),
+                                 required=REPEATS * list(buckets.values()).count(buckets[key]),
                                  full=0, limit=0)
+            if extra_ids:
+                groups[group]["cohort"] = "extra" if buckets[key][1] else "original"
         totals = groups[group]
         totals["count"] += 1
         totals["full"] += b["context_tokens"]
@@ -1293,6 +1392,9 @@ def subscription_plan(comparison):
     trusted = trusted_v56_rubrics(comparison)
     if _review_context_pair(comparison):
         require(trusted is not None, "stale trusted v56 impact plan")
+        if _r2(comparison["deliveries"]):
+            return digest([SUBSCRIPTION_FORMAT, comparison, V56_R2_METRIC, _r2_order(),
+                           digest(_v56_scenarios(comparison["deliveries"]))])
         if _client_context_metric(comparison):
             return digest([SUBSCRIPTION_FORMAT, comparison, V56_CLIENT_CONTEXT_METRIC])
         metric = V56_REVIEW_CACHE_METRIC if _cache_metric(comparison) else V56_REVIEW_CONTEXT_METRIC
@@ -1303,14 +1405,12 @@ def subscription_plan(comparison):
 def subscription_template(comparison):
     identity = subscription_plan(comparison)
     pairs = []
-    for key in sorted(comparison["cases"]):
-        for client in CLIENTS:
-            for run in range(1, REPEATS + 1):
-                order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
-                pair = dict(case=key, client=client, run=run, order=order)
-                for side in order:
-                    pair[side] = dict.fromkeys(("trial " + _subscription_metrics(comparison, key)).split())
-                pairs.append(pair)
+    for key, client, run in _subscription_schedule(comparison):
+        order = ["baseline", "candidate"] if run == 1 else ["candidate", "baseline"]
+        pair = dict(case=key, client=client, run=run, order=order)
+        for side in order:
+            pair[side] = dict.fromkeys(("trial " + _subscription_metrics(comparison, key)).split())
+        pairs.append(pair)
     return dict(format=SUBSCRIPTION_FORMAT, plan=identity, study=None, freeze=None, author=None, assessor=None,
                 assessment=None, comment=None, profiles={client: dict(
                     mode="native-subscription", client_version=None, model_alias=None,
@@ -1318,6 +1418,27 @@ def subscription_template(comparison):
                     backend_snapshot="unknown") for client in CLIENTS},
                 changes=dict.fromkeys(comparison["added"] + comparison["removed"]),
                 rubrics=trusted_v56_rubrics(comparison) or dict.fromkeys(comparison["cases"]), pairs=pairs)
+
+
+def r2_observation_schedule(comparison, scenarios):
+    """Validate private inputs in memory and give collector/observer the same public slot metadata."""
+    require(_r2(comparison["deliveries"]) and isinstance(scenarios, list) and len(scenarios) == 18,
+            "expected the registered R2 delivery and private cases")
+    draft = subscription_template(comparison)
+    for task, expected in zip(scenarios, _v56_scenarios(comparison["deliveries"])):
+        require(isinstance(task, dict) and isinstance(task.get("prompt"), str),
+                "missing private R2 prompt")
+        hashed = "sha256:" + hashlib.sha256(task["prompt"].encode("utf-8")).hexdigest()
+        require(dict(task, prompt=hashed) == expected, "changed private R2 task")
+    slots = []
+    for pair in draft["pairs"]:
+        key = pair["case"]
+        for side in pair["order"]:
+            slots.append(dict(index=len(slots), client=pair["client"], case=key, run=pair["run"],
+                              side=side, prompt=comparison["cases"][key]["prompt"],
+                              rubric=digest(draft["rubrics"][key])))
+    require(len(slots) == 144, "incomplete R2 observation schedule")
+    return slots
 
 
 def subscription_profiles(profiles):

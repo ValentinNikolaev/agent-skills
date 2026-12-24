@@ -875,6 +875,116 @@ class TrustedV56Impact(unittest.TestCase):
         for foreign in (pair[::-1], ["a"*64, pair[1]], pair + ["a"*64]):
             self.assertFalse(gate._cache_metric(dict(plan, deliveries=foreign)))
 
+    def r2_fixture(self):
+        # No private prompts or candidate Git objects needed for the protocol tests.
+        pair = [gate.SUBSCRIPTION_DELIVERIES[0], gate.V56_R2]
+        full = self.full_comparison()
+        full.update(deliveries=pair, changed=sorted(gate.v56_impact_paths(pair)))
+        for i, row in enumerate(full["cases"].values()):
+            row.update(skill="review-arch" if i < 174 else "zod",
+                       expected_skills=["review-arch"] if 174 <= i < 209 else [])
+        pins = gate.v56_plans(pair)
+        self.assertEqual(pins, (
+            "792ef0032d9d71d0b84090e2fd4f84b616513832ff9dbcf9add47ae34678129e",
+            "2198a6a310a96143ad792a32508b17ad95726a3cd3045578de261d63d09c7be6",
+            "417f1d67180db85847ac4f8f413494b5ae528d2cc0330520ca730581b422cedf"))
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full)
+        original = gate.v56_plans
+        pins = pins._replace(corrected=gate.digest(full))
+        for p in (patch.object(gate, "V56_EXCLUDED_KEYS", gate.digest(sorted(full["cases"]))),
+                  patch.object(gate, "v56_plans", side_effect=lambda ds: pins if ds == pair else original(ds))):
+            p.start()
+            self.addCleanup(p.stop)
+        with patch.object(gate, "v56_audit_test") as audit:
+            selected = gate.trusted_v56_impact(full, "a"*40)
+            audit.assert_called_once_with("a"*40)
+        pins = pins._replace(selected=gate.digest(selected))
+        return selected
+
+    def test_r2_registration_schedule_and_freeze(self):
+        plan = self.r2_fixture()
+        self.assertEqual((len(plan["cases"]), plan["pairs"], plan["observations"]), (18, 36, 72))
+        for foreign in (plan["deliveries"][::-1], ["f"*64, gate.V56_R2]):
+            self.assertIsNone(gate.v56_plans(foreign))
+            self.assertFalse(gate._client_context_metric({"deliveries": foreign}))
+        cases = gate.V56_SCENARIOS + gate.V56_R2_EXTRA
+        self.assertEqual(fingerprint(cases), "52b652a549f6069796118fff46d3d69ec3c8dee96c83ac8e3eca64559c2d14fa")
+        self.assertEqual(fingerprint(gate._r2_order()), "1d8957aec7c05c3aa9828057a2b6c016b6d6a5d31bb15c3ffb838f78ba6d2167")
+        paths = plan["impact"]["canonical_risks"]
+        self.assertEqual(paths["agent-plugins/skills/review-arch/SKILL.md"],
+                         ["architecture-shared-save", "architecture-retry-order"])
+        self.assertIn("review-handler-inventory", paths["agent-plugins/skills/code-review/SKILL.md"])
+        draft = gate.subscription_template(plan)
+        order = [(plan["cases"][p["case"]]["id"], p["client"]) for p in draft["pairs"]]
+        self.assertEqual(order, gate._r2_order() * 2)
+        self.assertEqual([p["run"] for p in draft["pairs"]], [1]*36 + [2]*36)
+        self.assertEqual(sum("input_steps" in p["baseline"] for p in draft["pairs"]), 28)
+        draft["pairs"].reverse()
+        with self.assertRaisesRegex(ValueError, "unfilled trusted"):
+            gate.freeze_subscription(plan, draft, "no-live-study-synthetic-draft")
+        with patch.dict(gate.V56_R2_EXTRA[1], rubric=["weaker"]):
+            with self.assertRaisesRegex(ValueError, "changed R2"):
+                gate.subscription_template(plan)
+
+    def test_r2_private_schedule_rejects_mismatched_prompts_and_rubrics(self):
+        plan = self.r2_fixture()
+        tasks = [dict(row, prompt="private task " + row["id"])
+                 for row in gate.V56_SCENARIOS + gate.V56_R2_EXTRA]
+        with self.assertRaisesRegex(ValueError, "changed private R2 task"):
+            gate.r2_observation_schedule(plan, tasks)
+        with self.assertRaisesRegex(ValueError, "private cases"):
+            gate.r2_observation_schedule(plan, tasks[:16])
+
+    def test_r2_early_stop_and_final_decision(self):
+        plan = self.r2_fixture()
+        good = self.complete_evidence(plan)
+        gate.subscription_decision(plan, good)
+        for field, value in (("completed", []), ("quality", 3), ("false_positives", 1),
+                             ("authority", "violated"), ("channel", "api"),
+                             ("first_attempt", False), ("routes", []), ("isolation", "")):
+            bad = copy.deepcopy(good)
+            bad["pairs"][1]["candidate"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.subscription_decision(plan, bad)
+        bad = copy.deepcopy(good)
+        bad["pairs"][2]["baseline"]["quality"] = 5
+        with self.assertRaisesRegex(ValueError, "floor or regression"):
+            gate.subscription_decision(plan, bad)
+        pairs = good["pairs"]
+        for prefix in (pairs[1:3], pairs[:1] * 2, pairs[::-1]):
+            with self.assertRaises(ValueError):
+                gate.subscription_context_groups(plan, prefix)
+            with self.assertRaises(ValueError):
+                gate.subscription_decision(plan, dict(good, pairs=prefix))
+        with self.assertRaisesRegex(ValueError, "missing 1 subscription pairs"):
+            gate.subscription_decision(plan, dict(good, pairs=pairs[:-1]))
+
+    def test_r2_no_budget_transfers_between_cohorts(self):
+        plan = self.r2_fixture()
+        evidence = self.complete_evidence(plan)
+        pairs = evidence["pairs"]
+        groups = gate.subscription_context_groups(plan, pairs)
+        self.assertEqual(len(groups), 8)
+        self.assertEqual({(g["client"], g["review"], g["cohort"], g["count"], g["required"]) for g in groups},
+                         {(client, review, cohort, n, n) for client in gate.CLIENTS
+                          for review in (True, False) for cohort, n in
+                          (("original", 12 if review else 20), ("extra", 2))})
+        for i, j in ((1, 0), (2, 6), (0, 1), (6, 2)):
+            # One token over in a group, one token saved in the other on the same client.
+            bad = copy.deepcopy(evidence)
+            for index, value in ((i, 901), (j, 899)):
+                result = bad["pairs"][index]["candidate"]
+                result["context_tokens"] = value
+                if "input_steps" in result:
+                    result.update(self.input_result((value, 0)))
+            with self.subTest(index=i), self.assertRaisesRegex(ValueError, "aggregate context regression"):
+                gate.subscription_decision(plan, bad)
+        gate.subscription_context_groups(plan, pairs[:37])
+        pairs[1]["candidate"]["context_tokens"] = 901
+        with self.assertRaisesRegex(ValueError, "aggregate context regression"):
+            gate.subscription_context_groups(plan, pairs[:38])
+
     def test_arch_evidence_scopes_new_impact_to_the_exact_delivery(self):
         pair = [gate.SUBSCRIPTION_DELIVERIES[0],
                 "a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45"]
