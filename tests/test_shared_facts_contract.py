@@ -32,7 +32,7 @@ class SharedFactsContractTests(unittest.TestCase):
                 self.assertIn("required reads", route)
                 if skill == "verify-impl":
                     self.assertIn("the spec in full", text)
-                    self.assertIn("re-read every non-`PASS` requirement", text)
+                    self.assertRegex(text, r"\b[Rr]e-read every non-`PASS` requirement\b")
                     self.assertIn("UNVERIFIED", route)
 
     def test_published_recheck_sets_match_the_dependency_graph(self):
