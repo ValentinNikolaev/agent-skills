@@ -875,6 +875,33 @@ class TrustedV56Impact(unittest.TestCase):
         for foreign in (pair[::-1], ["a"*64, pair[1]], pair + ["a"*64]):
             self.assertFalse(gate._cache_metric(dict(plan, deliveries=foreign)))
 
+    def test_arch_evidence_scopes_new_impact_to_the_exact_delivery(self):
+        pair = [gate.SUBSCRIPTION_DELIVERIES[0],
+                "a784010c1f2846921926a7a02932d2ca1f93bf8fb9ace484e89ad468c0c60c45"]
+        self.assertEqual(gate.v56_plans(pair), (
+            "2cbb7ea6227deecfe4de94d325ba3d9121c753b4264b5b5461f456cea7513343",
+            "61de9454ca3edc69b8c55d9e765e78cfeed9e8e8023b781a7248265e8539f4f3",
+            "1a22b4fc7365573b321a41e051e680d4c88c66572e15187be50598e990a6fe79"))
+        prior = [pair[0], gate.V56_REVIEW_VERIFIER]
+        path = "agent-plugins/skills/review-arch/SKILL.md"
+        self.assertNotIn(path, gate.v56_impact_paths(prior))
+        self.assertEqual(gate.v56_impact_paths(pair), {**gate.v56_impact_paths(prior), path: (9,)})
+        self.assertEqual(gate.V56_SCENARIOS[8]["id"], "architecture-shared-save")
+        self.assertEqual(gate._v56_groups(pair), (gate.V56_OWNER_SKILLS | {"review-arch"}, [174, 35, 304]))
+        self.assertEqual(gate._v56_groups(prior), (gate.V56_OWNER_SKILLS, [160, 39, 314]))
+        for metric in (gate._client_context_metric, gate._cache_metric, gate._review_context_pair):
+            self.assertTrue(metric({"deliveries": pair}))
+        for foreign in (pair[::-1], ["a"*64, pair[1]], pair + ["a"*64]):
+            self.assertIsNone(gate.v56_plans(foreign))
+            self.assertFalse(gate._client_context_metric({"deliveries": foreign}))
+            self.assertNotIn(path, gate.v56_impact_paths(foreign))
+        full, selected = self.selected()
+        full["deliveries"] = selected["deliveries"] = pair
+        with self.assertRaisesRegex(ValueError, "stale v56 impact source plan"):
+            gate.trusted_v56_impact(full)
+        with self.assertRaisesRegex(ValueError, "stale trusted v56 impact plan"):
+            gate.subscription_template(selected)
+
     def check_review_registration(self, pair):
         guides = [pair[0], gate.V56_REVIEW_GUIDES]
         self.assertEqual(gate.v56_impact_paths(pair), gate.v56_impact_paths(guides))
