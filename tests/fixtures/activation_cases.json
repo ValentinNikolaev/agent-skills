@@ -5888,5 +5888,68 @@
     "expected_skills": [
       "prove-checks"
     ]
+  },
+  {
+    "id": "deprecation-and-migration-rollback-rename",
+    "skill": "deprecation-and-migration",
+    "category": "indirect",
+    "prompt": "Plan a migration from name-only report records to records with a time zone. Older instances can still rename reports by replacing the document. How do we preserve saved zones through rollback?",
+    "expected_skills": [
+      "deprecation-and-migration"
+    ]
+  },
+  {
+    "id": "deprecation-and-migration-rollback-read-only",
+    "skill": "deprecation-and-migration",
+    "category": "indirect",
+    "prompt": "Retire the old report format. Our rollback build is read-only and can display the new shape. Define a safe cutover and removal criteria without assuming old writes are reachable.",
+    "expected_skills": [
+      "deprecation-and-migration"
+    ]
+  },
+  {
+    "id": "deprecation-and-migration-rollback-plan-negative",
+    "skill": "deprecation-and-migration",
+    "category": "negative",
+    "prompt": "Review this ordered implementation plan before execution. Step 1 backfills report zones. Step 2 deploys a compatible editor. Rollback restores the old editor with existing data. Identify unsafe ordering.",
+    "expected_skills": [
+      "plan-review"
+    ]
+  },
+  {
+    "id": "plan-review-rollback-first-write",
+    "skill": "plan-review",
+    "category": "indirect",
+    "prompt": "Check this rollout plan for missing prerequisites. We deploy readers, enable new writes and then disable the flag on rollback. The previous binary can still replace documents. Which plan step risks data loss?",
+    "expected_skills": [
+      "plan-review"
+    ]
+  },
+  {
+    "id": "plan-review-rollback-create-negative",
+    "skill": "plan-review",
+    "category": "negative",
+    "prompt": "Create a staged migration for a stored report format with a forward-only recovery path after cutover. No plan exists yet.",
+    "expected_skills": [
+      "deprecation-and-migration"
+    ]
+  },
+  {
+    "id": "cross-repo-development-rollback-evidence",
+    "skill": "cross-repo-development",
+    "category": "indirect",
+    "prompt": "Coordinate the writer and reader repositories for a staged rollout. Record the exact builds and check if enabling writes is ready. So far the rollback build has only opened a new report, though it can also save it.",
+    "expected_skills": [
+      "cross-repo-development"
+    ]
+  },
+  {
+    "id": "cross-repo-development-rollback-order-negative",
+    "skill": "cross-repo-development",
+    "category": "negative",
+    "prompt": "Review this deployment plan for two repositories. Both PRs are merged, but the old worker can erase the new field during a retry. Assess the step order only.",
+    "expected_skills": [
+      "plan-review"
+    ]
   }
 ]

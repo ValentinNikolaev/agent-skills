@@ -9,22 +9,22 @@ Move consumers from an existing contract to a replacement without assuming remov
 
 ## Route precisely
 
-- Use for replacing or retiring a live API, feature, dependency, stored shape, or database schema with possible consumers.
-- Use `code-simplification` for behavior-preserving local refactors and `code-review` for a read-only diff review. Use `vet-dependency` when the central decision is whether a replacement package meets the project's contract.
-- A request for a plan permits planning and read-only inspection; execution of destructive or external steps follows the user's authorization and repository rules.
+- Use for replacing or retiring live APIs, features, dependencies, stored formats or schemas with potential consumers.
+- Route local refactors to `code-simplification`, diff reviews to `code-review` and replacement package evaluation to `vet-dependency`.
+- Planning is read-only. Follow user authorization and repository rules for destructive or external steps.
 
 ## Inventory the contract
 
-1. Read repository instructions, current state, migration history, deployment topology, and declared compatibility promises.
-2. Identify producers, consumers, stored data, public routes or symbols, operational jobs, and usage evidence. Search plausible alternate paths before declaring a consumer absent. Mark inaccessible downstream consumers unknown.
-3. State what the replacement preserves, changes, or intentionally drops. Identify whether old and new versions must coexist during rollout.
+1. Inspect repository instructions, current state, migration history, deployment topology and compatibility promises.
+2. Inventory producers, consumers, persisted data, public routes or symbols, jobs and usage. Search alternate paths before claiming absence. Mark inaccessible consumers unknown.
+3. State what changes, survives or retires. Identify versions that can coexist or return during rollback.
 
 ## Design the transition
 
-1. Choose phases that keep each deployed combination valid. For schemas, consider expand, backfill, switch readers and writers, then contract; use a different sequence when the actual datastore or deployment model requires it.
-2. Define migration and validation for existing data, idempotency and restart behavior for backfills, and failure recovery. A down migration is useful only when it can safely restore the previous contract; otherwise specify forward recovery and the point of no return.
-3. Define notices or migration instructions for affected consumers and a measurable removal gate. Do not equate a zero-result repository search with zero external use.
-4. Separate destructive removal from the replacement rollout when coexistence or rollback requires it. Verify the resolved target and ownership before any deletion or move.
+1. Map reachable reader and writer versions per phase. Adapt expansion, backfill, reader and writer switches and contraction to the datastore and deployment model.
+2. Define data migration, validation, restartable idempotent backfills and recovery. Test rollback with new data intact. Where old writes remain possible, write a non-default value with the new build, have an old writer edit another field, then reread with the new version. Compare stored fields and meaning. An old writer can read a document yet silently drop unknown fields on save.
+3. Gate incompatible writes until exposed versions are safe or excluded. Verify a down migration preserves required data. Identify the point of no return and forward recovery when reverting cannot restore the contract. Disabling writes leaves existing data in place.
+4. Notify consumers and define measurable removal criteria. Local search cannot rule out external use. Delay destructive removal through required coexistence and rollback windows. Verify target and ownership before deletion or moves.
 
 ## Published Go modules, when applicable
 
@@ -34,4 +34,4 @@ These Go compatibility checks adapt [spf13's release guidance](https://github.co
 
 ## Verify and report
 
-Test or inspect the old/new compatibility combinations that actually occur in deployment. Record the consumer inventory, phase sequence, data and rollback evidence, tests run, removal condition, and unresolved external dependencies. Do not claim the migration is complete until the observed consumer and data conditions meet the stated gate.
+Test or inspect reachable combinations. Report consumers, phases, data and rollback evidence, tests, removal gate and unresolved external dependencies. Claim completion only when observed usage and data meet the gate.
