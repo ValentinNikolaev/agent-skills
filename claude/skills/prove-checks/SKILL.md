@@ -10,35 +10,46 @@ This complete skill and its bundled resources are generated from `agent-plugins/
 
 # Prove a Check Can Fail
 
-Assess whether a green test, build, CI job, smoke check, or rehearsal supports the claim being made from it. This skill verifies the check, not the entire product. Do not edit production code or external systems to manufacture a result.
+Assess the claim behind a green test, build, CI job, smoke check or rehearsal. Limit conclusions to the check. Never change production or external systems to manufacture evidence.
 
 ## Route precisely
 
-- Use when the user asks whether a passing check is trustworthy, when a check may have skipped its subject, or when a regression test is being offered as proof of a fix.
-- Use `code-review` for a diff-wide defect review; it may use one bounded negative control without invoking this full workflow.
-- Use `monitor-ci` to follow a running GitHub Actions job to completion. Use this skill afterward only if the user asks whether the green outcome actually proves a behavior.
-- Do not use to judge whether a search that returned no matches proves absence, or to write tests from scratch.
+- Use for disputed passes, possible skips or regression tests offered as proof of a fix.
+- A diff-wide `code-review` can run one bounded negative control independently.
+- Use `monitor-ci` for running GitHub Actions jobs. Assess the completed check here only on request.
+- Exclude empty-search interpretation and writing new tests from scratch.
 
 ## Identify the claim and signal
 
-1. State the precise defect or condition the check claims to detect and the observable that would turn it red. If no such condition can be stated, classify the check as unproven.
-2. Record the command, revision, configuration, test selection, input fixture, and environment actually used. Read back setup mutations through a path independent of the write that made them; exit status alone does not prove an edit or override applied.
-3. Confirm that the target was exercised. Count named test cases or result events when filters or gates can select nothing. Treat `skipped`, cached, and no-op outcomes separately from an executed pass.
-4. Inspect `continue-on-error`, warning-only reporting, shell error suppression, retry wrappers, and log parsing. Identify the assertion or artifact that still detects failure when exit status is masked.
+1. Name the defect, target case and expected failure signal. Without a specific claim detection is unverified.
+2. Record command, revision, configuration, selection, fixture and environment. Independently read back setup changes. Exit status alone cannot confirm them.
+3. Check execution. Count named cases or result events when filters or gates might select nothing. Separate skips, cache hits and no-ops from executed passes.
+4. Inspect `continue-on-error`, warnings, shell suppression, retries and log parsing. Follow the assertion or artifact through to the job result. Report test detection and CI enforcement separately.
 
 ## Run a proportionate negative control
 
-When the claim matters and the control can be isolated safely, introduce the smallest defect that the check is supposed to catch in a scratch copy or disposable test input. Predict the relevant assertion and require that assertion to fail; a compile error or unrelated failure does not count. Restore the fixed input and confirm the same targeted check passes. Preserve the working checkout, user changes, and other sessions' files.
+When justified and safe, reproduce the smallest claimed defect in scratch space or disposable input. Preserve the checkout, user changes and other sessions. Establish the fixed pass, run against the defect, then restore and confirm the pass. Keep the same fixture, selection, assertion and environment apart from the one controlled change. Independently confirm the wrong behavior reached the case. A changed source line alone proves little.
 
-- For a guard, weaken its decision on a fixture that reaches the guarded path. Simply deleting the guard may fail for the wrong reason.
-- For a race, force the losing order; reverting a fix and hoping for a rare interleaving is not a reliable control.
-- For a remote or irreversible effect, do not perturb production. Use a local simulation, existing run evidence, or report that a negative control was not performed.
-- Do not run broad mutation campaigns, full suites, or costly repeated loops without task authorization. A narrow negative control is enough when it addresses the claim.
+Attribute failure to the predicted assertion. For a runtime claim a compile error, setup failure or another test turning red cannot establish detection.
+
+For example, replay the same transfer key after a debit from 10 to 7. A second debit to 4 can return an identical receipt. If both cases reproduce the debit but only the balance test fails, the receipt test missed that defect. Changing the key can trigger the same assertion on a legitimate second transfer. Check the key before crediting the failure.
+
+- Weaken a reached guard's decision. Deleting it can cause unrelated failures.
+- Force the losing order for races.
+- For remote or irreversible effects use simulation, existing evidence or disclose the missing control.
+- Broad mutation campaigns, full suites and costly loops require task authorization.
 
 ## Report the evidence boundary
 
-Return the claimed behavior, exact run identity, precondition evidence, proof that the target executed, suppressors found, negative-control result, and remaining limits. Use `PROVEN_DETECTION` only when the intended defect made the check fail and the fixed subject passed. Use `BOUNDED_EVIDENCE` when execution is confirmed but no safe negative control ran. Use `UNVERIFIED` when setup, execution, or failure signaling is unknown. None of these statuses proves all related behavior correct.
+Report the claim, run identity, preconditions, execution evidence, suppressors, control outcome and limits. Classify each named check for this defect and input.
+
+- `PROVEN_DETECTION` — the intended defect triggered the predicted failure and the fixed subject passed.
+- `MISSED_DETECTION` — the check executed and passed despite the independently observed defect.
+- `BOUNDED_EVIDENCE` — execution confirmed but no safe negative control ran.
+- `UNVERIFIED` — setup, execution or signal unclear, including a control that never triggered the defect, an unrelated failure or an unstable baseline.
+
+For a confirmed miss, name the smallest missing observation. If only the suite result is available, leave individual attribution unverified.
 
 For checks that explore inputs or model states, report coverage alongside the detection status. Use `exhaustive` when the run demonstrably visited the entire stated domain or reachable model, `bounded` when exploration stopped at a depth, time, or state cap with work outstanding, and `sampled` for selected or random cases. Give the domain and the observed count or cutoff. If the run record cannot establish coverage, say so. For example, a payment check that catches a lost cent and passes 5,000 random splits supports `PROVEN_DETECTION` with `sampled` coverage.
 
-Separate what a run observed from explanations of why. An optional test skipped because its configured dependency path was absent establishes that the runner did not execute that test with that configuration; it does not establish whether the dependency exists elsewhere on the machine. When reporting setup limits, name the condition the runner checked, mention any documented way to supply it, and leave machine-wide availability unknown unless independently checked. Keep the execution and detection status based on the check itself.
+Separate observations from explanations. For an optional test skipped because a configured dependency path was absent, name the checked condition and any documented way to supply it. Report the skip for this configuration. Machine-wide availability remains unknown without independent verification.
