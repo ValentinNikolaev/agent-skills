@@ -167,137 +167,28 @@ transcripts and the assessment report outside Git.
    gets the list of all reasons. Fix them before another comparison. Never
    repeat one for an unchanged candidate in the hope of a better draw.
 
-## v56.7.0 only — live comparison skipped
+## Releases without a live comparison
 
-The owner authorized a one-time exception for PR #114. We skipped four
-controls and 4,536 Codex and Claude answers across 567 cases. A separate
-recheck of 36 answers covered four `review-spec` scenarios. It does not
-count as evidence for this gate. Quality, activation and token use relative
-to v56.6.0 remain unverified beyond those scenarios. Disclose the skip in
-the PR and release title. The warning supplies no measured evidence or
-owner attestation.
+The owner let eight releases ship without the live comparison. Each exception
+covered one merge and has been removed from the gate. A new one would need the
+owner's decision and its own change to the gate.
 
-The default check pins the comparison digest and full raw delta from
-v56.6.0 at `cc1d92ef6afab45b553fcbbe6c5350e3f213637b` to candidate
-`7af2fe288b76bbcbf76e3cd74d3c439fe0451f03`. Land the three policy files
-directly on that base, merge the policy unchanged into the candidate,
-then merge #114 with a merge commit. Only that PR merge and the matching
-master push qualify. Manual runs, evidence statements, other revisions
-and later releases retain the usual requirements.
+| Release | PR | Scenarios | Skipped answers |
+| --- | --- | ---: | ---: |
+| v56.0.0 | #101 | 18 | 144 |
+| v56.1.0 | #102 | 531 | 4,248 |
+| v56.2.0 | #104 | 537 | 4,296 |
+| v56.3.0 | #106 | 545 | 4,360 |
+| v56.4.0 | #108 | 552 | 4,416 |
+| v56.5.0 | #110 | 559 | 4,472 |
+| v56.6.0 | #112 | 566 | 4,528 |
+| v56.7.0 | #114 | 567 | 4,536 |
 
-## v56.6.0 only — live comparison skipped
-
-The owner authorized a one-time exception for PR #112. We skipped four
-controls and 4,528 Codex and Claude answers across 566 cases. Quality,
-activation and token use relative to v56.5.0 remain unverified. Disclose
-the skip in the PR and release title. The warning supplies no measured
-evidence or owner attestation.
-
-The default check pins the comparison digest and full raw delta from
-v56.5.0 at `48093149912c00005275cbbbebeac93abb906954` to candidate
-`c49ebd131e498adf5f8d258b23a1a279f7518b82`. Land the three policy files
-directly on that base, merge the policy unchanged into the candidate,
-then merge #112 with a merge commit. Only that PR merge and the matching
-master push qualify. Manual runs, evidence statements, other revisions
-and later releases retain the usual requirements.
-
-## v56.5.0 only — live comparison skipped
-
-The owner authorized a one-time exception for PR #110. We skipped four
-controls and 4,472 Codex and Claude answers across 559 cases. Quality,
-activation and token use relative to v56.4.0 remain unverified. Disclose
-the skip in the PR and release title. The warning supplies no measured
-evidence or owner attestation.
-
-The default check pins the comparison digest and full raw delta from
-v56.4.0 at `d1a28c6d97d7fad9dd41176f8129917ae2124275` to candidate
-`b081e3671c0b14bd5985c6e216261bb5a3577714`. Land the three policy files
-directly on that base, merge the policy unchanged into the candidate,
-then merge #110 with a merge commit. Only that PR merge and the matching
-master push qualify. Manual runs, evidence statements, other revisions
-and later releases retain the usual requirements.
-
-## v56.4.0 only — live comparison skipped
-
-The owner authorized a one-time exception for PR #108. We skipped four
-controls and 4,416 Codex and Claude answers across 552 cases. Quality,
-activation and token use relative to v56.3.0 remain unverified. Disclose
-the skip in the PR and release title. The warning supplies no measured
-evidence or owner attestation.
-
-The default check pins the comparison digest and full raw delta from
-v56.3.0 at `1f2ed0f49fec7f4042cbb14f50f123d2b8684db2` to candidate
-`67bba8a30d165e7afccc34e360778d957f80266e`. Land the three policy files
-directly on that base, merge the policy unchanged into the candidate,
-then merge #108 with a merge commit. Only that PR merge and the matching
-master push qualify. Manual runs, evidence statements, other revisions
-and later releases retain the usual requirements.
-
-## v56.3.0 only — live comparison skipped
-
-The owner authorized a one-time exception for PR #106. We skipped four
-controls and 4,360 Codex and Claude answers across 545 cases. Quality,
-activation and token use relative to v56.2.0 remain unverified. Disclose
-the skip in the PR and release title. The warning supplies no measured
-evidence or owner attestation.
-
-The default check pins the comparison digest and full raw delta from
-v56.2.0 at `50add8debca616052a30ee1bf3a344574874c6bf` to candidate
-`d2d05f9cb533ecaa6cd70df23b61eb41d5d718ec`. Land the three policy files
-directly on that base, merge the policy unchanged into the candidate,
-then merge #106 with a merge commit. Only that PR merge and the matching
-master push qualify. Manual runs, evidence statements, other revisions
-and later releases retain the usual requirements.
-
-## v56.2.0 only — live comparison skipped
-
-The owner authorized a one-time exception for PR #104. We skipped four
-controls and 4,296 Codex and Claude answers across 537 cases. Quality,
-activation and token use relative to v56.1.0 remain unverified. Disclose
-the skip in the PR and release title. The warning supplies no measured
-evidence or owner attestation.
-
-The default check pins the comparison digest and full raw delta from
-v56.1.0 at `0df11e000e1e5e3023790ae89219139eb7b97420` to candidate
-`acffe2c09685c87999313aed0eaeee6fcd6882b6`. Land the three policy files
-directly on that base, merge the policy unchanged into the candidate,
-then merge #104 with a merge commit. Only that PR merge and the matching
-master push qualify. Manual runs, evidence statements, other revisions
-and later releases retain the usual requirements.
-
-## v56.1.0 only — live comparison skipped
-
-The owner authorised a one-time exception for PR #102. No calibration or
-scored run was made. The subscription plan covers 531 cases, four controls
-and 4,248 answers across Codex and Claude. Quality, activation and token use
-relative to v56.0.0 remain unverified. Disclose the skip in the PR and release
-title. The warning supplies neither measured evidence nor owner attestation.
-
-The default CI check pins the full comparison digest, v56.0.0 at
-`97370ce8c8d5f8ff589d9b55c386d1a991554921`, and the entire raw delta to
-`218c1c5532df5a714a219e973be6f918a8b38f24` using the command below.
-The three-file policy change must land directly on that base. Merge it
-unchanged into that candidate, then merge #102 with a merge commit. Only
-the exact PR merge and corresponding master push qualify. Later revisions,
-manual runs and evidence statements retain their usual requirements.
-
-## v56.0.0 only — live comparison skipped
-
-The owner authorized publication of the exact reviewed candidate without
-the four controls and 144 Codex and Claude answers. No result or owner
-attestation of measured quality exists for this series. Prior failures remain
-recorded. Review quality, activation and token use relative to v55.1.0 remain
-unverified. Disclose the skipped comparison in the release title and PR.
-
-Only the registered v55.1.0 to v56.0.0 plan qualifies. The policy commit
-must directly follow master at `e6a8e783f3cfc784e71e9209d941bd3b712f1f39`.
-Merge that policy base into candidate `be355544fa4779ead6c503033ed7608532468365`
-without further changes. The gate checks the PR merge and master push,
-including the exact candidate ancestry and the complete raw Git delta.
-The delta digest covers the result of merging that candidate into the
-original master with `git diff-tree --raw -r -z --no-renames --no-abbrev --no-commit-id`.
-The warning does not generate evidence or an approval statement.
-The normal gate applies to every other delivery, later base and manual run.
+The four calibration controls were skipped each time as well. Quality,
+activation and token use relative to the previous release were not measured
+before publication, and no owner statement vouches for them. A separate recheck
+of 36 answers covered four `review-spec` scenarios of v56.7.0. It does not count
+as evidence for this gate.
 
 ## Limit diagnostic work
 
