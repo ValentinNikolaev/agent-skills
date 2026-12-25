@@ -98,6 +98,9 @@ open ones with:
 python -I scripts/skill_regression.py tails
 ```
 
+`python scripts/skill_health.py due` counts them before each release and says
+which ones it has to close.
+
 - **Open** a tail in the evidence commit. The gate names each repeated failure
   that is not on record. Do not announce such a scenario as an improvement in
   the release notes.

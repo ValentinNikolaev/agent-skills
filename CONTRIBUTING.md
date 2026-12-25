@@ -102,6 +102,8 @@ step and is not part of generation, validation, or CI.
 
 The same command reports whether an [external source sync](scripts/README.md#external-source-sync)
 is due for the projected major. Complete each due review before generation.
+It also counts the open [tails](scripts/skill-regression.md#tails) and says which
+of them the release has to close.
 
 If your change does not touch a skill package, run the commands that apply and
 explain any omitted check in the pull request.

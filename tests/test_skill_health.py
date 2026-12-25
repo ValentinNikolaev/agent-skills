@@ -591,6 +591,21 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(state["next_release_version"], "39.0.0")
         self.assertIs(state["upstream_sync_due"], True)
 
+    def test_tails_file_is_optional_but_must_be_readable(self) -> None:
+        code, out, _err = run_cli(self.root, "due")
+        self.assertEqual(code, 0)
+        self.assertIn("Open tails:             none", out)
+        path = self.root / health.TAILS
+        path.parent.mkdir()
+        for text in ("{", "[]", '{"tails": [{"case": "a"}]}'):
+            with self.subTest(text=text):
+                path.write_text(text, encoding="utf-8")
+                code, _out, err = run_cli(self.root, "due")
+                self.assertEqual(code, 1)
+                self.assertIn("docs/skill-tails.json is not a valid tails file", err)
+        repository = Path(__file__).resolve().parents[1]
+        self.assertTrue(all(tail["note"] for tail in health.open_tails(repository)))
+
     def test_invalid_dates_are_reported(self) -> None:
         code, _out, err = run_cli(self.root, "check", "--today", "yesterday")
         self.assertEqual(code, 1)
@@ -632,6 +647,29 @@ class GitTests(unittest.TestCase):
         self.assertEqual(state["working_tree_version"], "31.0.0")
         self.assertEqual(state["prepared_version"], "31.0.0")
         self.assertEqual(state["next_release_version"], "31.0.0")
+
+    def test_open_tails_follow_the_kind_of_the_next_release(self) -> None:
+        path = self.root / health.TAILS
+        path.parent.mkdir()
+        path.write_text(json.dumps({"tails": [
+            {"critical": True, "closed": None}, {"critical": False, "closed": None},
+            {"critical": True, "closed": "The rubric rejected a valid answer"},
+        ]}), encoding="utf-8")
+        ledger = {**health.empty_ledger(), "last_check": {"major": 30}}
+
+        def tails(version: str) -> str:
+            write_manifests(self.root, version)
+            state = health.due_state(self.root, ledger, project=False)
+            return health.render_due(state).split("Open tails:")[1].strip()
+
+        major = "2, 1 critical (a major closes the critical ones"
+        self.assertTrue(tails("30.1.0").startswith(major), "without a release tag the strict duty is shown")
+        self.git(self.root, "tag", "v30.0.0")
+        self.assertEqual(tails("30.1.0"), "2, 1 critical (a minor release may keep them)")
+        self.assertTrue(tails("31.0.0").startswith(major))
+        self.git(self.root, "commit", "-qam", "prepare v31 without releasing it")
+        self.assertTrue(tails("31.0.0").startswith(major))
+        self.assertIn("(close all of them in this healthcheck; list: python -I", tails("33.0.0"))
 
     def test_delta_scope_lists_changed_skills_and_their_neighbours(self) -> None:
         alpha = self.root / "agent-plugins" / "skills" / "alpha" / "SKILL.md"
