@@ -32,14 +32,14 @@
     "yaml_outlier_fraction": 0.1
   },
   "last_check": {
-    "version": "54.0.0",
-    "major": 54,
-    "commit": "0e5862e78b9c9c0aa61c867262e283540add1048",
-    "dirty": true,
-    "date": "2026-12-19",
+    "version": "57.0.0",
+    "major": 57,
+    "commit": "c8e515f20265a97685df15de14dd5046a515014f",
+    "dirty": false,
+    "date": "2026-12-25",
     "kind": "delta-review",
-    "reference": "PR 54A monitor-ci outcome helper",
-    "notes": "Scheduled upstream sync reviewed 39 sources; monitor-ci contract and generated layouts checked. Three health warnings retained with explicit owners."
+    "reference": "docs/upstream-sync.md (scheduled v57 source sync) and the changed text of 18 skills since 0e5862e",
+    "notes": "0 errors, 5 warnings noted. Fixed a licence record, the input encoding of five scripts on Windows and Python 3.10 logs in verify_review_evidence.py. Moved the recovery journal of monitor-ci and the scheduling policy of planning-and-task-breakdown into references. The two shared sentences point to one common contract and stay. 8 of 11 tails have a written reason, 3 need six candidate runs each."
   },
   "baseline": {
     "skills": {
@@ -58,7 +58,7 @@
         "readme_summary_hash": "64e1f68ed9e0"
       },
       "api-and-interface-design": {
-        "body_words": 602,
+        "body_words": 589,
         "description_chars": 105,
         "description_hash": "1d3d74c1ee4b",
         "short_description_hash": "e24ccd691dee",
@@ -100,7 +100,7 @@
         "readme_summary_hash": "220dd2cb2daa"
       },
       "code-review": {
-        "body_words": 4200,
+        "body_words": 2669,
         "description_chars": 177,
         "description_hash": "cebc346b73e1",
         "short_description_hash": "520a5ed6412b",
@@ -149,14 +149,14 @@
         "readme_summary_hash": "b0cdfab495ad"
       },
       "debugging-and-error-recovery": {
-        "body_words": 802,
+        "body_words": 753,
         "description_chars": 137,
         "description_hash": "e3f67962f6d6",
         "short_description_hash": "e4bdf15b4571",
         "readme_summary_hash": "57b034ec48ef"
       },
       "deprecation-and-migration": {
-        "body_words": 485,
+        "body_words": 465,
         "description_chars": 131,
         "description_hash": "be7718634ad5",
         "short_description_hash": "20032c6b65aa",
@@ -261,7 +261,7 @@
         "readme_summary_hash": "18b23e941c0d"
       },
       "fix-pr": {
-        "body_words": 1269,
+        "body_words": 1297,
         "description_chars": 94,
         "description_hash": "d74b71f0fcde",
         "short_description_hash": "656b46f079e8",
@@ -352,7 +352,7 @@
         "readme_summary_hash": "9bfdd5201576"
       },
       "monitor-ci": {
-        "body_words": 1134,
+        "body_words": 1192,
         "description_chars": 92,
         "description_hash": "7b5626617a99",
         "short_description_hash": "99c273ed5341",
@@ -373,28 +373,28 @@
         "readme_summary_hash": "1335ea3cab7a"
       },
       "plan-review": {
-        "body_words": 2135,
+        "body_words": 2106,
         "description_chars": 124,
         "description_hash": "b32d3a49bddd",
         "short_description_hash": "29d2d83afd11",
         "readme_summary_hash": "7a49c36dfd31"
       },
       "planning-and-task-breakdown": {
-        "body_words": 358,
-        "description_chars": 146,
-        "description_hash": "98dda6b52195",
-        "short_description_hash": "4fdb1897e002",
+        "body_words": 425,
+        "description_chars": 169,
+        "description_hash": "90813b4c3876",
+        "short_description_hash": "53e3b3904c0d",
         "readme_summary_hash": "17dbda50044c"
       },
       "prove-checks": {
-        "body_words": 705,
+        "body_words": 624,
         "description_chars": 97,
         "description_hash": "1d307b31c66c",
         "short_description_hash": "32c89e5e47aa",
         "readme_summary_hash": "3bc7daa42f31"
       },
       "review-arch": {
-        "body_words": 1292,
+        "body_words": 1992,
         "description_chars": 80,
         "description_hash": "8dbecb841dbe",
         "short_description_hash": "1694bfd2cbd2",
@@ -408,21 +408,21 @@
         "readme_summary_hash": "4a2e9e7b5f7c"
       },
       "review-retrospective": {
-        "body_words": 976,
+        "body_words": 966,
         "description_chars": 199,
         "description_hash": "8c30b774e533",
         "short_description_hash": "379b89140871",
         "readme_summary_hash": "87d861276191"
       },
       "review-spec": {
-        "body_words": 1244,
+        "body_words": 1292,
         "description_chars": 101,
         "description_hash": "e2b840edf31f",
         "short_description_hash": "94f7f9ccbdb2",
         "readme_summary_hash": "74da5718d6d7"
       },
       "test-driven-development": {
-        "body_words": 639,
+        "body_words": 631,
         "description_chars": 92,
         "description_hash": "c866b2ef7c06",
         "short_description_hash": "2b0419707d60",
@@ -450,7 +450,7 @@
         "readme_summary_hash": "5a29891288e8"
       },
       "verify-impl": {
-        "body_words": 706,
+        "body_words": 833,
         "description_chars": 99,
         "description_hash": "4c4951b79dfb",
         "short_description_hash": "68fd1c81c893",
@@ -499,7 +499,7 @@
         "readme_summary_hash": "7f83a05d2243"
       },
       "write-spec": {
-        "body_words": 329,
+        "body_words": 305,
         "description_chars": 141,
         "description_hash": "53d40213a41a",
         "short_description_hash": "c213258819bb",
@@ -513,10 +513,10 @@
         "readme_summary_hash": "f78102e1fbe8"
       }
     },
-    "routing_chars": 11721,
+    "routing_chars": 11744,
     "routing_chars_by_plugin": {
       "agent-plugins": 1368,
-      "architecture": 697,
+      "architecture": 720,
       "development": 2476,
       "docs-and-pages": 2119,
       "education": 1622,
@@ -524,23 +524,20 @@
       "project-tools": 2065
     },
     "shared_sentence_keys": [
-      "014b6ae592c2",
       "12795dd644b3",
-      "30d9884fe120",
+      "4c7d5045abec",
+      "6a40ca0766cb",
       "79c5713a5101",
-      "869318326169",
       "8ebe57a0a9f6",
       "a0753d30ca2d",
-      "be35f1ab31fe",
-      "ed7cca2b067f",
-      "ef5da675f2c9"
+      "be35f1ab31fe"
     ],
     "near_duplicate_pairs": []
   },
   "open_items": [
-    "monitor-ci body-growth +286 words since v53; helper contract expanded the body, review for later compression",
-    "admin-dashboard-design description 302 characters; inherited from v52",
-    "write-api-reference description 267 characters; inherited from v51"
+    "review-arch body-growth +700 words since v54; mostly core method, but the walkthrough details for screen changes (+226) are conditional and could move to a reference when a release edits this skill",
+    "admin-dashboard-design description 302 characters; inherited from v52, a new description adds routing checks to the whole release comparison",
+    "write-api-reference description 267 characters; inherited from v51, same reason"
   ],
   "history": [
     {
@@ -632,6 +629,16 @@
       "kind": "delta-review",
       "reference": "v50-to-v53 changed-skill and routing-neighbour delta",
       "notes": "Reviewed changed skill hunks and named routing neighbours from the v50 baseline. Current compare-skill-models trigger, metadata and packaged reference align; no new routing contradiction found. Three inherited health warnings retained with explicit owners; no upstream sync due at major 53."
+    },
+    {
+      "version": "54.0.0",
+      "major": 54,
+      "commit": "0e5862e78b9c9c0aa61c867262e283540add1048",
+      "dirty": true,
+      "date": "2026-12-19",
+      "kind": "delta-review",
+      "reference": "PR 54A monitor-ci outcome helper",
+      "notes": "Scheduled upstream sync reviewed 39 sources; monitor-ci contract and generated layouts checked. Three health warnings retained with explicit owners."
     }
   ],
   "last_upstream_sync_major": 57
