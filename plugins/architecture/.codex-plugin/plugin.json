@@ -2,6 +2,6 @@
   "name": "architecture",
   "description": "Architecture and planning",
   "skills": "./skills/",
-  "version": "56.6.0+codex.20261224212638",
+  "version": "56.7.0+codex.20261225103931",
   "hooks": "./hooks/codex.json"
 }

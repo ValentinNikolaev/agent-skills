@@ -1,5 +1,6 @@
 """Reproduce the last-copy race with explicit request ordering and real commits."""
 
+import itertools
 import sqlite3
 import tempfile
 import unittest
@@ -37,6 +38,34 @@ class ConcurrentInvariants(unittest.TestCase):
             with self.subTest(path=path):
                 body = (SKILLS / path).read_text(encoding="utf-8").lower()
                 self.assertEqual([term for term in terms if term not in body], [])
+
+    def test_spec_review_separates_undecided_outcomes_from_extra_examples(self):
+        text = (SKILLS / "review-spec/SKILL.md").read_text(encoding="utf-8")
+        report = text.split("\n## Classify and report\n", 1)[1]
+        rule = next((p for p in report.split("\n\n") if "acceptance example" in p), "")
+        for term in ("already decides", "`P3`", "`READY`", "resulting state", "different replies or states", "`REVISE`"):
+            with self.subTest(term=term):
+                self.assertIn(term, rule)
+
+    def test_extra_example_adds_no_decision_but_a_missing_reply_does(self):
+        # Three replicas, three overlapping deletes of different ones, any commit order.
+        def outcomes(last_reply):
+            seen = set()
+            for order in itertools.permutations("abc"):
+                left, replies = set("abc"), []
+                for key in order:
+                    if len(left) == 1:
+                        replies.append(last_reply)
+                    else:
+                        left.remove(key)
+                        replies.append(204)
+                seen.add((tuple(replies), len(left)))
+            return seen
+
+        # The rules alone fix the replies and the survivor count, so the example is optional.
+        self.assertEqual(outcomes(409), {((204, 204, 409), 1)})
+        # Without a stated reply for the refused request, valid implementations disagree.
+        self.assertEqual(len(set().union(*(outcomes(reply) for reply in (204, 404, 409)))), 3)
 
     def exercise(self, first, *, recheck, overlap=True):
         second = 3 - first
