@@ -634,5 +634,5 @@
       "notes": "Reviewed changed skill hunks and named routing neighbours from the v50 baseline. Current compare-skill-models trigger, metadata and packaged reference align; no new routing contradiction found. Three inherited health warnings retained with explicit owners; no upstream sync due at major 53."
     }
   ],
-  "last_upstream_sync_major": 54
+  "last_upstream_sync_major": 57
 }
