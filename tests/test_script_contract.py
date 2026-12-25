@@ -136,6 +136,57 @@ class ScriptContractTests(unittest.TestCase):
                        '        stream.reconfigure(encoding="utf-8")\n')
         self.assertEqual(self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": loop}), [])
 
+    def test_an_entry_point_that_reads_stdin_must_decode_it_as_utf8(self):
+        head = GOOD + 'import sys\nif __name__ == "__main__":\n    sys.stdout.reconfigure(encoding="utf-8")\n'
+        for call in ("json.load(sys.stdin)", "sys.stdin.read()", "[line for line in sys.stdin.readlines()]"):
+            with self.subTest(call=call):
+                errors = self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": head + f"    {call}\n"})
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("stdin as UTF-8", errors[0])
+        for lines in ("json.loads(sys.stdin.buffer.read())", "print(sys.stdin.isatty())",
+                      'sys.stdin.reconfigure(encoding="utf-8-sig")\n    json.load(sys.stdin)',
+                      'getattr(sys.stdin, "reconfigure", lambda **_: None)(encoding="utf-8-sig")\n    sys.stdin.read()'):
+            with self.subTest(lines=lines):
+                self.assertEqual(self.errors('Run python -I "<skill-dir>/scripts/tool.py".',
+                                             {"tool.py": head + f"    {lines}\n"}), [])
+
+    def test_bundled_scripts_keep_utf8_text_from_stdin(self):
+        """The byte order mark is what Windows PowerShell puts in front of piped UTF-8 text."""
+        text, sha = "Удаление И запись — «тест»", "a" * 40
+        evidence = {"file": "a.py", "line": 1, "quote": text}
+        candidate = {"id": "CR-001", "finder": "finder", "file": "a.py", "line": 1, "summary": text, "failure_scenario": text,
+                     "priority": "P2", "category": "correctness",
+                     "assessments": [{"reviewer": "verifier", "verdict": "CONFIRMED", "evidence": evidence}]}
+        job = {"name": text, "conclusion": "success", "checkout": {"sha": sha, "parents": []}}
+        run = {"repository": "o/r", "run_id": 1, "attempt": 1, "head_sha": sha}
+        cases = (
+            ("code-review", ["prepare_review_report.py", "--input", "-", "--compact"],
+             {"verification_mode": "independent", "references_read": ["references/finder-and-verifier.md"],
+              "convention_coverage": [], "candidates": [candidate]},
+             lambda result: result["findings"][0]["summary"]),
+            ("code-review", ["compare_review_numbers.py"],
+             [{"location": text, "input": "x", "basis": "y", "expected": "1", "actual": "2"}],
+             lambda result: result["mismatches"][0]["location"]),
+            ("code-review", ["review_assets.py", "--expand", "-"],
+             {"format": "review-assets/1", "action": "reuse", "memory": None, "common": {}, "file_from_path": False,
+              "assets": [{"path": text}], "entry": None, "entry_uses_assets": False},
+             lambda result: result["assets"][0]["path"]),
+            ("review-retrospective", ["review_learning.py", "prepare", "--input", "-", "--task", text],
+             {"schema_version": 1, "runs": [{"run_id": "r1", "task_id": text, "skill": "code-review"}]},
+             lambda result: result["runs"][0]["task_id"]),
+            ("monitor-ci", ["evaluate_outcome.py"],
+             {"schema_version": 1, "expected": {**run, "required_jobs": [text]},
+              "observed": {**run, "status": "completed", "jobs": [job]}},
+             lambda result: text if result == {"outcome": "SUCCESS", "reasons": []} else result),
+        )
+        for skill, (name, *arguments), payload, read in cases:
+            with self.subTest(script=name):
+                result = subprocess.run(
+                    [sys.executable, "-I", str(REPO_ROOT / "agent-plugins/skills" / skill / "scripts" / name), *arguments],
+                    input=json.dumps(payload, ensure_ascii=False).encode("utf-8-sig"), capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(read(json.loads(result.stdout.decode("utf-8"))), text)
+
     def test_prose_that_mentions_python_and_a_path_is_not_a_call(self):
         body = "Requires python 3.10. Output of <skill-dir>/scripts/tool.py is JSON."
         self.assertEqual(self.errors(body, {"tool.py": GOOD}), [])

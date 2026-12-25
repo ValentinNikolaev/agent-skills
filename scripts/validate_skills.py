@@ -278,6 +278,26 @@ def sets_output_encoding(tree: ast.AST) -> bool:
     return False
 
 
+def reads_stdin_in_locale_encoding(tree: ast.AST) -> bool:
+    """True when the code reads sys.stdin as text without setting its encoding or using its bytes."""
+    def is_stdin(node):
+        return isinstance(node, ast.Attribute) and node.attr == "stdin"
+
+    text = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and is_stdin(node.value):
+            if node.attr == "reconfigure":
+                return False
+            text |= node.attr not in ("buffer", "isatty", "fileno")
+        elif isinstance(node, ast.Call) and any(map(is_stdin, node.args)):
+            if any(isinstance(argument, ast.Constant) and argument.value == "reconfigure" for argument in node.args):
+                return False
+            text = True
+        elif isinstance(node, ast.For) and is_stdin(node.iter):
+            text = True
+    return text
+
+
 def is_entry_point(tree: ast.AST) -> bool:
     return any(isinstance(node, ast.Constant) and node.value == "__main__" for node in ast.walk(tree))
 
@@ -304,6 +324,11 @@ def script_contract_errors(path: Path, label: str, siblings: Iterable[str] | Non
         errors.append(
             f"{label}: an entry-point script must set its output encoding "
             "(sys.stdout.reconfigure(encoding=\"utf-8\")): python -I ignores PYTHONUTF8"
+        )
+    if is_entry_point(tree) and reads_stdin_in_locale_encoding(tree):
+        errors.append(
+            f"{label}: an entry-point script must read stdin as UTF-8 "
+            "(sys.stdin.reconfigure(encoding=\"utf-8-sig\") or sys.stdin.buffer): python -I ignores PYTHONUTF8"
         )
     if standard is not None:
         for name in sorted(imported_modules(tree)):

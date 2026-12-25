@@ -633,6 +633,8 @@ the skill, so it follows one contract. `validate_skills.py` checks the static ha
   site and does not put the script folder on the path, so a script that imports a sibling
   adds its own folder to `sys.path` first, and an entry-point script sets its output encoding
   itself (`sys.stdout.reconfigure(encoding="utf-8")`), because `PYTHONUTF8` is ignored too.
+  One that reads stdin decodes it as UTF-8 for the same reason: on Windows the default is the
+  legacy code page, which corrupts any text outside ASCII.
   `--help` is tested under `-I` for every bundled script.
 - **No orphans.** Each script is named as `scripts/<name>.py` (bare, after `<skill-dir>/`, or as a
   `../scripts/<name>.py` link from a reference, not as the end of another skill's path) in its `SKILL.md` or a reference file, unless a sibling imports it as a

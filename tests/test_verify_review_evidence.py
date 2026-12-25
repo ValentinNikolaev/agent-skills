@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -82,6 +83,12 @@ REGRESSION_SOURCE = """
 EXPECT_RED = RED_TEST + "=count=2"
 CANONICAL = "agent-plugins/hooks/tool/mod.py"
 SHIPPED = "plugins/tool/hooks/mod.py"
+
+
+def shown(test_id: str) -> str:
+    """Return a test label as this interpreter prints it. Python 3.10 leaves out the method."""
+    owner, method = test_id.rsplit(".", 1)
+    return f"{method} ({test_id if sys.version_info >= (3, 11) else owner})"
 
 
 def sha256(text: str) -> str:
@@ -985,7 +992,7 @@ class VerifyReviewEvidenceTests(unittest.TestCase):
             result = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", RED_TEST, CONTROL_TEST],
                                     cwd=self.fx.repo, env=env, capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, expect, result.stderr)
-            self.assertIn(f"test_new_case ({RED_TEST})\nAn ordinary documented regression. ... ", result.stderr)
+            self.assertIn(f"{shown(RED_TEST)}\nAn ordinary documented regression. ... ", result.stderr)
             return result.stderr + f"exit={result.returncode}\n"
 
         source = CONTROL_SOURCE + '''
@@ -1008,8 +1015,7 @@ class VerifyReviewEvidenceTests(unittest.TestCase):
                              {"red", "green"})
         for wrong in ("other.T.test_new_case", "test_mod.Other.test_new_case", "test_mod.T.test_other"):
             with self.subTest(wrong=wrong):
-                wrong_method = wrong.rsplit(".", 1)[-1]
-                alternate = green.replace(f"test_new_case ({RED_TEST})", f"{wrong_method} ({wrong})")
+                alternate = green.replace(shown(RED_TEST), shown(wrong))
                 self.fx.write_pkg("green.log", green_header + alternate)
                 self.assertFails("GREEN_NOT_GREEN", phase="pre-publish")
         self.fx.write_pkg("green.log", green_header + green.replace("An ordinary documented regression. ... ok\n", ""))
@@ -1036,7 +1042,7 @@ class VerifyReviewEvidenceTests(unittest.TestCase):
 
 class T(unittest.TestCase):
     def test_actual_case(self):
-        """test_new_case ({RED_TEST})"""
+        """{shown(RED_TEST)}"""
         self.assertEqual(RESULT, "count=1")
 
     def test_new_case(self):
@@ -1044,7 +1050,7 @@ class T(unittest.TestCase):
 '''
         def capture(expect, observed, *test_ids, description_suffix=""):
             test_source = source.replace("RESULT", repr(observed))
-            test_source = test_source.replace(f"({RED_TEST})\"\"\"", f"({RED_TEST}){description_suffix}\"\"\"")
+            test_source = test_source.replace(f"{shown(RED_TEST)}\"\"\"", f"{shown(RED_TEST)}{description_suffix}\"\"\"")
             self.fx.write("tests/test_mod.py", test_source)
             env = os.environ | {"PYTHONPATH": str(self.fx.repo / "tests")}
             result = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", *test_ids],
@@ -1054,7 +1060,7 @@ class T(unittest.TestCase):
 
         green = capture(0, "count=1", actual_test)
         green_header = f"HEAD={self.fx.head} git_status= > python -m unittest -v\n"
-        self.assertIn(f"test_actual_case ({actual_test})\ntest_new_case ({RED_TEST}) ... ok", green)
+        self.assertIn(f"{shown(actual_test)}\n{shown(RED_TEST)} ... ok", green)
         self.fx.write_pkg("green.log", green_header + green)
         red = RED_OK.format(base=self.fx.base, patch=self.fx.test_patch_sha)
         self.fx.write_pkg("red.log", red.replace(f"test_control_case ({CONTROL_TEST}) ... ok\n", ""))
@@ -1066,7 +1072,7 @@ class T(unittest.TestCase):
         for requested in ((actual_test,), (actual_test, RED_TEST)):
             with self.subTest(requested=requested):
                 current_red = capture(1, "count=2", *requested)
-                self.assertIn(f"test_actual_case ({actual_test})\ntest_new_case ({RED_TEST}) ... FAIL", current_red)
+                self.assertIn(f"{shown(actual_test)}\n{shown(RED_TEST)} ... FAIL", current_red)
                 red_log = red_header + current_red
                 green_log = green_header + capture(0, "count=1", *requested)
                 self.fx.write_pkg("red.log", red_log)
@@ -1079,12 +1085,12 @@ class T(unittest.TestCase):
                 self.assertEqual(exit_code, 0, data)
         complete = capture(0, "count=1", actual_test, RED_TEST)
         options = ("--tests", actual_test, RED_TEST, "--expect-red", actual_test + "=count=2")
-        damaged = complete.replace(f"test_new_case ({RED_TEST}) ... ok\n", "", 1)
+        damaged = complete.replace(f"{shown(RED_TEST)} ... ok\n", "", 1)
         self.fx.write_pkg("green.log", green_header + damaged)
         self.assertFails("TEST_RUN_AMBIGUOUS", *options, phase="pre-publish")
         self.fx.write_pkg("green.log", green_header + complete)
         red_output = capture(1, "count=2", actual_test, description_suffix=" ... ok")
-        self.assertIn(f"FAIL: test_actual_case ({actual_test})\ntest_new_case ({RED_TEST}) ... ok\n", red_output)
+        self.assertIn(f"FAIL: {shown(actual_test)}\n{shown(RED_TEST)} ... ok\n", red_output)
         self.fx.write_pkg("red.log", red_header + red_output)
         self.fx.write_replay("red", self.fx.bind_run(red_header + red_output, "replay-red"))
         data = self.assertFails("TEST_NOT_RUN", *options, phase="pre-publish")
@@ -1213,16 +1219,16 @@ class T(unittest.TestCase):
         pass
 '''
                 observed = self.captured_green(source, RED_TEST)
-                self.assertIn(f"{diagnostic}\ntest_new_case ({RED_TEST}) ... ok", observed)
+                self.assertIn(f"{diagnostic}\n{shown(RED_TEST)} ... ok", observed)
                 exit_code, data = self.fx.check("pre-publish", "--tests", RED_TEST)
                 self.assertEqual(exit_code, 0, data)
 
     def test_cr024_expected_failures_and_subtests_count_as_top_level_executions(self):
-        source = '''import unittest
+        source = f'''import unittest
 
 class T(unittest.TestCase):
     def test_new_case(self):
-        """test_never_ran (test_mod.T.test_never_ran)"""
+        """{shown("test_mod.T.test_never_ran")}"""
 
     @unittest.expectedFailure
     def test_expected(self):
@@ -1371,10 +1377,10 @@ class T(unittest.TestCase):
         print({diagnostic!r}, file=sys.stderr)
 
     def test_new_case(self):
-        """test_never_ran (test_mod.T.test_never_ran)"""
+        """{shown("test_mod.T.test_never_ran")}"""
 '''
                 observed = self.captured_green(source, RED_TEST)
-                self.assertIn(f"{diagnostic}\ntest_new_case ({RED_TEST})", observed)
+                self.assertIn(f"{diagnostic}\n{shown(RED_TEST)}", observed)
                 self.assertIn("Ran 1 test", observed)
                 exit_code, data = self.fx.check("pre-publish", "--tests", RED_TEST)
                 self.assertEqual(exit_code, 0, data)
@@ -1527,7 +1533,7 @@ class T(unittest.TestCase):{setup}
         self.assertEqual(exit_code, 0, data)
         self.captured_red_assertion("unrelated failed assertion")
         self.assertFails("RED_WRONG_CAUSE", "--tests", RED_TEST, phase="pre-publish")
-        quoted = ("=" * 70 + f"\nFAIL: test_new_case ({RED_TEST})\n" + "-" * 70
+        quoted = ("=" * 70 + f"\nFAIL: {shown(RED_TEST)}\n" + "-" * 70
                   + "\nTraceback (most recent call last):\nAssertionError: count=2")
         self.captured_red_assertion(f"unrelated failed assertion\n{quoted}")
         data = self.assertFails("TEST_RUN_AMBIGUOUS", "--tests", RED_TEST, phase="pre-publish")
@@ -1559,7 +1565,7 @@ class T(unittest.TestCase):{setup}
         self.assertTrue({"red", "verifier_red"} <= passed)
 
     def test_cr036_failure_shaped_setup_diagnostics_precede_real_results(self):
-        diagnostic = ("=" * 70 + f"\nFAIL: test_new_case ({RED_TEST})\n" + "-" * 70
+        diagnostic = ("=" * 70 + f"\nFAIL: {shown(RED_TEST)}\n" + "-" * 70
                       + "\nTraceback (most recent call last):\nAssertionError: setup diagnostic")
         self.captured_red_assertion("count=2", setup_diagnostic=diagnostic)
         exit_code, data = self.fx.check("pre-publish", "--tests", RED_TEST)
@@ -1706,7 +1712,7 @@ class T(unittest.TestCase):{setup}
 
     def test_cr044_quoted_result_after_a_quoted_wrapper_header_does_not_split_traceback(self):
         nested = f"HEAD={self.fx.head} git_status= > python -m unittest -v"
-        shown_result = f"test_control_case ({CONTROL_TEST}) ... ok"
+        shown_result = f"{shown(CONTROL_TEST)} ... ok"
         fake_tail = "-" * 70 + "\nRan 1 test in 0.000s\n\nOK\nexit=0\n"
         for prefix in ("", fake_tail):
             with self.subTest(prefix=prefix):
@@ -1891,9 +1897,10 @@ class T(unittest.TestCase):{setup}
             ("raise Exception\n", "\nException\n"),
             ("import sys\nprint('startup diagnostic', file=sys.stderr)\nraise ImportError('unavailable')\n",
              "startup diagnostic\nTraceback"),
-            ("raise ExceptionGroup('startup failures', [ImportError('unavailable')])\n",
-             "Exception Group Traceback"),
         )
+        if sys.version_info >= (3, 11):
+            launchers += (("raise ExceptionGroup('startup failures', [ImportError('unavailable')])\n",
+                           "Exception Group Traceback"),)
         for source, diagnostic in launchers:
             base_error, launch_exit = self.unittest_launcher_capture(header, source)
             self.assertIn(diagnostic, base_error)
@@ -1948,9 +1955,9 @@ class T(unittest.TestCase):
                 run = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", control_id, RED_TEST],
                                      cwd=self.fx.repo, env=env, capture_output=True, text=True, check=False)
                 self.assertEqual(run.returncode, 1, run.stderr)
-                control = f"test_control_case ({control_id}) ... ok"
+                control = f"{shown(control_id)} ... ok"
                 self.assertIn(f"{control}\n{diagnostic}", run.stderr)
-                self.assertIn(f"test_new_case ({RED_TEST}) ... FAIL", run.stderr)
+                self.assertIn(f"{shown(RED_TEST)} ... FAIL", run.stderr)
                 text = f"{red_header}\n{run.stderr}exit={run.returncode}\n"
                 self.fx.write_pkg("red.log", text)
                 self.fx.write_replay("red", self.fx.bind_run(text, "replay-red"))
@@ -1967,7 +1974,7 @@ class T(unittest.TestCase):
         base_red = (self.fx.pkg / "red.log").read_text(encoding="utf-8")
         header = base_red.split("\n", 1)[0]
         next_red = base_red.replace(f"HEAD={self.fx.base}", f"HEAD={self.fx.head}", 1)
-        result_row = "test_not_selected (probe.T.test_not_selected)"
+        result_row = shown("probe.T.test_not_selected")
         for row in (result_row, result_row + " ... ok"):
             message = f"launcher failed before running tests\n{row}"
             base_error, launch_exit = self.unittest_launcher_capture(header, f"raise RuntimeError({message!r})\n")
@@ -2015,12 +2022,12 @@ class T(unittest.TestCase):
         for indentation in ("    ", ""):
             with self.subTest(indentation=indentation):
                 self.fx = Fixture(root / f"startup-indent-{len(indentation)}")
-                label = indentation + "test_not_selected (probe.T.test_not_selected)"
+                label = indentation + shown("probe.T.test_not_selected")
                 source = f"import sys\nprint({label!r}, file=sys.stderr)\nraise ImportError('launch failed')\n"
                 self.assert_launcher_run_does_not_inherit_results(source, f"\n{label}\nTraceback")
 
     def test_cr056_inner_exception_text_does_not_mask_the_outer_launcher_failure(self):
-        label = "test_not_selected (probe.T.test_not_selected) ... ok"
+        label = shown("probe.T.test_not_selected") + " ... ok"
         message = f"missing dependency\n{label}"
         source = f'''def load_dependency():
     raise ImportError({message!r})
@@ -2062,7 +2069,7 @@ class T(unittest.TestCase):
                     self.assertIn(f"FAILED (failures=1)\n{diagnostic}\n", later.stdout)
                 next_red = (f"HEAD={self.fx.head} git_status= > python -m unittest -v {RED_TEST}\n"
                             f"{later.stdout}exit={later.returncode}\n")
-                base_source = ("import sys\nprint('test_not_selected (probe.T.test_not_selected)', file=sys.stderr)\n"
+                base_source = (f"import sys\nprint({shown('probe.T.test_not_selected')!r}, file=sys.stderr)\n"
                                "raise ImportError('launch failed')\n")
                 base_error, launch_exit = self.unittest_launcher_capture(header, base_source)
                 for recorded_exit in (False, True):
@@ -2227,8 +2234,8 @@ class T(unittest.TestCase):
                 run = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", RED_TEST], cwd=self.fx.repo,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, check=False)
                 self.assertEqual(run.returncode, 1, run.stdout)
-                self.assertIn(f"test_new_case ({RED_TEST}) ... unexpected success", run.stdout)
-                actual = run.stdout.index(f"UNEXPECTED SUCCESS: test_new_case ({RED_TEST})")
+                self.assertIn(f"{shown(RED_TEST)} ... unexpected success", run.stdout)
+                actual = run.stdout.index("FAILED (unexpected successes=1)")
                 if payload:
                     self.assertEqual(run.stdout.index("AssertionError: count=2") < actual, flush, run.stdout)
                 text = f"{header}\n{run.stdout}exit={run.returncode}\n"
@@ -2260,7 +2267,7 @@ class T(unittest.TestCase):
                 run = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", RED_TEST], cwd=self.fx.repo,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, check=False)
                 self.assertEqual(run.returncode, 0, run.stdout)
-                self.assertIn(f"test_new_case ({RED_TEST}) ... ok", run.stdout)
+                self.assertIn(f"{shown(RED_TEST)} ... ok", run.stdout)
                 if diagnostic:
                     status_at = run.stdout.index("\nOK\n")
                     self.assertEqual(run.stdout.index("AssertionError: count=2") < status_at, flush, run.stdout)
@@ -2288,7 +2295,7 @@ class T(unittest.TestCase):
         earlier = subprocess.run(command, cwd=self.fx.repo, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, env=env, check=False)
         self.assertEqual(earlier.returncode, 0, earlier.stdout)
-        self.assertIn(f"test_new_case ({RED_TEST}) ... ok", earlier.stdout)
+        self.assertIn(f"{shown(RED_TEST)} ... ok", earlier.stdout)
         cases = (
             ("expectedFailure", "expected failure", "expected failures=1", ""),
             ("skip('control skip')", "skipped 'control skip'", "skipped=1", ""),
@@ -2341,7 +2348,7 @@ class T(unittest.TestCase):
         earlier = subprocess.run([*command, RED_TEST], cwd=self.fx.repo, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, env=env, check=False)
         self.assertEqual(earlier.returncode, 0, earlier.stdout)
-        self.assertIn(f"test_new_case ({RED_TEST}) ... ok", earlier.stdout)
+        self.assertIn(f"{shown(RED_TEST)} ... ok", earlier.stdout)
         source = f'''import unittest
 
 class T(unittest.TestCase):
@@ -2361,7 +2368,7 @@ class T(unittest.TestCase):
         run = subprocess.run([*command, other], cwd=self.fx.repo, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, env=env, check=False)
         self.assertEqual(run.returncode, 0, run.stdout)
-        self.assertIn(f"test_other_case ({other}) ... ok", run.stdout)
+        self.assertIn(f"{shown(other)} ... ok", run.stdout)
         self.assertIn(f"OK\n{child}", run.stdout)
         header = GREEN_OK.split("\n", 1)[0].format(head=self.fx.head)
         text = f"{header}\n{run.stdout}exit={run.returncode}\n"
@@ -2385,7 +2392,7 @@ class T(unittest.TestCase):
         earlier = subprocess.run([*command, RED_TEST], cwd=self.fx.repo, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, env=env, check=False)
         self.assertEqual(earlier.returncode, 0, earlier.stdout)
-        observed = f"test_new_case ({RED_TEST}) ... ok"
+        observed = f"{shown(RED_TEST)} ... ok"
         self.assertIn(observed + "\n", earlier.stdout)
         header = GREEN_OK.split("\n", 1)[0].format(head=self.fx.head)
         for actual_output in (earlier.stdout, observed + "\n"):
@@ -2412,7 +2419,7 @@ class T(unittest.TestCase):
                 run = subprocess.run([*command, other], cwd=self.fx.repo, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True, env=env, check=False)
                 self.assertEqual(run.returncode, 0, run.stdout)
-                self.assertIn(f"{prefix}{observed}\ntest_other_case ({other}) ... ok", run.stdout)
+                self.assertIn(f"{prefix}{observed}\n{shown(other)} ... ok", run.stdout)
                 self.assertIn("Ran 1 test", run.stdout)
                 text = f"{header}\n{run.stdout}exit={run.returncode}\n"
                 self.fx.write_pkg("green.log", text)
@@ -2454,7 +2461,7 @@ class T(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stdout)
                 self.assertIn("Ran 2 tests", run.stdout)
                 if label == "status-shaped diagnostic":
-                    self.assertIn(f"test_new_case ({RED_TEST}) ... ok\nskipped 'actual skip'\n", run.stdout)
+                    self.assertIn(f"{shown(RED_TEST)} ... ok\nskipped 'actual skip'\n", run.stdout)
                 else:
                     self.assertIn(" ... ", run.stdout)
                     self.assertIn("\nok\n", run.stdout)
@@ -2502,11 +2509,11 @@ class T(unittest.TestCase):
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, check=False)
                 self.assertEqual(run.returncode, 0, run.stdout)
                 if diagnostic:
-                    self.assertIn(f"test_new_case ({RED_TEST}) ... ok\n{diagnostic}\n", run.stdout)
+                    self.assertIn(f"{shown(RED_TEST)} ... ok\n{diagnostic}\n", run.stdout)
                 if not diagnostic and body.startswith("print") and not failure:
-                    self.assertIn(f"test_new_case ({RED_TEST}) ... {cleanup}\nok\n", run.stdout)
+                    self.assertIn(f"{shown(RED_TEST)} ... {cleanup}\nok\n", run.stdout)
                 if failure:
-                    self.assertIn(f"test_new_case ({RED_TEST}) ... ok\nskipped {reason!r}\n", run.stdout)
+                    self.assertIn(f"{shown(RED_TEST)} ... ok\nskipped {reason!r}\n", run.stdout)
                 header = GREEN_OK.split("\n", 1)[0].format(head=self.fx.head)
                 text = f"{header}\n{run.stdout}exit={run.returncode}\n"
                 self.fx.write_pkg("green.log", text)
@@ -2541,8 +2548,8 @@ class T(unittest.TestCase):
                              cwd=self.fx.repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, env=env, check=False)
         self.assertEqual(run.returncode, 0, run.stdout)
-        self.assertIn(f"test_other_case ({other}) ... skipped {reason!r}", run.stdout)
-        self.assertIn(f"test_new_case ({RED_TEST}) ... ok", run.stdout)
+        self.assertIn(f"{shown(other)} ... skipped {reason!r}", run.stdout)
+        self.assertIn(f"{shown(RED_TEST)} ... ok", run.stdout)
         self.assertIn("Ran 2 tests", run.stdout)
         header = GREEN_OK.split("\n", 1)[0].format(head=self.fx.head)
         text = f"{header}\n{run.stdout}exit={run.returncode}\n"
@@ -2553,6 +2560,54 @@ class T(unittest.TestCase):
         self.assertEqual(code, 0, data)
         self.assertTrue({"green", "verifier_green"} <=
                         {row["check"] for row in data["checks"] if row["status"] == "pass"}, data)
+
+    def rewrite_as_python_310(self):
+        """Turn every log of the package into the output of the Python 3.10 runner."""
+        replay = self.fx.roles["roles"]["verifier"]["replay"]
+        for name in ("red.log", "green.log"):
+            self.fx.write_pkg(name, self.python_310((self.fx.pkg / name).read_text(encoding="utf-8")))
+        for kind in ("red", "green", "control"):
+            text = (self.fx.pkg / replay[kind]["log"]).read_text(encoding="utf-8")
+            self.fx.write_replay(kind, self.python_310(text))
+        self.fx.save()
+
+    @staticmethod
+    def python_310(text):
+        return re.sub(r"(\w+) \((\w+\.\w+)\.\1\)", r"\1 (\2)", text)
+
+    def test_python_310_labels_identify_the_same_tests(self):
+        self.rewrite_as_python_310()
+        self.assertIn("FAIL: test_new_case (test_mod.T)\n", (self.fx.pkg / "red.log").read_text(encoding="utf-8"))
+        exit_code, data = self.fx.check("pre-publish")
+        self.assertEqual(exit_code, 0, data)
+        passed = {row["check"] for row in data["checks"] if row["status"] == "pass"}
+        self.assertTrue({"red", "green", "verifier_red", "verifier_green", "verifier_control"} <= passed, data)
+
+    def test_python_310_labels_keep_the_same_failures(self):
+        green = self.python_310(GREEN_OK.format(head=self.fx.head))
+        cases = (
+            ("another class", green.replace("(test_mod.T)", "(test_mod.Other)"), "GREEN_NOT_GREEN"),
+            ("another method", green.replace("test_new_case (", "test_other ("), "GREEN_NOT_GREEN"),
+            ("failed", green.replace("test_new_case (test_mod.T) ... ok", "test_new_case (test_mod.T) ... FAIL"),
+             "GREEN_NOT_GREEN"),
+            ("wrong count", green.replace("Ran 2 tests", "Ran 3 tests"), "TEST_RUN_AMBIGUOUS"),
+            ("failed subtest", green.replace("test_new_case (test_mod.T) ... ok\n", "test_new_case (test_mod.T) ... "),
+             "TEST_RUN_AMBIGUOUS"),
+        )
+        for label, text, code in cases:
+            with self.subTest(label):
+                self.assertNotEqual(text, green)
+                self.fx.write_pkg("green.log", text)
+                self.assertFails(code, phase="pre-publish")
+
+    def test_a_short_label_in_diagnostics_does_not_change_a_readable_run(self):
+        green = GREEN_OK.format(head=self.fx.head)
+        for diagnostic in ("loaded (pkg.module)", "test_new_case (test_mod.T) ... FAIL"):
+            with self.subTest(diagnostic):
+                header, results = green.split("\n", 1)
+                self.fx.write_pkg("green.log", f"{header}\n{diagnostic}\n{results}")
+                exit_code, data = self.fx.check("pre-publish")
+                self.assertEqual(exit_code, 0, data)
 
     def test_sparse_release_version_tooling_does_not_require_overlay_resources(self):
         tools = self.fx.root / ".workflow-tools" / "scripts"
