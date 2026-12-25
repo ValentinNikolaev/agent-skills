@@ -240,7 +240,7 @@ def qualify_labels(lines):
 
 
 def parse_log(text, *, go=False):
-    """Read a capture as printed, then as Python 3.10 output if no run is readable."""
+    """Retry boundary detection with qualified labels if no invocation is readable."""
     lines = text.split("\n") if go else text.splitlines()
     runs = parse_runs(lines, go=go)
     if go or any(run["tests"] and not run["ambiguous"] for run in runs):
@@ -291,13 +291,23 @@ def parse_runs(lines, *, go=False):
                 run["error"] = error
                 run["tests"], run["causes"] = {}, {}
             continue
-        results = compatible_unittest_results(lines, run["exit"])
-        if results is None:
-            results = parse_unittest_output(lines, run["exit"], unittest_summary(lines))
+        results = read_unittest_run(lines, run["exit"])
+        # One wrapper log may contain invocations from different Python versions.
+        if results["ambiguous"] or not results["tests"]:
+            older = read_unittest_run(qualify_labels(lines), run["exit"])
+            if older["tests"] and not older["ambiguous"]:
+                results = older
         run["ambiguous"] |= results["ambiguous"]
         run["tests"] = results["tests"]
         run["causes"] = results["causes"]
     return runs
+
+
+def read_unittest_run(lines, exit_code):
+    results = compatible_unittest_results(lines, exit_code)
+    if results is None:
+        return parse_unittest_output(lines, exit_code, unittest_summary(lines))
+    return results
 
 
 def unittest_summaries(lines):

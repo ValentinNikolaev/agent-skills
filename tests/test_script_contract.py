@@ -138,7 +138,11 @@ class ScriptContractTests(unittest.TestCase):
 
     def test_an_entry_point_that_reads_stdin_must_decode_it_as_utf8(self):
         head = GOOD + 'import sys\nif __name__ == "__main__":\n    sys.stdout.reconfigure(encoding="utf-8")\n'
-        for call in ("json.load(sys.stdin)", "sys.stdin.read()", "[line for line in sys.stdin.readlines()]"):
+        for call in ("json.load(sys.stdin)", "sys.stdin.read()", "[line for line in sys.stdin.readlines()]",
+                     "[line for line in sys.stdin]", "list(x for x in sys.stdin)",
+                     'sys.stdin.reconfigure(errors="strict")\n    json.load(sys.stdin)',
+                     'sys.stdin.reconfigure(encoding="cp1251")\n    json.load(sys.stdin)',
+                     'getattr(sys.stdin, "reconfigure")(encoding="ascii")\n    sys.stdin.read()'):
             with self.subTest(call=call):
                 errors = self.errors('Run python -I "<skill-dir>/scripts/tool.py".', {"tool.py": head + f"    {call}\n"})
                 self.assertEqual(len(errors), 1, errors)

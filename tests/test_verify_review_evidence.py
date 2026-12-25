@@ -2583,6 +2583,15 @@ class T(unittest.TestCase):
         passed = {row["check"] for row in data["checks"] if row["status"] == "pass"}
         self.assertTrue({"red", "green", "verifier_red", "verifier_green", "verifier_control"} <= passed, data)
 
+    def test_mixed_runner_versions_keep_each_sha_readable(self):
+        older = self.python_310(GREEN_OK.format(head=self.fx.head))
+        modern = GREEN_OK.format(head="a" * 40)
+        for text in (modern + older, older + modern):
+            with self.subTest(first=text.splitlines()[0]):
+                self.fx.write_pkg("green.log", text)
+                exit_code, data = self.fx.check("pre-publish")
+                self.assertEqual(exit_code, 0, data)
+
     def test_python_310_labels_keep_the_same_failures(self):
         green = self.python_310(GREEN_OK.format(head=self.fx.head))
         cases = (

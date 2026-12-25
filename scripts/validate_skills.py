@@ -283,19 +283,30 @@ def reads_stdin_in_locale_encoding(tree: ast.AST) -> bool:
     def is_stdin(node):
         return isinstance(node, ast.Attribute) and node.attr == "stdin"
 
-    text = False
+    def reconfigures_stdin(func):
+        if isinstance(func, ast.Attribute):
+            return is_stdin(func.value) and func.attr == "reconfigure"
+        return (isinstance(func, ast.Call) and isinstance(func.func, ast.Name) and func.func.id == "getattr"
+                and len(func.args) >= 2 and is_stdin(func.args[0])
+                and isinstance(func.args[1], ast.Constant) and func.args[1].value == "reconfigure")
+
+    text = configured = False
     for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and is_stdin(node.value):
-            if node.attr == "reconfigure":
-                return False
-            text |= node.attr not in ("buffer", "isatty", "fileno")
+        if isinstance(node, ast.Call) and reconfigures_stdin(node.func):
+            for keyword in node.keywords:
+                if keyword.arg == "encoding":
+                    value = keyword.value
+                    if not (isinstance(value, ast.Constant) and isinstance(value.value, str)
+                            and value.value.lower().replace("_", "-") in ("utf-8", "utf8", "utf-8-sig")):
+                        return True
+                    configured = True
+        elif isinstance(node, ast.Attribute) and is_stdin(node.value):
+            text |= node.attr not in ("buffer", "isatty", "fileno", "reconfigure")
         elif isinstance(node, ast.Call) and any(map(is_stdin, node.args)):
-            if any(isinstance(argument, ast.Constant) and argument.value == "reconfigure" for argument in node.args):
-                return False
+            text |= not reconfigures_stdin(node)
+        elif isinstance(node, (ast.For, ast.comprehension)) and is_stdin(node.iter):
             text = True
-        elif isinstance(node, ast.For) and is_stdin(node.iter):
-            text = True
-    return text
+    return text and not configured
 
 
 def is_entry_point(tree: ast.AST) -> bool:
