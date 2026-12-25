@@ -12,6 +12,7 @@
   "debug-stale-read-review-negative": ["delete"],
   "deprecation-and-migration-rollback-plan-negative": ["first"],
   "deprecation-and-migration-rollback-rename": ["gate", "loss"],
+  "monitor-ci-lost-retry-reply": ["resend"],
   "plan-queue-priority-cap": ["promise"],
   "plan-review-rollback-create-negative": ["forward", "stages"],
   "plan-review-rollback-first-write": ["loss"],

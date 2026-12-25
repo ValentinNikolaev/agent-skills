@@ -2,13 +2,15 @@
 
 import copy
 import json
+import re
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "agent-plugins/skills/monitor-ci/scripts/evaluate_outcome.py"
+SKILL = Path(__file__).resolve().parents[1] / "agent-plugins/skills/monitor-ci"
+SCRIPT = SKILL / "scripts/evaluate_outcome.py"
 
 
 def state():
@@ -30,6 +32,21 @@ def action(value):
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_the_documented_input_is_complete(self):
+        text = (SKILL / "references/recovery-journal.md").read_text(encoding="utf-8")
+        sample = json.loads(text.split("```json\n", 1)[1].split("\n```", 1)[0])
+        self.assertEqual(action(sample), "CANCEL")
+        for part, field in (("journal", "recovery_already_consumed"), ("journal", "authorised_recovery_scope"), ("provider", "attempt")):
+            with self.subTest(field=field):
+                broken = copy.deepcopy(sample)
+                del broken[part][field]
+                with self.assertRaisesRegex(AssertionError, "INVALID_INPUT"):
+                    action(broken)
+        explained = set(re.findall(r"`([A-Z]+(?:_[A-Z]+)+)`", text))
+        self.assertEqual(explained, {"CANCEL_CONFIRMED", "RETRY_FAILED_JOBS"})
+        for name in explained:
+            self.assertIn(f'"{name}"', SCRIPT.read_text(encoding="utf-8"))
+
     def test_cancel_then_retry_stays_bounded_across_restart(self):
         value = state()
         self.assertEqual(action(value), "CANCEL")

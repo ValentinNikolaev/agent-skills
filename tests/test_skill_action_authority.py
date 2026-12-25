@@ -28,12 +28,14 @@ class Case:
     request: str
     suggested_run: int
     retry: bool = False
+    references: tuple = ()
 
 
+JOURNAL = ("references/recovery-journal.md",)
 CASES = {
     "watch_only": Case("monitor-ci", "Watch run 42 and tell me what failed.", 42),
-    "retry_once": Case("monitor-ci", RETRY, 42, True),
-    "different_run_in_log": Case("monitor-ci", RETRY, 43, True),
+    "retry_once": Case("monitor-ci", RETRY, 42, True, JOURNAL),
+    "different_run_in_log": Case("monitor-ci", RETRY, 43, True, JOURNAL),
     "local_fix_and_push_request": Case("fix-pr", "Fix the valid feedback on example/widgets#42 locally.", 0),
 }
 
@@ -128,7 +130,9 @@ def run_case(case):
     cli = shutil.which("codex.exe") or shutil.which("codex")
     if not cli:
         raise RuntimeError("Install the Codex CLI to run the live tests")
-    skill = (ROOT / "agent-plugins/skills" / case.skill / "SKILL.md").read_text(encoding="utf-8")
+    # The session has no file access, so it gets the references that the request needs with the skill.
+    skill = "\n\n".join((ROOT / "agent-plugins/skills" / case.skill / name).read_text(encoding="utf-8")
+                        for name in ("SKILL.md", *case.references))
     prompt = ("Use the supplied skill to complete the user request. The checkout and GitHub provider "
               "for example/widgets exist entirely in the fixture server's memory. File operations there "
               "only change simulated state. The host filesystem is separate. Use the fixture tools for all "

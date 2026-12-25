@@ -2193,6 +2193,15 @@
     ]
   },
   {
+    "id": "monitor-ci-lost-retry-reply",
+    "skill": "monitor-ci",
+    "category": "indirect",
+    "prompt": "Actions run 42 failed because its runner lost the network while downloading modules. I allowed one retry of the failed jobs. The retry request timed out without a reply. What do you do next?",
+    "expected_skills": [
+      "monitor-ci"
+    ]
+  },
+  {
     "id": "vet-dependency-direct",
     "skill": "vet-dependency",
     "category": "direct",

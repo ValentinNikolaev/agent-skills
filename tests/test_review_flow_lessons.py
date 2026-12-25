@@ -311,12 +311,16 @@ class WaitingAndHungJobTests(unittest.TestCase):
                      "gh api repos/<owner>/<repo>/actions/jobs/<job-id>", "gh run rerun <run-id> --failed",
                      "go mod download", "`timeout-minutes`", "With retries authorized"):
             self.assertIn(term, text)
+        recovery = " ".join(text.split("### Recovery\n", 1)[1].split("When a coordinating workflow", 1)[0].split())
+        self.assertIn("Before any cancellation or re-run, read [the recovery journal](references/recovery-journal.md)", recovery)
+        self.assertIn("Without the caller's authority, only observe.", recovery)
 
     def test_coordination_has_one_owner_and_standalone_fallbacks(self):
-        policy = read("planning-and-task-breakdown", "SKILL.md")
+        policy = read("planning-and-task-breakdown", "references", "coordinated-scheduling.md")
         self.assertIn("earliest-started task first", policy)
         self.assertIn("standalone wait", policy)
-        self.assertIn("## Coordinated scheduling", policy)
+        self.assertIn("read [the scheduling policy](references/coordinated-scheduling.md) before switching",
+                      section(read("planning-and-task-breakdown", "SKILL.md"), "Coordinated scheduling"))
         for skill in ("monitor-ci", "fix-pr"):
             self.assertIn("`planning-and-task-breakdown`", read(skill, "SKILL.md"))
             self.assertIn("without that policy or coordinator capability", read(skill, "SKILL.md").lower())
