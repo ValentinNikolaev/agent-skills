@@ -33,6 +33,7 @@ import validate_skills as validator  # noqa: E402
 
 LEDGER_SCHEMA = 1
 DEFAULT_LEDGER = Path("docs/skill-health.json")
+TAILS = Path("docs/skill-tails.json")
 CHECK_KINDS = ("full-audit", "delta-review")
 SEVERITY_ORDER = {"error": 0, "warn": 1, "info": 2}
 MAX_HISTORY = 20
@@ -216,6 +217,18 @@ def decide_due(
     return False, f"next major v{next_major} is below v{last_major} + {interval} = v{threshold}"
 
 
+def open_tails(repo_root: Path) -> list[dict[str, Any]]:
+    """Return the repeated failures still on record. The regression gate validates the entries."""
+    path = repo_root / TAILS
+    if not path.is_file():
+        return []
+    try:
+        tails = json.loads(path.read_text(encoding="utf-8-sig"))["tails"]
+        return [tail for tail in tails if tail["closed"] is None]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise HealthError(f"{TAILS.as_posix()} is not a valid tails file: {exc!r}") from exc
+
+
 def due_state(repo_root: Path, ledger: dict[str, Any], *, project: bool = True) -> dict[str, Any]:
     versions = read_versions(repo_root)
     committed = combine(versions, "committed")
@@ -249,6 +262,10 @@ def due_state(repo_root: Path, ledger: dict[str, Any], *, project: bool = True) 
     interval = ledger["settings"]["interval_majors"]
     due, reason = decide_due(next_major, last_major, interval)
     last_sync = ledger.get("last_upstream_sync_major")
+    tails = open_tails(repo_root)
+    # The regression gate also compares with the last release, not with an unreleased commit.
+    tag = git(repo_root, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*") or ""
+    released = version_tuple(tag.strip().removeprefix("v"))
     return {
         "committed_version": committed,
         "working_tree_version": working,
@@ -258,6 +275,9 @@ def due_state(repo_root: Path, ledger: dict[str, Any], *, project: bool = True) 
         "projection_error": projection_error,
         "next_release_version": next_version,
         "next_major": next_major,
+        "next_is_major": None if projection_error or not (released and next_major) else (
+            next_major > released[0]
+        ),
         "last_check": last if isinstance(last, dict) else None,
         "last_check_major": last_major,
         "last_upstream_sync_major": last_sync,
@@ -268,6 +288,8 @@ def due_state(repo_root: Path, ledger: dict[str, Any], *, project: bool = True) 
         "interval_majors": interval,
         "due": due,
         "reason": reason,
+        "open_tails": len(tails),
+        "critical_tails": sum(bool(tail.get("critical")) for tail in tails),
     }
 
 
@@ -299,6 +321,17 @@ def render_due(state: dict[str, Any]) -> str:
     ]
     sync_status = {True: "DUE", False: "NOT DUE", None: "UNKNOWN"}[state["upstream_sync_due"]]
     lines.append(f"Upstream sync:          {sync_status} (once at each positive multiple of 3)")
+    tails = "none"
+    if state["open_tails"]:
+        listing = "list: python -I scripts/skill_regression.py tails"
+        if state["due"]:
+            duty = f"close all of them in this healthcheck; {listing}"
+        elif state["next_is_major"] is False:
+            duty = "a minor release may keep them"
+        else:
+            duty = f"a major closes the critical ones and those of the skills it edits; {listing}"
+        tails = f"{state['open_tails']}, {state['critical_tails']} critical ({duty})"
+    lines.append(f"Open tails:             {tails}")
     if state["due"] and not last:
         lines.append(
             "Next step:              run `check`, handle the findings, then `record`."

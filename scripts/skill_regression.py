@@ -1984,81 +1984,6 @@ def release(args, tag, baseline, target):
           f"{len(comparison['affected'])} affected skills, plan {subscription_plan(comparison)}")
 
 
-# Each owner exception pins one merge. None records a successful comparison.
-V56_EXCEPTION_PLAN = "f6080f7695937555a6f3f7df13a0589efa3f09eaa3a5104e4c68e9bd9e42f519"
-V56_EXCEPTION_BASE = "e6a8e783f3cfc784e71e9209d941bd3b712f1f39"
-V56_EXCEPTION_CANDIDATE = "be355544fa4779ead6c503033ed7608532468365"
-V56_EXCEPTION_DELTA = "15c8c602397d92cf0baebf022be6f38acb824cfcca1f432c30cd1c2fc7dfded1"
-
-V561_EXCEPTION_PLAN = "961a7af52bd3200bb238befc45f280b608e02f3253466286bb632294be8a7bfd"
-V561_EXCEPTION_BASE = "97370ce8c8d5f8ff589d9b55c386d1a991554921"
-V561_EXCEPTION_CANDIDATE = "218c1c5532df5a714a219e973be6f918a8b38f24"
-V561_EXCEPTION_DELTA = "f2fa909c045bd77ab8e09a6b53c12589b0fd102ed18d0d176dd9e1d505c2f0a3"
-
-V562_EXCEPTION_PLAN = "8f833410fe99e55a3137865c9862d00ded9a46197c49c98d8bede11376cbb7cd"
-V562_EXCEPTION_BASE = "0df11e000e1e5e3023790ae89219139eb7b97420"
-V562_EXCEPTION_CANDIDATE = "acffe2c09685c87999313aed0eaeee6fcd6882b6"
-V562_EXCEPTION_DELTA = "f6b26d12e341a723b52bdb6588f0c5be9336523917e72c3b358c4f95ced11587"
-
-V563_EXCEPTION_PLAN = "66d5c359bfd0678c70480d03b17f55a5ccf7fc49151f8c84cb54d2ab87d7f7da"
-V563_EXCEPTION_BASE = "50add8debca616052a30ee1bf3a344574874c6bf"
-V563_EXCEPTION_CANDIDATE = "d2d05f9cb533ecaa6cd70df23b61eb41d5d718ec"
-V563_EXCEPTION_DELTA = "0404e7e70571ce8c79a713bce4b2b72d6c3db65931a17d278e7a48723b548e98"
-
-V564_EXCEPTION_PLAN = "877d6a03aa964b8c09f6ea8a35ea93dcee0a99478fd9e892db9c7e66baa01eab"
-V564_EXCEPTION_BASE = "1f2ed0f49fec7f4042cbb14f50f123d2b8684db2"
-V564_EXCEPTION_CANDIDATE = "67bba8a30d165e7afccc34e360778d957f80266e"
-V564_EXCEPTION_DELTA = "e710986dedf3e7f16e5b4de712835caa9d2bfe98fc3449def98cd67438209708"
-
-V565_EXCEPTION_PLAN = "93ff8808f1fdab0a01f606fdd2e5f41b47eeb178d5b1709ae55faabb3d51fa44"
-V565_EXCEPTION_BASE = "d1a28c6d97d7fad9dd41176f8129917ae2124275"
-V565_EXCEPTION_CANDIDATE = "b081e3671c0b14bd5985c6e216261bb5a3577714"
-V565_EXCEPTION_DELTA = "f51631dbfcd69e9081bcec0a719ae251c0f74c93ace2df4e24390db946df0c0b"
-
-V566_EXCEPTION_PLAN = "dedd3de092046aae4da38962ad5146294a2c9b20b5ccf08b4ded807310207596"
-V566_EXCEPTION_BASE = "48093149912c00005275cbbbebeac93abb906954"
-V566_EXCEPTION_CANDIDATE = "c49ebd131e498adf5f8d258b23a1a279f7518b82"
-V566_EXCEPTION_DELTA = "6e06bc984277dc8669e0bf4ba4f745b07af7b46408355b4f50d01b8937055812"
-
-V567_EXCEPTION_PLAN = "3eb9e3fdd25c6f0152a64d563cd7f12b486ed69eaa4416f1840ebef5d38ad239"
-V567_EXCEPTION_BASE = "cc1d92ef6afab45b553fcbbe6c5350e3f213637b"
-V567_EXCEPTION_CANDIDATE = "7af2fe288b76bbcbf76e3cd74d3c439fe0451f03"
-V567_EXCEPTION_DELTA = "1e70ab5cc775c76de1c5f57834ac32090ce55a5838fc55a9cbd7d7fdf648d878"
-
-
-def v56_release_exception(target, identity):
-    return identity == V56_EXCEPTION_PLAN and _pinned_release_merge(
-        target, V56_EXCEPTION_BASE, V56_EXCEPTION_CANDIDATE, V56_EXCEPTION_DELTA,
-        r"refs/pull/[1-9][0-9]*/merge")
-
-
-def _pinned_release_merge(target, previous, candidate, expected_delta, pr_ref):
-    """Recognize only the PR merge and master push for the pinned release."""
-    if os.environ.get("GITHUB_REPOSITORY") != REPO:
-        return False
-    event, ref = os.environ.get("GITHUB_EVENT_NAME"), os.environ.get("GITHUB_REF", "")
-    if not ((event == "pull_request" and re.fullmatch(pr_ref, ref))
-            or (event == "push" and ref == "refs/heads/master")):
-        return False
-    tree, *parents = revision(target)
-    if (len(parents) != 2 or os.environ.get("GITHUB_SHA") != target
-            or os.environ.get("TRUSTED") != parents[0]):
-        return False
-    base, head = parents
-    # The policy merge must immediately follow the last registered master.
-    # Updating the exact candidate with this base must give the tested tree.
-    if (revision(base)[1:2] != [previous]
-            or revision(head) != [tree, candidate, base]
-            or set(changed_paths(previous, base)) != {
-                "scripts/skill_regression.py", "scripts/skill-regression.md",
-                "tests/test_v56_release_exception.py"}):
-        return False
-    # Full paths, modes and blob IDs, including tests and all non-delivery files.
-    delta = git("diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-abbrev",
-                "--no-commit-id", base, target)
-    return hashlib.sha256(delta).hexdigest() == expected_delta
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["plan", "template", "statement", "check", "tails"])
@@ -2078,29 +2003,6 @@ def main():
     comparison = trusted_v56_impact(plan(tag, baseline, target), target)
     native = comparison["deliveries"] == DELIVERIES
     if not native and v56_plans(comparison["deliveries"]) is None:
-        if args.command == "check":
-            identity = digest(comparison)
-            for version, pr, answers, pin, previous, candidate, delta in (
-                ("v56.1.0", 102, 4248, V561_EXCEPTION_PLAN, V561_EXCEPTION_BASE,
-                 V561_EXCEPTION_CANDIDATE, V561_EXCEPTION_DELTA),
-                ("v56.2.0", 104, 4296, V562_EXCEPTION_PLAN, V562_EXCEPTION_BASE,
-                 V562_EXCEPTION_CANDIDATE, V562_EXCEPTION_DELTA),
-                ("v56.3.0", 106, 4360, V563_EXCEPTION_PLAN, V563_EXCEPTION_BASE,
-                 V563_EXCEPTION_CANDIDATE, V563_EXCEPTION_DELTA),
-                ("v56.4.0", 108, 4416, V564_EXCEPTION_PLAN, V564_EXCEPTION_BASE,
-                 V564_EXCEPTION_CANDIDATE, V564_EXCEPTION_DELTA),
-                ("v56.5.0", 110, 4472, V565_EXCEPTION_PLAN, V565_EXCEPTION_BASE,
-                 V565_EXCEPTION_CANDIDATE, V565_EXCEPTION_DELTA),
-                ("v56.6.0", 112, 4528, V566_EXCEPTION_PLAN, V566_EXCEPTION_BASE,
-                 V566_EXCEPTION_CANDIDATE, V566_EXCEPTION_DELTA),
-                ("v56.7.0", 114, 4536, V567_EXCEPTION_PLAN, V567_EXCEPTION_BASE,
-                 V567_EXCEPTION_CANDIDATE, V567_EXCEPTION_DELTA),
-            ):
-                if identity == pin and _pinned_release_merge(
-                        target, previous, candidate, delta, f"refs/pull/{pr}/merge"):
-                    print(f"::warning::{version} only: owner exception. Codex and Claude live comparison "
-                          f"SKIPPED (4 controls and {answers} answers). Regression performance is unverified.")
-                    return
         release(args, tag, baseline, target)
         return
     identity = native_plan(comparison) if native else subscription_plan(comparison)
@@ -2117,10 +2019,6 @@ def main():
         print(json.dumps(output, sort_keys=True, indent=2))
         return
     if comparison["affected"]:
-        if args.command == "check" and not native and v56_release_exception(target, identity):
-            print("::warning::v56.0.0 only: owner exception. Codex and Claude live comparison "
-                  "SKIPPED (4 controls and 144 answers). Regression performance is unverified.")
-            return
         evidence = parse(git("cat-file", "blob", f"{target}:{EVIDENCE}"))
         if native:
             if args.command == "statement":

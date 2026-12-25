@@ -471,7 +471,9 @@ python scripts/skill_health.py record --kind full-audit|delta-review \
 Run `due` while preparing a release, before generation. It prints the committed
 version, the version already prepared in the working tree, the bump a real
 generation run would apply (the `--dry-run` projection), the next release version,
-the major recorded at the last healthcheck, and `DUE` or `NOT DUE`.
+the major recorded at the last healthcheck, and `DUE` or `NOT DUE`. It also
+counts the open [tails](skill-regression.md#tails) and says which of them the
+next release has to close.
 
 It is due when the next release's major is at least the recorded major plus
 `settings.interval_majors` (3). Only majors count, and the comparison uses the
