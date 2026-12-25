@@ -67,7 +67,7 @@ Check that deadlines, retry guarantees, budgets, units, and acceptance cases are
 
 Use `P0` for an immediate safety or irreversible-loss problem, `P1` for a contradiction or gap likely to make implementation incorrect, `P2` for a material ambiguity or maintainability risk, and `P3` for a small improvement. Put an unresolved high-impact premise in Questions with the evidence needed to settle it.
 
-Before calling a rule uncovered, follow each acceptance case through to its resulting state. When the spec already decides the replies and the state, a missing acceptance example is `P3` and compatible with `READY`, unless project rules require that example. When conforming implementations could give different replies or states, the gap is material and requires `REVISE`.
+Before calling a rule uncovered or a term ambiguous, follow each acceptance case through to its resulting state. Judge every request in a case against the state the earlier ones left. Deleting one item twice, for example, also tests the reply for a missing item, and a case that ends with two copies settles that "one copy" means at least one. In every such remark, including an optional suggestion, name the closest case and what it leaves open. Drop the remark if nothing is left open. When the spec already decides the replies and the state, a missing acceptance example is `P3` and compatible with `READY`, unless project rules require that example. When conforming implementations could give different replies or states, the gap is material and requires `REVISE`.
 
 Return:
 

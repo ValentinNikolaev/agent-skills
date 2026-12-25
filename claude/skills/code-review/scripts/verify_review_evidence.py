@@ -46,6 +46,10 @@ TEST_OUTCOME = (
     r"""skipped (?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")"""
 )
 TEST_LINE_RE = re.compile(rf"^{TEST_LABEL}( \.\.\. ({TEST_OUTCOME})?)?$")
+SHORT_LABEL_RE = re.compile(
+    r"((?:FAIL|ERROR): |  )?(?!(?:setUp|tearDown)(?:Class|Module) )"
+    r"(\w+) \(((?:[^\W\d]\w*\.)+[^\W\d]\w*)\)(?=$| \.\.\. | [\[(])"
+)
 SUBTEST_LINE_RE = re.compile(rf"^  {TEST_LABEL} [\[\(].*?[\]\)]( \.\.\. ({TEST_OUTCOME})?)?$")
 DESCRIPTION_RESULT_RE = re.compile(rf"^.+ \.\.\. ({TEST_OUTCOME})$")
 DIAGNOSTIC_TEST_LINE_RE = re.compile(rf"^{TEST_LABEL} \.\.\. .+$")
@@ -219,10 +223,35 @@ def wrapper_run_boundary(lines, following):
     return exits == [0] and any(match and match[4] == "ok" for match in map(TEST_LINE_RE.fullmatch, previous))
 
 
+def qualify_labels(lines):
+    """Rewrite Python 3.10 test labels in the form that later versions print.
+
+    Python 3.10 prints "test_x (module.Class)", later versions add ".test_x".
+    It leaves no outcome for a test with a failed subtest, so such a capture
+    stays ambiguous.
+    """
+    qualified = []
+    for line in lines:
+        match = SHORT_LABEL_RE.match(line)
+        if match and match[3].rsplit(".", 1)[1] != match[2]:
+            line = f"{line[:match.end(3)]}.{match[2]}{line[match.end(3):]}"
+        qualified.append(line)
+    return qualified
+
+
 def parse_log(text, *, go=False):
+    """Read a capture as printed, then as Python 3.10 output if no run is readable."""
+    lines = text.split("\n") if go else text.splitlines()
+    runs = parse_runs(lines, go=go)
+    if go or any(run["tests"] and not run["ambiguous"] for run in runs):
+        return runs
+    older = parse_runs(qualify_labels(lines))
+    return older if any(run["tests"] and not run["ambiguous"] for run in older) else runs
+
+
+def parse_runs(lines, *, go=False):
     """Split a capture into SHA-bound invocations and read their result sections."""
     runs, current, headers = [], None, []
-    lines = text.split("\n") if go else text.splitlines()
     for index, line in enumerate(lines):
         metadata = line.split(" > ", 1)[0]
         status = re.search(r"(?<!\S)git_status=(.*)$", metadata)

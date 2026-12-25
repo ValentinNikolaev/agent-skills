@@ -237,6 +237,7 @@ def recovery_decide(data):
 
 
 def main():
+    sys.stdin.reconfigure(encoding="utf-8-sig")
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--recovery", action="store_true", help="evaluate recovery authority instead of run outcome")
@@ -244,7 +245,7 @@ def main():
     try:
         data = json.load(sys.stdin)
         result = {"next_permissible_action": recovery_decide(data)} if args.recovery else evaluate(data)
-    except (InputError, KeyError, TypeError, json.JSONDecodeError) as error:
+    except (InputError, KeyError, TypeError, UnicodeDecodeError, json.JSONDecodeError) as error:
         print(json.dumps({"error": "INVALID_INPUT", "detail": str(error)}))
         return 2
     print(json.dumps(result, sort_keys=True))

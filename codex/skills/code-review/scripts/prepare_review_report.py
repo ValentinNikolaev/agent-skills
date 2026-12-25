@@ -289,7 +289,7 @@ def main() -> int:
     parser.add_argument("--compact", action="store_true", help="Emit the same report JSON without layout whitespace")
     args = parser.parse_args()
     try:
-        raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8")
+        raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8-sig")
         report = prepare_report(json.loads(raw), depth=args.depth, max_findings=args.max_findings)
     except (OSError, ValueError) as exc:
         print(f"Invalid review report: {exc}", file=sys.stderr)
@@ -300,7 +300,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    # python -I ignores PYTHONUTF8 and PYTHONIOENCODING, so set the output encoding here.
+    # python -I ignores PYTHONUTF8 and PYTHONIOENCODING, so set the encodings here.
+    getattr(sys.stdin, "reconfigure", lambda **_: None)(encoding="utf-8-sig")
     for _stream in (sys.stdout, sys.stderr):
         getattr(_stream, "reconfigure", lambda **_: None)(encoding="utf-8", errors="replace")
     raise SystemExit(main())
