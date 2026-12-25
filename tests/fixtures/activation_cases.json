@@ -5719,6 +5719,15 @@
     ]
   },
   {
+    "id": "review-spec-last-copy-missing-reply",
+    "skill": "review-spec",
+    "category": "indirect",
+    "prompt": "Is this specification ready for implementation? When two copies remain it lets either overlapping deletion win and promises one surviving copy. It never says what the refused request receives. Assess the acceptance criteria.",
+    "expected_skills": [
+      "review-spec"
+    ]
+  },
+  {
     "id": "review-spec-last-copy-negative",
     "skill": "review-spec",
     "category": "negative",
