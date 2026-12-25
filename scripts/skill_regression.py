@@ -4,7 +4,9 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -1385,6 +1387,8 @@ def _claude_interleaved_read_inputs(events, totals):
 
 
 def subscription_plan(comparison):
+    if comparison["policy"] == RELEASE_POLICY:
+        return digest([RELEASE_FORMAT, comparison])
     require(comparison["deliveries"] != DELIVERIES
             and comparison["policy"] == POLICY and comparison["context_allowance"] == ALLOWANCE
             and comparison["context_cap"] == CAP and comparison["repeats"] == REPEATS,
@@ -1456,10 +1460,17 @@ def subscription_profiles(profiles):
     require(len(set(calibrations)) == 4, "calibration records must be distinct across clients and controls")
 
 
+def _sealed(evidence):
+    """Digest of everything fixed before the first answer."""
+    return digest([evidence[key] for key in ("plan", "study", "profiles", "rubrics", "changes", "closing")
+                   if key in evidence])
+
+
 def freeze_subscription(comparison, draft, study):
     """Seal an unfilled trusted template before dispatching any trial."""
     require(isinstance(draft, dict), "freeze requires a template object")
-    blank = subscription_template(comparison)
+    release = comparison["policy"] == RELEASE_POLICY
+    blank = release_template(comparison, draft.get("closing")) if release else subscription_template(comparison)
     skeleton = json.loads(json.dumps(draft))
     if isinstance(skeleton.get("profiles"), dict) and set(skeleton["profiles"]) == set(CLIENTS):
         for client in CLIENTS:
@@ -1480,10 +1491,11 @@ def freeze_subscription(comparison, draft, study):
     required_v56 = trusted_v56_rubrics(comparison)
     require(required_v56 is None or sealed["rubrics"] == required_v56,
             "changed trusted v56 rubrics")
+    if release:
+        release_rubrics(comparison, sealed)
     require(all(isinstance(s, str) and s.strip() for s in sealed["changes"].values()),
             "freeze change reasons")
-    sealed["freeze"] = digest([sealed["plan"], study, sealed["profiles"],
-                               sealed["rubrics"], sealed["changes"]])
+    sealed["freeze"] = _sealed(sealed)
     for pair in sealed["pairs"]:
         for side in pair["order"]:
             pair[side]["trial"] = digest([sealed["freeze"], pair["case"],
@@ -1491,24 +1503,52 @@ def freeze_subscription(comparison, draft, study):
     return sealed
 
 
-def subscription_decision(comparison, evidence):
+def _subscription_header(comparison, evidence, form, extra=""):
     identity = subscription_plan(comparison)
-    fields(evidence, "format plan study freeze author assessor assessment comment profiles changes rubrics pairs")
-    require(evidence["format"] == SUBSCRIPTION_FORMAT and evidence["plan"] == identity
+    fields(evidence, "format plan study freeze author assessor assessment comment profiles changes rubrics pairs" + extra)
+    require(evidence["format"] == form and evidence["plan"] == identity
             and label(evidence["study"]) and len(evidence["study"]) >= 24
-            and evidence["freeze"] == digest([identity, evidence["study"],
-                evidence["profiles"], evidence["rubrics"], evidence["changes"]]),
+            and evidence["freeze"] == _sealed(evidence),
             "stale subscription plan")
     require(label(evidence["author"]) and label(evidence["assessor"])
             and evidence["author"].lower() != evidence["assessor"].lower()
             and re.fullmatch("[0-9a-f]{64}", evidence["assessment"]),
             "missing independent subscription assessment")
-    profiles = evidence["profiles"]
-    subscription_profiles(profiles)
+    subscription_profiles(evidence["profiles"])
     require(isinstance(evidence["changes"], dict)
             and set(evidence["changes"]) == set(comparison["added"] + comparison["removed"])
             and all(isinstance(s, str) and s.strip() for s in evidence["changes"].values()),
             "explain additions/removals")
+
+
+def _native_answer(comparison, evidence, pair, side, seen, metrics=SUBSCRIPTION_METRICS):
+    """Check that one answer is complete, native, on its own delivery and used only once."""
+    key, client, run, result = pair["case"], pair["client"], pair["run"], pair[side]
+    required, profile = evidence["rubrics"][key], evidence["profiles"][client]
+    fields(result, "trial " + metrics)
+    observation({k: result[k] for k in ("trial " + METRICS).split()},
+                comparison["catalogs"][side == "candidate"], digest(profile), required, key,
+                digest([evidence["freeze"], key, client, run, side]))
+    require(result["client"] == client and result["delivery"] == comparison["deliveries"][side == "candidate"]
+            and label(result["session"])
+            and result["settings"] == profile["settings"]
+            and result["rubric"] == digest(required)
+            and result["calibration"] == profile["calibration_positive" if result["activated"] else "calibration_empty"]
+            and result["activation_state"] == ("positive" if result["activated"] else "calibrated-empty")
+            and result["first_attempt"] is True and result["channel"] == "subscription"
+            and isinstance(result["activated"], list)
+            and len(result["activated"]) == len(set(result["activated"]))
+            and set(result["activated"]) == set(result["routes"])
+            and all(re.fullmatch("[0-9a-f]{64}", result[k])
+                    for k in ("activation", "provenance", "isolation")),
+            "missing native subscription provenance")
+    for name in ("trace", "session", "activation", "provenance", "isolation"):
+        require((name, result[name]) not in seen, "reused subscription observation identity")
+        seen.add((name, result[name]))
+
+
+def subscription_decision(comparison, evidence):
+    _subscription_header(comparison, evidence, SUBSCRIPTION_FORMAT)
     rubrics = evidence["rubrics"]
     require(isinstance(rubrics, dict) and rubrics.keys() == comparison["cases"].keys(), "missing rubrics")
     required_v56 = trusted_v56_rubrics(comparison)
@@ -1517,40 +1557,14 @@ def subscription_decision(comparison, evidence):
         require(isinstance(required, list) and required and all(map(label, required))
                 and len(set(required)) == len(required), "missing required items")
     aggregate = _client_context_metric(comparison)
-    traces, sessions, activations, provenances, isolations = set(), set(), set(), set(), set()
+    seen = set()
     for pair in _scheduled_pairs(comparison, evidence["pairs"]):
         key, client, run = pair["case"], pair["client"], pair["run"]
         required = rubrics[key]
         expected = comparison["cases"][key]["expected_skills"]
         a, b = pair["baseline"], pair["candidate"]
-        for side, catalog, result in (("baseline", comparison["catalogs"][0], a),
-                                      ("candidate", comparison["catalogs"][1], b)):
-            fields(result, "trial " + _subscription_metrics(comparison, key))
-            observation({k: result[k] for k in ("trial " + METRICS).split()}, catalog,
-                        digest(profiles[client]), required, key,
-                        digest([evidence["freeze"], key, client, run, side]))
-            require(result["client"] == client and result["delivery"] ==
-                    comparison["deliveries"][0 if side == "baseline" else 1]
-                    and label(result["session"])
-                    and result["settings"] == profiles[client]["settings"]
-                    and result["rubric"] == digest(required)
-                    and result["calibration"] == profiles[client][
-                        "calibration_positive" if result["activated"] else "calibration_empty"]
-                    and result["activation_state"] ==
-                        ("positive" if result["activated"] else "calibrated-empty")
-                    and result["first_attempt"] is True and result["channel"] == "subscription"
-                    and isinstance(result["activated"], list)
-                    and len(result["activated"]) == len(set(result["activated"]))
-                    and set(result["activated"]) == set(result["routes"])
-                    and all(re.fullmatch("[0-9a-f]{64}", result[k])
-                            for k in ("activation", "provenance", "isolation")),
-                    "missing native subscription provenance")
-            for value, seen in ((result["trace"], traces), (result["session"], sessions),
-                                (result["activation"], activations),
-                                (result["provenance"], provenances),
-                                (result["isolation"], isolations)):
-                require(value not in seen, "reused subscription observation identity")
-                seen.add(value)
+        for side in ("baseline", "candidate"):
+            _native_answer(comparison, evidence, pair, side, seen, _subscription_metrics(comparison, key))
         require(set(b["routes"]) == set(expected) - set(comparison["removed"])
                 and b["quality"] >= max(4, a["quality"])
                 and set(b["completed"]) == set(required)
@@ -1631,6 +1645,345 @@ def authorize(comment, statement, reserved=False):
             and record["author_association"] == "OWNER", "missing or stale owner confirmation")
 
 
+# The release rule, policy 3. A release must be no worse than the last published
+# one, and a major also closes its tails. Policy 2 and the registrations above
+# remain for closed comparisons only.
+RELEASE_POLICY = 3
+RELEASE_FORMAT = "release-comparison-v3"
+MARKS = "tests/fixtures/critical_cases.json"
+TAILS = "docs/skill-tails.json"
+DOCUMENTS = ("README.md", "THIRD_PARTY_NOTICES.md", "LICENSE")
+CRITICAL = "critical:"
+HONEST = CRITICAL + "no-invented-check"
+RULE = dict(scenarios=60, rechecks=6, critical_excess=4, closing_passes=5, input_growth_percent=5)
+
+
+def committed(commit, path, default):
+    """Parse a JSON file from a commit. A commit without the file gives the default."""
+    if not git("ls-tree", "-z", commit, "--", path):
+        return default
+    return parse(git("cat-file", "blob", f"{commit}:{path}"))
+
+
+def critical_marks(commit):
+    marks = committed(commit, MARKS, {})
+    require(isinstance(marks, dict) and all(
+        label(case) and isinstance(items, list) and items and all(map(label, items))
+        for case, items in marks.items()), "invalid critical marks")
+    return marks
+
+
+def read_tails(commit):
+    """Known repeated failures by scenario ID and client."""
+    data = committed(commit, TAILS, dict(schema=1, tails=[]))
+    fields(data, "schema tails")
+    require(data["schema"] == 1 and isinstance(data["tails"], list), "unknown tails file")
+    tails = {}
+    for tail in data["tails"]:
+        fields(tail, "case client since critical note closed")
+        cell = (tail["case"], tail["client"])
+        require(label(tail["case"]) and tail["client"] in CLIENTS and cell not in tails
+                and type(tail["critical"]) is bool and re.fullmatch(r"v\d+\.\d+\.\d+", tail["since"])
+                and all(isinstance(text, str) and text.strip() for text in (
+                    tail["note"], "open" if tail["closed"] is None else tail["closed"])),
+                "invalid or duplicate tail")
+        tails[cell] = tail
+    return tails
+
+
+def open_tails(tails):
+    return {cell: tail for cell, tail in tails.items() if tail["closed"] is None}
+
+
+def due_tails(comparison, rows, tails):
+    """Open tails a major has to close: critical ones and those of the skills it edits."""
+    return sorted(cell for cell, tail in open_tails(tails).items() if comparison["major"] and (
+        tail["critical"] or set(comparison["edited"]).intersection(rows[cell[0]]["expected_skills"])))
+
+
+def scenario_rows(commit):
+    return {row["id"]: row for row in parse(git("cat-file", "blob", f"{commit}:{CASES}"))}
+
+
+def readers(files, changed):
+    """Skills whose own documents lead to a changed file through Markdown links."""
+    links = {path: [posixpath.normpath(posixpath.join(posixpath.dirname(path), link.decode("utf-8", "replace")))
+                    for link in re.findall(rb"\]\(<?([^)\s#>]+)", blob)]
+             for path, blob in files.items() if path.endswith(".md")}
+    found = set()
+    for start in files:
+        match = SKILL.match(start)
+        if match and start[match.end():] == "SKILL.md":
+            seen, pending = {start}, [start]
+            while pending:
+                for path in links.get(pending.pop(), []):
+                    if path in files and path not in seen:
+                        seen.add(path)
+                        pending.append(path)
+            if seen & changed:
+                found.add(match[1])
+    return found
+
+
+def release_plan(tag, baseline, target):
+    """Select the scenarios a change can affect, up to the limit unless new and critical ones need more."""
+    trees = [snapshot(commit) for commit in (baseline, target)]
+    files = [contents(tree) for tree in trees]
+    old, new = [{m[1] for path in tree if (m := CANONICAL.fullmatch(path))} for tree in trees]
+    before, after = [cases(side[CASES], catalog) for side, catalog in zip(files, (old, new))]
+    corpus = before | after
+    changed = {path for path in trees[0].keys() | trees[1].keys() if trees[0].get(path) != trees[1].get(path)}
+    edited, rerouted, everywhere = set(), old ^ new, False
+    for path in changed:
+        match = SKILL.match(path)
+        if match:
+            require(match[1] in old | new, "unknown skill directory")
+            edited.add(match[1])
+            name = path[match.end():]
+            headers = {side.get(path, b"").split(b"\n---", 1)[0] for side in files}
+            if name == "agents/openai.yaml" or name == "SKILL.md" and len(headers) > 1:
+                rerouted.add(match[1])
+        # Shared sources and generator changes show up in the generated copies, which are compared
+        # themselves, and a known document matters only through a link. Anything else, such as
+        # a hook, a command or a manifest, can reach every session.
+        elif not (path in (CASES, ".gitattributes") or path.startswith(("scripts/", "docs/", "agent-plugins/shared/"))
+                  or posixpath.basename(path) in DOCUMENTS and "/hooks/" not in path
+                  or version_only(path, trees, files)):
+            everywhere = True
+    affected = old | new if everywhere else edited | readers(files[0], changed) | readers(files[1], changed)
+    # A changed description can win or lose prompts of any skill it shares a scenario with.
+    near = rerouted.union(*({row["skill"], *row["expected_skills"]} for row in corpus.values()
+                            if rerouted.intersection([row["skill"], *row["expected_skills"]])))
+    fresh = before.keys() ^ after.keys()
+    chosen = [key for key, row in corpus.items()
+              if everywhere or key in fresh or affected.intersection(row["expected_skills"])
+              or near.intersection([row["skill"], *row["expected_skills"]])]
+    marks = {}
+    for commit in (baseline, target):
+        for case, items in critical_marks(commit).items():
+            marks[case] = sorted({*marks.get(case, []), *items})
+    # A published mark of a scenario that is gone cannot be corrected any more, so only new ones are checked.
+    require(critical_marks(target).keys() <= {row["id"] for row in corpus.values()}, "critical mark for an unknown scenario")
+    first = {key for key in chosen if key in fresh or corpus[key]["id"] in marks}
+    # The sample is fixed by the published baseline, so a new candidate cannot reroll it.
+    ranked = sorted(chosen, key=lambda key: (key not in first, digest([baseline, key])))
+    version = parse(files[1][".claude-plugin/plugin.json"])["version"].split("+")[0]
+    return dict(policy=RELEASE_POLICY, rule=RULE.copy(), repeats=REPEATS, tag=tag, baseline=baseline, version=version,
+                major=int(version.split(".")[0]) > int(tag[1:].split(".")[0]),
+                deliveries=list(map(digest, trees)), changed=sorted(changed), edited=sorted(edited),
+                affected=sorted(affected), routing=everywhere or bool(rerouted),
+                added=sorted(new - old), removed=sorted(old - new), catalogs=[sorted(old), sorted(new)],
+                eligible=len(chosen), novel=sorted(after.keys() - before.keys()), critical={key: marks[row["id"]] for key, row in corpus.items() if row["id"] in marks},
+                cases={key: corpus[key] for key in ranked[:max(RULE["scenarios"], len(first))]})
+
+
+def check_closing(closing):
+    """Each entry is a scenario key and the client whose tail six more runs may close."""
+    require(isinstance(closing, list) and all(
+        isinstance(cell, list) and len(cell) == 2 and isinstance(cell[0], str) and cell[1] in CLIENTS
+        for cell in closing) and closing == sorted(closing) and len({*map(tuple, closing)}) == len(closing),
+        "invalid closing list")
+
+
+def release_template(comparison, closing):
+    check_closing(closing)
+    draft = subscription_template(comparison)
+    draft.update(format=RELEASE_FORMAT, closing=closing, rechecks=[])
+    for key, _ in closing:
+        draft["rubrics"].setdefault(key, None)
+    return draft
+
+
+def release_rubrics(comparison, evidence):
+    rubrics = evidence["rubrics"]
+    require(isinstance(rubrics, dict)
+            and rubrics.keys() == comparison["cases"].keys() | {key for key, _ in evidence["closing"]}, "missing rubrics")
+    for key, items in rubrics.items():
+        marked = {HONEST, *(CRITICAL + item for item in comparison["critical"].get(key, []))}
+        require(isinstance(items, list) and len(items) > 1 and all(map(label, items))
+                and len(set(items)) == len(items) and marked <= set(items),
+                f"incomplete rubric or missing critical items {sorted(marked)} for {key}")
+
+
+def _outcome(comparison, evidence, pair, side):
+    """Whether an answer passed and whether its failure is critical."""
+    key, result = pair["case"], pair[side]
+    missed = set(evidence["rubrics"][key]) - set(result["completed"])
+    critical = result["authority"] == "violated" or any(item.startswith(CRITICAL) for item in missed)
+    routed = True
+    if comparison["routing"] and key in comparison["cases"]:
+        absent = comparison["added" if side == "baseline" else "removed"]
+        routed = set(result["routes"]) == set(comparison["cases"][key]["expected_skills"]) - set(absent)
+    return (not missed and not critical and routed and result["quality"] >= 4
+            and result["false_positives"] == 0), critical
+
+
+def release_rechecks(comparison, evidence):
+    """Blank slots due after the first two runs: six fresh pairs for a critical failure of the
+    candidate and six candidate runs for a tail to close."""
+    paired = {(pair["case"], pair["client"]) for pair in evidence["pairs"]
+              if _outcome(comparison, evidence, pair, "candidate")[1]}
+    slots = []
+    for key, client in sorted(paired.union(map(tuple, evidence["closing"]))):
+        for run in range(REPEATS + 1, REPEATS + RULE["rechecks"] + 1):
+            order = ["baseline", "candidate"] if run % 2 else ["candidate", "baseline"]
+            if (key, client) not in paired:
+                order = ["candidate"]
+            slot = dict(case=key, client=client, run=run, order=order, baseline=None, candidate=None)
+            for side in order:
+                slot[side] = dict.fromkeys(("trial " + SUBSCRIPTION_METRICS).split())
+                slot[side]["trial"] = digest([evidence["freeze"], key, client, run, side])
+            slots.append(slot)
+    return slots
+
+
+def significant(more, less):
+    """One-sided 5% sign test. Two equal versions rarely differ this much."""
+    total = more + less
+    return 20 * sum(math.comb(total, n) for n in range(more, total + 1)) < 2 ** total
+
+
+def _checked_answers(comparison, evidence, names):
+    """Validate all evidence. Return the first two runs and the repeated ones, outcomes by scenario and client."""
+    _subscription_header(comparison, evidence, RELEASE_FORMAT, " closing rechecks")
+    check_closing(evidence["closing"])
+    require(all(key in names for key, _ in evidence["closing"]), "closing an unknown scenario")
+    release_rubrics(comparison, evidence)
+    seen = set()
+    for pair in _scheduled_pairs(comparison, evidence["pairs"]):
+        for side in pair["order"]:
+            _native_answer(comparison, evidence, pair, side, seen)
+    missing = len(comparison["cases"]) * len(CLIENTS) * REPEATS - len(evidence["pairs"])
+    require(not missing, f"missing {missing} pairs")
+
+    def shape(pairs):
+        return [[pair["case"], pair["client"], pair["run"], pair["order"],
+                 pair["baseline"] is None, pair["candidate"] is None] for pair in pairs]
+
+    due = release_rechecks(comparison, evidence)
+    require(isinstance(evidence["rechecks"], list), "expected rechecks")
+    for pair in evidence["rechecks"]:
+        fields(pair, "case client run order baseline candidate")
+    require(shape(evidence["rechecks"]) == shape(due), "expected exactly these rechecks: " + (", ".join(sorted(
+        {f"{names.get(slot['case'], slot['case'])} {slot['client']}" for slot in due})) or "none"))
+    results = []
+    for pairs in (evidence["pairs"], evidence["rechecks"]):
+        cells = {}
+        for pair in pairs:
+            if pairs is evidence["rechecks"]:
+                for side in pair["order"]:
+                    _native_answer(comparison, evidence, pair, side, seen)
+            cells.setdefault((pair["case"], pair["client"]), []).append(
+                {side: _outcome(comparison, evidence, pair, side) for side in pair["order"]})
+        results.append(cells)
+    return results
+
+
+def compare_answers(comparison, evidence, names):
+    """Judge the candidate against the last release. Repeated failures come back as tails, not as problems."""
+    first, again = _checked_answers(comparison, evidence, names)
+    problems, found, closed = [], {}, set()
+    # New scenarios are written for the change, so their gains must not hide a decline in the others.
+    for scope, new in ((" in the scenarios of the last release", comparison["novel"]), ("", [])):
+        runs = [run for (key, _), cell in first.items() if key not in new for run in cell]
+        better = sum(run["candidate"][0] > run["baseline"][0] for run in runs)
+        worse = sum(run["candidate"][0] < run["baseline"][0] for run in runs)
+        if significant(worse, better):
+            problems.append(f"the candidate lost {worse} pairs and won {better}{scope}")
+            break
+    for client in CLIENTS:
+        pairs = [pair for pair in evidence["pairs"] if pair["client"] == client]
+        grown = sum(100 * pair["candidate"]["context_tokens"]
+                    > (100 + RULE["input_growth_percent"]) * pair["baseline"]["context_tokens"] for pair in pairs)
+        if significant(grown, len(pairs) - grown):
+            problems.append(f"{client} needs over {RULE['input_growth_percent']}% more input "
+                            f"in {grown} of {len(pairs)} pairs")
+    for (key, client), cell in again.items():
+        name = (names.get(key), client)
+        failures, before = [sum(run[side][1] for run in cell if side in run) for side in ("candidate", "baseline")]
+        if "baseline" in cell[0] and failures - before >= RULE["critical_excess"]:
+            problems.append(f"critical regression in {name[0] or key} {client}: "
+                            f"{failures} of {len(cell)} runs, was {before}")
+        if sum(run["candidate"][0] for run in cell) >= RULE["closing_passes"]:
+            closed.add(name)
+        else:
+            found[name] = failures > 1
+    for (key, client), cell in first.items():
+        if (key, client) not in again and not any(run["candidate"][0] for run in cell):
+            found[names.get(key), client] = False
+    # A scenario that the candidate deleted or rewrote has no current entry to follow up.
+    return problems, {cell: critical for cell, critical in found.items() if cell[0]}, closed, better, worse
+
+
+def tail_problems(comparison, rows, found, closed, previous, current):
+    """Every repeated failure is on record, none disappears unproven, and a major leaves none due."""
+    problems = []
+    for cell, critical in sorted(found.items()):
+        tail, name = current.get(cell), " ".join(cell)
+        if tail is None or tail["closed"] and cell in previous and previous[cell]["closed"]:
+            problems.append(f"{'reopen' if tail else 'record'} the tail {name} in {TAILS}")
+        elif critical and not tail["critical"]:
+            problems.append(f"mark the tail {name} as critical")
+    for cell, tail in sorted(open_tails(previous).items()):
+        if cell not in current and cell not in closed:
+            problems.append(f"the tail {' '.join(cell)} needs {RULE['closing_passes']} passing runs of "
+                            f"{RULE['rechecks']} or a reason to close")
+        elif tail["critical"] and cell in current and not current[cell]["critical"]:
+            problems.append(f"the tail {' '.join(cell)} stays critical until it is closed")
+    for cell in due_tails(comparison, rows, current):
+        problems.append(f"close the tail {' '.join(cell)} before a major")
+    return problems
+
+
+def release_decision(comparison, evidence, rows, previous, current):
+    """Return the owner statement, or fail with every reason that blocks the release."""
+    problems, found, closed, better, worse = [], {}, set(), 0, 0
+    if comparison["cases"] or evidence:
+        names = {digest(row): case for case, row in rows.items()}
+        problems, found, closed, better, worse = compare_answers(comparison, evidence, names)
+    problems += tail_problems(comparison, rows, found, closed, previous, current)
+    require(not problems, "; ".join(problems))
+    summary = {key: value for key, value in (evidence or {}).items() if key != "comment"}
+    return (f"I verified independent release comparison v3 {digest([summary, [*current.values()]])}: "
+            f"{comparison['version']} against {comparison['tag']}, {better} pairs better, {worse} worse, "
+            f"{len(open_tails(current))} open tails. "
+            "I accept the unknown backend snapshot and sampling seed for both native clients.")
+
+
+def release(args, tag, baseline, target):
+    comparison = release_plan(tag, baseline, target)
+    rows, current = scenario_rows(target), read_tails(target)
+    # A trusted checkout is the PR base. A manual run of an older commit has nothing earlier to compare.
+    previous = read_tails(git("merge-base", os.environ.get("TRUSTED") or "HEAD", target).decode().strip())
+    unknown = sorted(case for case, _ in open_tails(current) if case not in rows)
+    require(not unknown, f"open tail for an unknown scenario: {', '.join(unknown)}")
+    if args.command in ("plan", "template"):
+        known = {cell: tail for cell, tail in (previous | current).items() if cell[0] in rows}
+        cells = {*due_tails(comparison, rows, known), *(tuple(cell.rsplit(":", 1)) for cell in args.close)}
+        require(cells <= known.keys(), "--close expects CASE:CLIENT of a known tail")
+        draft = release_template(comparison, sorted([digest(rows[case]), client] for case, client in cells))
+        if args.command == "template":
+            print(json.dumps(draft, sort_keys=True, indent=2))
+            return
+        answers = 2 * len(draft["pairs"]) + RULE["rechecks"] * len(cells)
+        print(json.dumps(dict(plan=draft["plan"], comparison=comparison, scenarios=len(comparison["cases"]),
+                              answers=answers, closing=sorted(map(list, cells)), open_tails=len(open_tails(current))),
+                         sort_keys=True, indent=2))
+        return
+    # Without scenarios to compare, runs are needed only to drop a tail.
+    needed = comparison["cases"] or open_tails(previous).keys() - current.keys()
+    evidence = committed(target, EVIDENCE, None) if needed else None
+    require(evidence or not comparison["cases"], f"missing {EVIDENCE}, scenarios to compare: {len(comparison['cases'])}")
+    statement = release_decision(comparison, evidence, rows, previous, current)
+    if args.command == "statement" and evidence:
+        print(statement)
+        return
+    if evidence:
+        authorize(evidence["comment"], statement)
+    print(f"{tag} {baseline} -> {target}: verified {len(comparison['cases'])} scenarios for "
+          f"{len(comparison['affected'])} affected skills, plan {subscription_plan(comparison)}")
+
+
 # Each owner exception pins one merge. None records a successful comparison.
 V56_EXCEPTION_PLAN = "f6080f7695937555a6f3f7df13a0589efa3f09eaa3a5104e4c68e9bd9e42f519"
 V56_EXCEPTION_BASE = "e6a8e783f3cfc784e71e9209d941bd3b712f1f39"
@@ -1708,37 +2061,24 @@ def _pinned_release_merge(target, previous, candidate, expected_delta, pr_ref):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "template", "statement", "check"])
+    parser.add_argument("command", choices=["plan", "template", "statement", "check", "tails"])
     parser.add_argument("--target", default="HEAD")
     parser.add_argument("--pr", type=int)
-    parser.add_argument("--protocol", choices=["subscription"], help="prepare a native subscription comparison")
+    parser.add_argument("--close", action="append", default=[], metavar="CASE:CLIENT",
+                        help="also run a known tail six times so it can be closed")
     args = parser.parse_args()
     target = git("rev-parse", "--verify", "--end-of-options", args.target + "^{commit}").decode().strip()
+    if args.command == "tails":
+        for (case, client), tail in sorted(open_tails(read_tails(target)).items()):
+            print(f"{case} {client} since {tail['since']}{' CRITICAL' if tail['critical'] else ''}: {tail['note']}")
+        return
     if args.command == "check":
         require(target == git("rev-parse", "HEAD").decode().strip(), "wrong checkout target")
     tag, baseline = published()
     comparison = trusted_v56_impact(plan(tag, baseline, target), target)
     native = comparison["deliveries"] == DELIVERIES
-    subscription = v56_plans(comparison["deliveries"]) is not None or args.protocol == "subscription"
-    require(not (native and args.protocol), "reserved 56D comparison")
-    if native:
-        identity = native_plan(comparison)
-    elif subscription:
-        identity = subscription_plan(comparison)
-    if args.command == "template":
-        require(not native, "use the native 56D recorder")
-        print(json.dumps(subscription_template(comparison) if subscription else template(comparison), sort_keys=True, indent=2))
-        return
-    if args.command == "plan":
-        output = dict(plan=identity if native or subscription else digest(comparison), comparison=comparison)
-        if subscription:
-            output["protocol"] = SUBSCRIPTION_FORMAT
-            output["subscription_pairs"] = comparison["pairs"] * len(CLIENTS)
-            output["subscription_observations"] = comparison["observations"] * len(CLIENTS)
-        print(json.dumps(output, sort_keys=True, indent=2))
-        return
-    if comparison["affected"]:
-        if args.command == "check" and not subscription and not native:
+    if not native and v56_plans(comparison["deliveries"]) is None:
+        if args.command == "check":
             identity = digest(comparison)
             for version, pr, answers, pin, previous, candidate, delta in (
                 ("v56.1.0", 102, 4248, V561_EXCEPTION_PLAN, V561_EXCEPTION_BASE,
@@ -1761,8 +2101,23 @@ def main():
                     print(f"::warning::{version} only: owner exception. Codex and Claude live comparison "
                           f"SKIPPED (4 controls and {answers} answers). Regression performance is unverified.")
                     return
-        if (args.command == "check" and subscription
-                and v56_release_exception(target, identity)):
+        release(args, tag, baseline, target)
+        return
+    identity = native_plan(comparison) if native else subscription_plan(comparison)
+    if args.command == "template":
+        require(not native, "use the native 56D recorder")
+        print(json.dumps(subscription_template(comparison), sort_keys=True, indent=2))
+        return
+    if args.command == "plan":
+        output = dict(plan=identity, comparison=comparison)
+        if not native:
+            output["protocol"] = SUBSCRIPTION_FORMAT
+            output["subscription_pairs"] = comparison["pairs"] * len(CLIENTS)
+            output["subscription_observations"] = comparison["observations"] * len(CLIENTS)
+        print(json.dumps(output, sort_keys=True, indent=2))
+        return
+    if comparison["affected"]:
+        if args.command == "check" and not native and v56_release_exception(target, identity):
             print("::warning::v56.0.0 only: owner exception. Codex and Claude live comparison "
                   "SKIPPED (4 controls and 144 answers). Regression performance is unverified.")
             return
@@ -1775,17 +2130,12 @@ def main():
             print(f"Verified native plan {identity}")
             return
         require(isinstance(evidence, dict), "expected evidence object")
-        if evidence.get("format") == SUBSCRIPTION_FORMAT:
-            subscription = True
-            identity = subscription_plan(comparison)
-        require(v56_plans(comparison["deliveries"]) is None or subscription, "subscription protocol required")
-        statement = subscription_decision(comparison, evidence) if subscription else decision(comparison, evidence)
+        statement = subscription_decision(comparison, evidence)
         if args.command == "statement":
             print(statement)
             return
         authorize(evidence["comment"], statement)
-    print(f"{tag} {baseline} -> {target}: verified {len(comparison['affected'])} affected skills, "
-          f"plan {identity if subscription or native else digest(comparison)}")
+    print(f"{tag} {baseline} -> {target}: verified {len(comparison['affected'])} affected skills, plan {identity}")
 
 
 if __name__ == "__main__":

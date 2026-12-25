@@ -59,6 +59,7 @@ class Comparison(unittest.TestCase):
                            "other": "standalone"}.items():
             self.skill(name, body)
             self.rows.extend(cases(name))
+        self.write(".claude-plugin/plugin.json", json.dumps(dict(version="55.1.0+claude.1")))
         self.base = self.commit()
 
     @staticmethod
@@ -368,15 +369,14 @@ class Comparison(unittest.TestCase):
         record = dict(id=42, body=statement, author_association="OWNER", user=dict(id=435393, type="User"))
         self.write("skill-regression.json", json.dumps(evidence))
         self.assertEqual(comparison, self.compare())
-        with patch.object(gate, "published", return_value=("v55.1.0", self.base)), \
-                patch.object(gate, "api", return_value=record) as api, patch.object(sys, "argv", ["gate", "check"]):
-            gate.main()
+        with patch.object(gate, "api", return_value=record) as api:
+            gate.authorize(42, statement)
             api.assert_called_once_with("issues/comments/42")
             for changes in (dict(id=41), dict(body=statement+"."), dict(author_association="MEMBER"),
                             dict(user=dict(id=1, type="User"))):
                 api.return_value = dict(record, **changes)
                 with self.assertRaisesRegex(ValueError, "confirmation"):
-                    gate.main()
+                    gate.authorize(42, statement)
             api.return_value = record
             evidence["pairs"][0]["candidate"]["context_tokens"] = 800
             with self.assertRaisesRegex(ValueError, "confirmation"):

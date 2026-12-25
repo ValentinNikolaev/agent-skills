@@ -119,11 +119,17 @@ evaluation. These tests validate examples, not model routing or skill effectiven
 
 ## Check for skill regressions
 
-After committing your change, run `python -I scripts/skill_regression.py plan` from
-a trusted checkout. If the plan lists affected skills, follow the
-[comparison and owner confirmation steps](scripts/skill-regression.md) before
-merging. Validation and both release paths check the committed evidence.
+A release must be no worse than the last one under the
+[release rule](scripts/skill-regression.md#release-rule). After committing your
+change, run `python -I scripts/skill_regression.py plan` from a trusted checkout.
+If the plan selects scenarios, follow the
+[comparison and owner confirmation steps](scripts/skill-regression.md#run-a-comparison)
+before merging. Validation and both release paths check the committed evidence.
 An unchanged delivery needs no evaluation.
+
+If a new scenario can expose a data loss, an invented check, a wrong approval or
+an exceeded authority, mark its rubric items in
+[`tests/fixtures/critical_cases.json`](tests/fixtures/critical_cases.json).
 
 ## Pull Requests
 

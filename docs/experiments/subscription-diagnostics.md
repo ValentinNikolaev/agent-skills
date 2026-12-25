@@ -47,6 +47,8 @@ decision and separately checks schedule, profiles, candidate floors, first
 attempts, channel and context. A partial assessment still fails the full
 decision. The first rejection inside a compound gate can hide related defects.
 The diagnostic covers independent checks, not all possible failure causes.
+`--study` applies the [closed protocols](../../scripts/skill-regression.md#closed-protocols).
+It reports wrong answers that the release rule accepts.
 
 Group findings by cause and fix them together. Recheck affected paths only.
 The original native observer and independent assessor still verify exact

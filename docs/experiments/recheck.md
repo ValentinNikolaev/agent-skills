@@ -65,8 +65,10 @@ including the merge revision where applicable. Review binding is a digest of the
 two pinned commit IDs, which fix both sides of the comparison. The command does
 not simulate a merge or authenticate a review report.
 
-The checklist uses the trusted local `scripts/skill_regression.py` policy and
-shows its policy number and source hash. The plan digest is the ordinary digest
+The checklist uses policy 2 from the trusted local `scripts/skill_regression.py` and
+shows its policy number and source hash. For a comparison under the
+[release rule](../../scripts/skill-regression.md#release-rule) run `plan` on the new
+candidate instead. The plan digest is the ordinary digest
 of the comparison, including for the reserved native delivery. That reservation
 has additional exact registration and candidate requirements, so a change to its
 base/head triggers manual gate verification. Follow the
