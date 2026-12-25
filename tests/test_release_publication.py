@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import ast
 import json
 import hashlib
 import os
+import re
 import subprocess
 import tarfile
 import sys
@@ -15,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import release_publication as publication  # noqa: E402
+from validate_skills import imported_modules  # noqa: E402
 
 
 class FakeProvider:
@@ -375,8 +378,33 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/master'", manual)
         for name in ("manual-release.yml", "regenerate-skills.yml"):
             workflow = (root / ".github/workflows" / name).read_text(encoding="utf-8")
-            self.assertIn("ref: ac2235f621515bc651dc63b2732b7acec4f79d93", workflow)
+            self.assertRegex(workflow, r"(?m)^ +ref: [0-9a-f]{40}$")
             self.assertIn("preparation_attempt", workflow)
+
+    def test_the_pinned_publisher_has_the_current_scripts(self):
+        root = Path(__file__).resolve().parents[1]
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+        if git("rev-parse", "HEAD").returncode:
+            self.skipTest("needs a Git checkout")
+        workflows = "".join((root / ".github/workflows" / name).read_text(encoding="utf-8")
+                            for name in ("manual-release.yml", "regenerate-skills.yml"))
+        pin, *others = re.findall(r"^ +ref: ([0-9a-f]{40})$", workflows, re.M)
+        self.assertEqual(others, [pin], "Both workflows must pin the same commit.")
+        guide = "See docs/release-publication-recovery.md."
+        self.assertEqual(git("merge-base", "--is-ancestor", pin, "HEAD").returncode, 0,
+                         f"The pinned commit {pin} is not in this history. {guide}")
+        scripts, pending = set(), {"release_publication"}
+        while pending:
+            path = root / f"scripts/{pending.pop()}.py"
+            if path.is_file() and path not in scripts:
+                scripts.add(path)
+                pending |= imported_modules(ast.parse(path.read_text(encoding="utf-8")))
+        changed = git("diff", "--name-only", pin, "--", *map(str, scripts))
+        self.assertEqual((changed.returncode, changed.stdout), (0, ""),
+                         f"The publisher still runs the scripts of {pin}. Move the pin. {guide}")
 
 
 if __name__ == "__main__":
