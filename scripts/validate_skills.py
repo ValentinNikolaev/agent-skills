@@ -15,6 +15,7 @@ from typing import Iterable, Sequence
 
 import generate_skill_wrappers as wrappers
 import thematic_marketplace
+from build_release_notes import note_path, parse_note
 
 ALLOWED_FRONTMATTER_KEYS = {"name", "description"}
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -680,6 +681,28 @@ def validate_plugin_ownership(
     return errors
 
 
+def validate_release_note(repo_root: Path) -> list[str]:
+    """Require a valid note for a version that will be published, so for all but a patch."""
+    manifests = [repo_root / f".{platform}-plugin/plugin.json" for platform in ("claude", "codex")]
+    if not any(manifest.is_file() for manifest in manifests):
+        return []
+    try:
+        version = wrappers.combined_release_version(
+            *(json.loads(manifest.read_text(encoding="utf-8"))["version"] for manifest in manifests)
+        )
+        note = repo_root / note_path(version)
+        if note.is_file():
+            parse_note(note.read_bytes(), version)
+            return []
+    except (OSError, ValueError, wrappers.GenerationError) as exc:
+        return [str(exc)]
+    major_minor, patch = version.rsplit(".", 1)
+    if any((repo_root / note_path(f"{major_minor}.{earlier}")).is_file() for earlier in range(int(patch))):
+        return []
+    return [f"{note_path(version)}: this version will be published and has no release note; "
+            "see 'Release notes' in scripts/README.md"]
+
+
 def validate_repository(repo_root: Path) -> list[str]:
     source_root = repo_root / "agent-plugins" / "skills"
     errors: list[str] = []
@@ -708,6 +731,7 @@ def validate_repository(repo_root: Path) -> list[str]:
                     path, f"shared/{path.relative_to(shared_root).as_posix()}", frozenset()))
     errors.extend(validate_memory_family(source_root))
     errors.extend(validate_activation_cases(repo_root, (skill.name for skill in skills)))
+    errors.extend(validate_release_note(repo_root))
     for required_notice in (
         repo_root / "THIRD_PARTY_NOTICES.md",
         source_root / "code-review" / "LICENSE.addyosmani-agent-skills",

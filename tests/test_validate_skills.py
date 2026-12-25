@@ -115,6 +115,48 @@ class RoutingBudgetTests(unittest.TestCase):
             self.assertIn("1 error(s)", result.stderr)
 
 
+class ReleaseNoteTests(unittest.TestCase):
+    def errors(self, version: str, **notes: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for platform in ("claude", "codex"):
+                manifest = root / f".{platform}-plugin/plugin.json"
+                manifest.parent.mkdir()
+                manifest.write_text(
+                    json.dumps({"version": f"{version}+{platform}.20261225000000"}), encoding="utf-8"
+                )
+            (root / "docs/releases").mkdir(parents=True)
+            for tag, heading in {"v56.7.0": "v56.7.0: Earlier release", **notes}.items():
+                (root / f"docs/releases/{tag}.md").write_text(f"# {heading}\n\nText.\n", encoding="utf-8")
+            return validator.validate_release_note(root)
+
+    def test_a_new_major_or_minor_needs_its_note(self) -> None:
+        for version in ("57.0.0", "56.8.0", "57.0.1"):
+            with self.subTest(version=version):
+                [error] = self.errors(version)
+                self.assertIn(f"docs/releases/v{version}.md: this version will be published", error)
+                self.assertEqual(self.errors(version, **{f"v{version}": f"v{version}: Headline"}), [])
+
+    def test_a_patch_is_not_published_and_needs_no_note(self) -> None:
+        self.assertEqual(self.errors("56.7.0"), [])
+        self.assertEqual(self.errors("56.7.1"), [])
+
+    def test_a_note_under_the_wrong_name_or_heading_fails(self) -> None:
+        [error] = self.errors("57.0.0", **{"v57.0.1": "v57.0.1: Headline"})
+        self.assertIn("docs/releases/v57.0.0.md: this version will be published", error)
+        [error] = self.errors("57.0.0", **{"v57.0.0": "v56.7.0: Copied heading"})
+        self.assertIn("docs/releases/v57.0.0.md: the first line must be", error)
+
+    def test_the_repository_check_includes_the_note(self) -> None:
+        with (
+            mock.patch.object(validator, "validate_skill", return_value=[]),
+            mock.patch.object(validator, "scan_local_paths", return_value=[]),
+            mock.patch.object(validator, "note_path", return_value="docs/releases/none.md"),
+        ):
+            [error] = validator.validate_repository(REPO_ROOT)
+        self.assertIn("docs/releases/none.md: this version will be published", error)
+
+
 class LocalPathScanTests(unittest.TestCase):
     def scan(self, text: str, denylist: tuple[str, ...] = ()) -> list[str]:
         with tempfile.TemporaryDirectory() as temporary:

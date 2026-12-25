@@ -52,13 +52,13 @@ def gh(*args: str) -> dict:
 
 def gh_release(tag: str) -> dict | None:
     result = subprocess.run(["gh", "release", "view", tag, "--json",
-                             "databaseId,body,isDraft,targetCommitish,assets"], capture_output=True)
+                             "databaseId,name,body,isDraft,targetCommitish,assets"], capture_output=True)
     if result.returncode:
         if b"not found" in result.stderr.lower():
             return None
         raise ValueError(result.stderr.decode(errors="replace"))
     data = json.loads(result.stdout)
-    return {"id": data["databaseId"], "body": data["body"],
+    return {"id": data["databaseId"], "title": data["name"], "body": data["body"],
             "draft": data["isDraft"], "target_commitish": data["targetCommitish"],
             "assets": data["assets"]}
 
@@ -78,10 +78,11 @@ def prepare(repo: Path, output: Path, target: str, run: str, attempt: str,
     version = combined_release_version(*versions)
     output.mkdir(parents=True, exist_ok=True)
     package(repo, output, version)
+    title, body = render_notes(version, target)
     notes = output / "release-notes.md"
-    notes.write_text(render_notes("all", version, target), encoding="utf-8", newline="\n")
+    notes.write_text(body, encoding="utf-8", newline="\n")
     assets = {p.name: digest(p) for p in output.glob("*.tar.gz")}
-    manifest = {"target": target, "version": version, "workflow": workflow,
+    manifest = {"target": target, "version": version, "title": title, "workflow": workflow,
                 "run": run, "attempt": attempt, "assets": assets,
                 "notes_sha256": digest(notes)}
     if workflow == "automatic":
@@ -126,7 +127,7 @@ def verify(repo: Path, prepared: Path, target: str, run: str, attempt: str,
         notes = prepared / "release-notes.md"
         if digest(notes) != manifest.get("notes_sha256"):
             raise ValueError("Release notes changed in transit")
-        if notes.read_text(encoding="utf-8") != render_notes("all", version, target):
+        if (manifest.get("title"), notes.read_text(encoding="utf-8")) != render_notes(version, target):
             raise ValueError("Release notes differ from trusted generation")
     return manifest
 
@@ -173,6 +174,7 @@ def publish(prepared: Path, manifest: dict) -> None:
     version = manifest["version"]
     tag = f"v{version}"
     target = manifest["target"]
+    title = manifest["title"]
     # A release for a newer major/minor blocks delayed work, even after a
     # workflow run has been superseded. Both entry paths use this guard.
     releases = gh("repos/{owner}/{repo}/releases?per_page=100")
@@ -199,6 +201,8 @@ def publish(prepared: Path, manifest: dict) -> None:
             recorded.get(key) != manifest[key] for key in ("target", "version", "notes_sha256")
         ):
             raise ValueError("Existing release provenance or notes conflict")
+        if value.get("title") != title:
+            raise ValueError("Release title conflicts with source")
         if value.get("target_commitish") != target:
             raise ValueError("Release target conflicts with source")
         if set(recorded.get("assets", {})) != set(manifest["assets"]):
@@ -225,7 +229,7 @@ def publish(prepared: Path, manifest: dict) -> None:
         (prepared / "publication-notes.md").write_text(notes + marker, encoding="utf-8")
         try:
             command("gh", "release", "create", tag, "--draft", "--target", target,
-                    "--title", tag, "--notes-file", str(prepared / "publication-notes.md"))
+                    "--title", title, "--notes-file", str(prepared / "publication-notes.md"))
         except ValueError:
             if gh_release(tag) is None:
                 raise
@@ -262,7 +266,7 @@ def publish(prepared: Path, manifest: dict) -> None:
     completed = gh_release(tag)
     final_manifest = dict(manifest, assets=observed) if release["draft"] else old_manifest
     final_body = notes + "\n<!-- release-provenance " + json.dumps(final_manifest, sort_keys=True) + " -->\n"
-    if completed is None or completed.get("draft") or completed.get("body") != final_body or {a["name"] for a in completed["assets"]} != set(manifest["assets"]) or git("rev-parse", f"refs/tags/{tag}^{{commit}}") != target:
+    if completed is None or completed.get("draft") or completed.get("title") != title or completed.get("body") != final_body or {a["name"] for a in completed["assets"]} != set(manifest["assets"]) or git("rev-parse", f"refs/tags/{tag}^{{commit}}") != target:
         raise ValueError("Published release read-back failed")
     for asset, expected in final_manifest["assets"].items():
         with tempfile.TemporaryDirectory() as name:

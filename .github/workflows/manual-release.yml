@@ -203,7 +203,7 @@ jobs:
       - name: Check out trusted publisher
         uses: actions/checkout@v4
         with:
-          ref: ac2235f621515bc651dc63b2732b7acec4f79d93
+          ref: 1c43bfb50151fb721133f81cd107a8c369d6385c
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Python

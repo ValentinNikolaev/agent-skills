@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import ast
 import json
 import hashlib
+import os
+import re
+import subprocess
 import tarfile
 import sys
 import tempfile
@@ -13,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import release_publication as publication  # noqa: E402
+from validate_skills import imported_modules  # noqa: E402
 
 
 class FakeProvider:
@@ -43,7 +48,8 @@ class FakeProvider:
     def command(self, *args, **_kwargs):
         self.calls.append(args)
         if args[:3] == ("gh", "release", "create"):
-            self.release = {"body": (self.path / "publication-notes.md").read_text(),
+            self.release = {"title": args[args.index("--title") + 1],
+                            "body": (self.path / "publication-notes.md").read_text(),
                             "draft": True, "target_commitish": self.manifest["target"]}
         elif args[:4] == ("gh", "api", "--method", "POST"):
             self.tag = self.manifest["target"]
@@ -66,7 +72,7 @@ class PublicationTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.path = Path(self.temporary.name)
-        self.manifest = {"target": "a" * 40, "version": "53.0.0",
+        self.manifest = {"target": "a" * 40, "version": "53.0.0", "title": "v53.0.0: Fixture",
                          "workflow": "automatic", "run": "1", "attempt": "1",
                          "assets": {"agent-plugins-claude-53.0.0.tar.gz": "first",
                                     "agent-plugins-codex-53.0.0.tar.gz": "second"},
@@ -101,13 +107,35 @@ class PublicationTests(unittest.TestCase):
     def test_draft_creation_upload_and_identical_retry(self):
         publication.publish(self.path, self.manifest)
         self.assertFalse(self.fake.release["draft"])
+        self.assertEqual(self.fake.release["title"], "v53.0.0: Fixture")
         self.assertEqual(set(self.fake.assets), set(self.manifest["assets"]))
         call_count = len(self.fake.calls)
         publication.publish(self.path, self.manifest)
         self.assertEqual(len(self.fake.calls), call_count + 5)  # verification and final read-back downloads
 
+    def test_another_title_blocks_a_draft_and_a_published_release(self):
+        publication.publish(self.path, self.manifest)
+        call_count = len(self.fake.calls)
+        self.fake.release["title"] = "v53.0.0"
+        for draft in (True, False):
+            self.fake.release["draft"] = draft
+            with self.subTest(draft=draft), self.assertRaisesRegex(ValueError, "title conflicts"):
+                publication.publish(self.path, self.manifest)
+        self.assertEqual(len(self.fake.calls), call_count)
+
+    def test_read_back_compares_the_title(self):
+        def command(*args, **kwargs):
+            result = self.fake.command(*args, **kwargs)
+            if args[-1] == "--draft=false":
+                self.fake.release["title"] = "v53.0.0"
+            return result
+        with mock.patch.object(publication, "command", command):
+            with self.assertRaisesRegex(ValueError, "read-back failed"):
+                publication.publish(self.path, self.manifest)
+
     def test_resume_after_one_upload_from_previous_attempt(self):
-        self.fake.release = {"body": (self.path / "publication-notes.md").read_text(),
+        self.fake.release = {"title": self.manifest["title"],
+                             "body": (self.path / "publication-notes.md").read_text(),
                              "draft": True, "target_commitish": self.manifest["target"]}
         first = next(iter(self.manifest["assets"]))
         self.fake.assets[first] = (self.path / first).read_bytes()
@@ -139,7 +167,8 @@ class PublicationTests(unittest.TestCase):
                 publication.publish(self.path, self.manifest)
 
     def test_conflicting_asset_blocks(self):
-        self.fake.release = {"body": (self.path / "publication-notes.md").read_text(),
+        self.fake.release = {"title": self.manifest["title"],
+                             "body": (self.path / "publication-notes.md").read_text(),
                              "draft": True, "target_commitish": self.manifest["target"]}
         first = next(iter(self.manifest["assets"]))
         self.fake.assets[first] = b"wrong"
@@ -149,11 +178,13 @@ class PublicationTests(unittest.TestCase):
 
 class EligibilityTests(unittest.TestCase):
     def test_draft_lookup_uses_draft_aware_cli(self):
-        response = {"databaseId": 42, "body": "Notes", "isDraft": True,
+        response = {"databaseId": 42, "name": "v53.0.0: Fixture", "body": "Notes", "isDraft": True,
                     "targetCommitish": "a" * 40, "assets": []}
         with mock.patch.object(publication.subprocess, "run", return_value=mock.Mock(
             returncode=0, stdout=json.dumps(response).encode())) as runner:
-            self.assertTrue(publication.gh_release("v53.0.0")["draft"])
+            release = publication.gh_release("v53.0.0")
+            self.assertTrue(release["draft"])
+            self.assertEqual(release["title"], "v53.0.0: Fixture")
             self.assertEqual(runner.call_args.args[0][:4], ["gh", "release", "view", "v53.0.0"])
 
     def test_existing_52_3_0_merge_skips_automatic_publication(self):
@@ -218,7 +249,8 @@ class VerificationTests(unittest.TestCase):
         self.prepared = self.root / "prepared"
         publication.package(self.source, self.prepared, "53.0.0")
         (self.prepared / "release-notes.md").write_text("Notes\n")
-        self.manifest = {"target": "a" * 40, "version": "53.0.0", "workflow": "manual",
+        self.manifest = {"target": "a" * 40, "version": "53.0.0", "title": "v53.0.0: Fixture",
+                         "workflow": "manual",
                          "run": "1", "attempt": "1", "notes_sha256": publication.digest(self.prepared / "release-notes.md"),
                          "assets": {p.name: publication.digest(p) for p in self.prepared.glob("*.tar.gz")}}
         self.write_manifest()
@@ -232,7 +264,7 @@ class VerificationTests(unittest.TestCase):
         with mock.patch.object(publication, "git", return_value=self.manifest["target"]), \
              mock.patch.object(publication, "command", return_value=b""), \
              mock.patch.object(publication, "unpack_source", side_effect=unpack), \
-             mock.patch.object(publication, "render_notes", return_value="Notes\n"):
+             mock.patch.object(publication, "render_notes", return_value=("v53.0.0: Fixture", "Notes\n")):
             return publication.verify(self.source, self.prepared, "a" * 40, "1", "1", "manual")
 
     def test_valid_and_changed_archive_bytes(self):
@@ -264,6 +296,72 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "provenance"):
             self.verify()
 
+    def test_title_or_text_that_differs_from_the_committed_note_fails(self):
+        notes = self.prepared / "release-notes.md"
+        for title, text in (("v53.0.0: Another title", "Notes\n"), ("v53.0.0: Fixture", "Wrong\n")):
+            notes.write_text(text)
+            self.manifest.update(title=title, notes_sha256=publication.digest(notes))
+            self.write_manifest()
+            with self.subTest(title=title), self.assertRaisesRegex(ValueError, "trusted generation"):
+                self.verify()
+
+
+class CommittedNoteTests(unittest.TestCase):
+    """Prepare and verify a release of a real repository."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.repo = Path(temporary.name) / "repo"
+        self.prepared = Path(temporary.name) / "prepared"
+        self.repo.mkdir()
+        self.addCleanup(os.chdir, Path.cwd())
+        os.chdir(self.repo)
+        self.git("init", "-q")
+        self.commit("1.0.0")
+        self.git("tag", "v1.0.0")
+
+    def git(self, *args):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+             "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false", *args], text=True).strip()
+
+    def write(self, name, text):
+        path = self.repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode())
+
+    def commit(self, version, note=None):
+        for client in ("claude", "codex"):
+            self.write(f".{client}-plugin/plugin.json", json.dumps({"version": version}))
+            self.write(f"{client}/file.txt", client)
+        self.write("README.md", "Fixture")
+        if note is not None:
+            self.write(f"docs/releases/v{version}.md", note)
+        self.git("add", ".")
+        self.git("commit", "-qm", version)
+        self.git("update-ref", "refs/remotes/origin/master", "HEAD")
+        return self.git("rev-parse", "HEAD")
+
+    def release(self, target):
+        publication.prepare(self.repo, self.prepared, target, "1", "1", "manual")
+        return publication.verify(self.repo, self.prepared, target, "1", "1", "manual")
+
+    def test_the_note_of_the_target_commit_becomes_title_and_body(self):
+        target = self.commit("1.1.0", "# v1.1.0: Shorter answers\n\nWritten text.\n")
+        self.write("docs/releases/v1.1.0.md", "# v1.1.0: Not committed\n\nOther text.\n")
+        self.assertEqual(self.release(target)["title"], "v1.1.0: Shorter answers")
+        self.assertEqual((self.prepared / "release-notes.md").read_text(encoding="utf-8"),
+                         "Written text.\n\n[All changes since v1.0.0](https://github.com/ValentinNikolaev/"
+                         "agent-skills/compare/v1.0.0...v1.1.0)\n")
+
+    def test_a_missing_or_unusable_note_stops_the_release(self):
+        with self.assertRaisesRegex(ValueError, r"docs/releases/v1\.1\.0\.md is missing"):
+            self.release(self.commit("1.1.0"))
+        with self.assertRaisesRegex(ValueError, "HTML comments"):
+            self.release(self.commit("1.2.0", "# v1.2.0: Shorter answers\n\n<!-- hidden -->\n"))
+        self.assertFalse((self.prepared / "release-manifest.json").exists())
+
 
 class WorkflowWiringTests(unittest.TestCase):
     def test_only_shared_publish_jobs_have_write_permission(self):
@@ -280,8 +378,33 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("github.ref == 'refs/heads/master'", manual)
         for name in ("manual-release.yml", "regenerate-skills.yml"):
             workflow = (root / ".github/workflows" / name).read_text(encoding="utf-8")
-            self.assertIn("ref: ac2235f621515bc651dc63b2732b7acec4f79d93", workflow)
+            self.assertRegex(workflow, r"(?m)^ +ref: [0-9a-f]{40}$")
             self.assertIn("preparation_attempt", workflow)
+
+    def test_the_pinned_publisher_has_the_current_scripts(self):
+        root = Path(__file__).resolve().parents[1]
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+        if git("rev-parse", "HEAD").returncode:
+            self.skipTest("needs a Git checkout")
+        workflows = "".join((root / ".github/workflows" / name).read_text(encoding="utf-8")
+                            for name in ("manual-release.yml", "regenerate-skills.yml"))
+        pin, *others = re.findall(r"^ +ref: ([0-9a-f]{40})$", workflows, re.M)
+        self.assertEqual(others, [pin], "Both workflows must pin the same commit.")
+        guide = "See docs/release-publication-recovery.md."
+        self.assertEqual(git("merge-base", "--is-ancestor", pin, "HEAD").returncode, 0,
+                         f"The pinned commit {pin} is not in this history. {guide}")
+        scripts, pending = set(), {"release_publication"}
+        while pending:
+            path = root / f"scripts/{pending.pop()}.py"
+            if path.is_file() and path not in scripts:
+                scripts.add(path)
+                pending |= imported_modules(ast.parse(path.read_text(encoding="utf-8")))
+        changed = git("diff", "--name-only", pin, "--", *map(str, scripts))
+        self.assertEqual((changed.returncode, changed.stdout), (0, ""),
+                         f"The publisher still runs the scripts of {pin}. Move the pin. {guide}")
 
 
 if __name__ == "__main__":
