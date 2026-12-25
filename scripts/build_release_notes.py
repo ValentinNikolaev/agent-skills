@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
-"""Build GitHub release notes for generated plugin releases."""
+"""Turn the written note of a version into the title and body of its GitHub release.
+
+The note is docs/releases/v<version>.md in the release commit. It is read as data and
+checked by parse_note, in the pull request as well as by the publisher. "Release notes"
+in scripts/README.md says how to write one. Preview a committed note with
+
+    python scripts/build_release_notes.py --version 57.0.0
+"""
 
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
-from pathlib import Path
+import sys
 from typing import Sequence
+
+from generate_skill_wrappers import REPOSITORY_SLUG
+
+MAX_HEADLINE_CHARS = 80
+MAX_NOTE_BYTES = 10_000
 
 
 def run_git(args: Sequence[str], *, check: bool = True) -> str:
@@ -32,39 +45,28 @@ REMOVED_SKILL_REPLACEMENTS = {
 
 def removed_skills(changes: Sequence[tuple[str, str]]) -> list[str]:
     """Return canonical skills whose SKILL.md was deleted in this comparison."""
-    prefix = "agent-plugins/skills/"
     return sorted(
         {
-            name
+            match[1]
             for status, path in changes
             if status.startswith("D")
-            and path.endswith("/SKILL.md")
-            and path.count("/") == 3
-            and (name := skill_name_from_path(path, prefix))
+            and (match := re.fullmatch(r"agent-plugins/skills/([^/]+)/SKILL\.md", path))
         }
     )
 
 
-def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", choices=("claude", "codex", "all"), required=True)
-    parser.add_argument("--version", required=True)
-    parser.add_argument("--target", required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    return parser.parse_args(argv)
-
-
-def previous_release_tag(platform: str, target: str) -> str | None:
-    patterns = (
-        ("v*", "agent-plugins-v*")
-        if platform == "all"
-        else (f"{platform}-v*",)
-    )
-    match_args = [
-        argument for pattern in patterns for argument in ("--match", pattern)
-    ]
+def previous_release_tag(target: str) -> str | None:
     tag = run_git(
-        ["describe", "--tags", *match_args, "--abbrev=0", f"{target}^"],
+        [
+            "describe",
+            "--tags",
+            "--match",
+            "v*",
+            "--match",
+            "agent-plugins-v*",
+            "--abbrev=0",
+            f"{target}^",
+        ],
         check=False,
     )
     return tag or None
@@ -82,148 +84,84 @@ def changed_files(base: str, target: str) -> list[tuple[str, str]]:
     return changes
 
 
-def relevant_changes(
-    changes: Sequence[tuple[str, str]],
-    platform: str,
-) -> list[tuple[str, str]]:
-    if platform == "all":
-        relevant_prefixes = (
-            "agent-plugins/skills/",
-            "claude/skills/",
-            "codex/skills/",
-        )
-        relevant_files = {
-            ".claude-plugin/plugin.json",
-            ".codex-plugin/plugin.json",
-            "README.md",
-        }
-    else:
-        generated_prefix = f"{platform}/skills/"
-        relevant_prefixes = ("agent-plugins/skills/", generated_prefix)
-        relevant_files = {f".{platform}-plugin/plugin.json", "README.md"}
-    return [
-        (status, path)
-        for status, path in changes
-        if path.startswith(relevant_prefixes) or path in relevant_files or path == "agent-plugins/marketplace-layout.json"
-    ]
+def note_path(version: str) -> str:
+    return f"docs/releases/v{version}.md"
 
 
-def skill_name_from_path(path: str, prefix: str) -> str | None:
-    if not path.startswith(prefix):
-        return None
-    rest = path[len(prefix) :]
-    return rest.split("/", 1)[0] if rest else None
+def parse_note(data: bytes, version: str) -> tuple[str, str]:
+    """Return the title and text of a note. Raise ValueError if it must not be published."""
 
+    def require(condition: object, problem: str) -> None:
+        if not condition:
+            raise ValueError(f"{note_path(version)}: {problem}")
 
-def render_notes(platform: str, version: str, target: str) -> str:
-    platform_label = {
-        "claude": "Claude",
-        "codex": "Codex",
-        "all": "Agent plugins",
-    }[platform]
-    previous_tag = previous_release_tag(platform, target)
-    base = previous_tag or f"{target}^"
-    changes = relevant_changes(changed_files(base, target), platform)
-
-    canonical_skills = sorted(
-        {
-            name
-            for _status, path in changes
-            if (name := skill_name_from_path(path, "agent-plugins/skills/"))
-        }
+    require(len(data) <= MAX_NOTE_BYTES, f"the note is longer than {MAX_NOTE_BYTES:,} bytes")
+    note = data.decode("utf-8-sig", "surrogateescape").replace("\r\n", "\n")
+    # A reviewer has to see everything that is published.
+    hidden = "".join(char for char in note if not char.isprintable() and char not in "\n\t")
+    require(not hidden, f"invisible characters or invalid UTF-8: {hidden[:5]!a}")
+    # The publisher appends its provenance marker, which repeats the title, as an HTML comment.
+    require(not re.search(r"<!--|--!?>", note), "HTML comments are not allowed")
+    require(len(re.findall(r"^ {0,3}(?:```|~~~)", note, re.M)) % 2 == 0, "a code block is not closed")
+    heading, _, text = note.partition("\n")
+    match = re.fullmatch(rf"# (v{re.escape(version)}: (\S|\S.*\S))", heading)
+    require(
+        match and len(match[2]) <= MAX_HEADLINE_CHARS,
+        f"the first line must be '# v{version}: <headline>' "
+        f"with a headline of at most {MAX_HEADLINE_CHARS} characters",
     )
-    generated_prefixes = (
-        [(platform, f"{platform}/skills/")]
-        if platform != "all"
-        else [("claude", "claude/skills/"), ("codex", "codex/skills/")]
-    )
-    generated_skills = {
-        name: sorted(
-            {
-                skill
-                for _status, path in changes
-                if (skill := skill_name_from_path(path, prefix))
-            }
-        )
-        for name, prefix in generated_prefixes
-    }
-    metadata_files = (
-        {f".{platform}-plugin/plugin.json", "README.md"}
-        if platform != "all"
-        else {
-            ".claude-plugin/plugin.json",
-            ".codex-plugin/plugin.json",
-            "README.md",
-        }
-    )
-    metadata_changes = [path for _status, path in changes if path in metadata_files]
+    require(text.strip(), "there is no text below the heading")
+    return match[1], text.strip()
 
-    lines = [
-        f"{platform_label} plugin {version}",
-        "",
-        "## What changed",
-        "",
-    ]
-    if previous_tag:
-        lines.append(f"Compared with `{previous_tag}`.")
-    else:
-        lines.append("No previous platform release tag was found, so this compares with the previous commit.")
 
+def release_body(text: str, version: str, target: str) -> str:
+    """Add to the text what follows from the comparison with the previous release."""
+    previous_tag = previous_release_tag(target)
+    changes = changed_files(previous_tag or f"{target}^", target)
+    parts = [text]
     if any(path == "agent-plugins/marketplace-layout.json" for _, path in changes):
-        lines.extend(["", "The marketplace now groups skills by plugin. "
-                      "Review keeps the `agent-plugins:code-review` command. "
-                      "Install the owners of the other skills used by your projects. "
-                      f"[Plugin names, upgrade and rollback](https://github.com/ValentinNikolaev/"
-                      f"agent-skills/blob/v{version}/docs/marketplace-migration.md)."])
-
-    lines.extend(["", "## Skills", ""])
+        parts.append("The marketplace now groups skills by plugin. "
+                     "Review keeps the `agent-plugins:code-review` command. "
+                     "Install the owners of the other skills used by your projects. "
+                     f"[Plugin names, upgrade and rollback](https://github.com/{REPOSITORY_SLUG}"
+                     f"/blob/v{version}/docs/marketplace-migration.md).")
     removed = removed_skills(changes)
     if removed:
-        lines.append("Removed skills:")
+        lines = ["Removed skills:"]
         for skill in removed:
             replacement = REMOVED_SKILL_REPLACEMENTS.get(
                 skill, "No replacement is recorded."
             )
             lines.append(f"- `{skill}`: {replacement}")
-        lines.append("")
-    if canonical_skills:
-        lines.append("Canonical skill changes:")
-        lines.extend(f"- `{skill}`" for skill in canonical_skills)
-        lines.append("")
-    generated_count = 0
-    for generated_platform, skills in generated_skills.items():
-        if not skills:
-            continue
-        generated_count += len(skills)
-        label = generated_platform.capitalize()
-        lines.append(f"Generated {label} skill changes:")
-        lines.extend(f"- `{skill}`" for skill in skills)
-        lines.append("")
-    if not canonical_skills and not generated_count:
-        lines.append("- No skill file changes detected in this comparison.")
-        lines.append("")
+        parts.append("\n".join(lines))
+    if previous_tag:
+        parts.append(f"[All changes since {previous_tag}](https://github.com/{REPOSITORY_SLUG}"
+                     f"/compare/{previous_tag}...v{version})")
+    return "\n\n".join(parts) + "\n"
 
-    if metadata_changes:
-        lines.append("Metadata and docs:")
-        lines.extend(f"- `{path}`" for path in metadata_changes)
-        lines.append("")
 
-    lines.extend(["## Changed files", ""])
-    if changes:
-        for status, path in changes[:75]:
-            lines.append(f"- `{status}` `{path}`")
-        if len(changes) > 75:
-            lines.append(f"- ...and {len(changes) - 75} more file(s).")
-    else:
-        lines.append("- No file changes detected.")
-
-    return "\n".join(lines) + "\n"
+def render_notes(version: str, target: str) -> tuple[str, str]:
+    """Return the release title and body from the note in the target commit."""
+    result = subprocess.run(
+        ["git", "cat-file", "blob", f"{target}:{note_path(version)}"], capture_output=True)
+    if result.returncode:
+        raise ValueError(f"{note_path(version)} is missing in {target}")
+    title, text = parse_note(result.stdout, version)
+    return title, release_body(text, version, target)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    args = parse_args(argv)
-    notes = render_notes(args.platform, args.version, args.target)
-    args.output.write_text(notes, encoding="utf-8", newline="\n")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--target", default="HEAD")
+    args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        title, body = render_notes(args.version, args.target)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    print(f"{title}\n\n{body}", end="")
 
 
 if __name__ == "__main__":

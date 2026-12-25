@@ -400,7 +400,7 @@ class GeneratorRegressionTests(unittest.TestCase):
         self.assertIn('"agent-plugins-v*"', manual)
         publisher = (REPO_ROOT / "scripts/release_publication.py").read_text(encoding="utf-8")
         self.assertIn('tag = f"v{version}"', publisher)
-        self.assertIn('"--title", tag', publisher)
+        self.assertIn('"--title", title', publisher)
         self.assertNotIn('tag = f"agent-plugins-v{version}"', publisher)
 
     def test_combined_release_notes_accept_new_and_legacy_tag_history(self) -> None:
@@ -408,7 +408,7 @@ class GeneratorRegressionTests(unittest.TestCase):
             release_notes, "run_git", return_value="v9.0.0"
         ) as run_git:
             self.assertEqual(
-                release_notes.previous_release_tag("all", "HEAD"), "v9.0.0"
+                release_notes.previous_release_tag("HEAD"), "v9.0.0"
             )
 
         run_git.assert_called_once_with(

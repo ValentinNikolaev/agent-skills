@@ -395,9 +395,35 @@ The root `README.md` is regenerated after skill generation and included in `--ch
 Use `--dry-run` to see the bump before generating. `skill_health.py due` reads the
 same projection to decide whether a [healthcheck](#skill-healthcheck) is due.
 
-The automatic workflow runs whenever `master` is updated, whether by a direct push or by merging a pull request. It checks out and validates the triggering commit, rejects stale committed distributions, and checks reproducibility in an isolated copy with `--no-version-bump`. It never commits regenerated files. It creates one combined GitHub release at the triggering commit when the committed shared Claude/Codex plugin version changes at the major or minor level in the pushed commit range. An all-zero `before` SHA denotes a first push with no previous version; a missing or unreadable ordinary base fails. Patch-only changes such as `2.1.0` to `2.1.1` do not create a release. Combined releases use tags and titles like `v2.1.0`, include both Claude and Codex distribution archives, and contain release notes generated from the diff since the previous combined release. Legacy `agent-plugins-v*` tags remain valid comparison points for release-note history.
+The automatic workflow runs whenever `master` is updated, whether by a direct push or by merging a pull request. It checks out and validates the triggering commit, rejects stale committed distributions, and checks reproducibility in an isolated copy with `--no-version-bump`. It never commits regenerated files. It creates one combined GitHub release at the triggering commit when the committed shared Claude/Codex plugin version changes at the major or minor level in the pushed commit range. An all-zero `before` SHA denotes a first push with no previous version; a missing or unreadable ordinary base fails. Patch-only changes such as `2.1.0` to `2.1.1` do not create a release. Combined releases use tags like `v2.1.0`, include both Claude and Codex distribution archives, and take their title and text from the committed [release note](#release-notes). Legacy `agent-plugins-v*` tags remain valid comparison points.
 
 The manual release workflow in `.github/workflows/manual-release.yml` can be started from GitHub Actions with a branch or tag input. It verifies that generated distributions are current, checks that the Claude and Codex numeric version cores match while allowing platform-specific build metadata, skips patch-only versions and duplicate tags, and creates the same combined release with both distribution archives. It does not commit or regenerate files.
+
+## Release notes
+
+The session that prepares a release writes its note. After generation has set the new version,
+add `docs/releases/v<version>.md` and commit it with the release. The first line is
+`# v<version>: <headline>` and becomes the release title. The text below it becomes the body.
+The workflow reads the file from the release commit and adds a link to all changes since the last
+release, plus the hints about removed skills and the marketplace layout when they apply.
+
+`validate_skills.py` fails while a new major or minor version has no valid note. A patch-only
+version is not published and needs none. Once the note is committed,
+`python scripts/build_release_notes.py --version <version>` prints the title and body.
+
+Write for someone who uses the skills and wants to know what changes for them and whether to
+upgrade.
+
+- Say for each skill what it now does that it did not do before, and why that matters. Use plain
+  English and usually 5 to 20 lines. Add upgrade steps only if the reader has to do something.
+- Leave out file lists, generated copies and changes that only concern this repository.
+- Base every statement on the diff of `agent-plugins/skills/` since the last release tag and on
+  the merged pull requests. Describe what the instructions ask for. Claim a better result only if
+  it was measured, and never for a scenario that is an [open tail](skill-regression.md#tails).
+- If the release skipped a required check, say so in one plain sentence.
+- Name no private project, link, person or email address.
+- Keep the headline to about 60 characters and every paragraph on one line, because a release page
+  shows each line break. Use full `https://` links. Relative ones do not work there.
 
 ## Command-line options
 
