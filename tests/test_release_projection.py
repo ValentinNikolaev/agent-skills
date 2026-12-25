@@ -229,7 +229,7 @@ class RemovedSkillNotesTests(unittest.TestCase):
             mock.patch.object(release_notes, "previous_release_tag", return_value="v29.2.0"),
             mock.patch.object(release_notes, "changed_files", return_value=changes),
         ):
-            notes = release_notes.render_notes("all", "30.0.0", "HEAD")
+            notes = release_notes.release_body("Text.", "30.0.0", "HEAD")
         self.assertIn("Removed skills:", notes)
         self.assertIn("`stop-slop`", notes)
         self.assertIn("`ai-detector` for prose analysis", notes)
@@ -241,7 +241,7 @@ class RemovedSkillNotesTests(unittest.TestCase):
             mock.patch.object(release_notes, "previous_release_tag", return_value=None),
             mock.patch.object(release_notes, "changed_files", return_value=changes),
         ):
-            notes = release_notes.render_notes("all", "30.0.0", "HEAD")
+            notes = release_notes.release_body("Text.", "30.0.0", "HEAD")
         self.assertIn("- `gone`: No replacement is recorded.", notes)
 
 
