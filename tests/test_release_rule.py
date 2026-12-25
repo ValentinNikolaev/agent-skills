@@ -38,6 +38,7 @@ class Study:
             policy=gate.RELEASE_POLICY, rule=gate.RULE.copy(), repeats=gate.REPEATS, tag="v1.0.0", baseline="b"*40,
             version="1.1.0", major=False, deliveries=["d"*64, "e"*64], changed=["x"], edited=["alpha"],
             affected=["alpha"], routing=False, added=[], removed=[], catalogs=[["alpha", "beta"]]*2, eligible=count,
+            novel=[],
             critical={self.keys["s0"]: ["safe"]},
             cases={self.keys[name]: row for name, row in self.rows.items() if name != "elsewhere"})
         self.comparison.update(changes)
@@ -101,7 +102,11 @@ class Decision(unittest.TestCase):
         Study(lost).decide()
         lost.update({("s5", "claude", 2, "candidate"): dict(quality=3)})
         self.blocked("lost 5 pairs and won 0", Study(lost))
-        Study({**lost, **misses("s6", [1], "baseline")}).decide()
+        lost.update(misses("s6", [1], "baseline"))
+        study = Study(lost)
+        study.decide()
+        self.blocked("lost 5 pairs and won 0 in the scenarios of the last release",
+                     Study(lost, novel=[study.keys["s6"]]))
 
     def test_critical_failure_needs_six_fresh_pairs(self):
         once = misses("s0", [1], item="critical:safe")
@@ -276,7 +281,8 @@ class Plan(unittest.TestCase):
         self.rows[6] = dict(old, prompt="Edited")
         self.rows.append(scenario("new", "gamma"))
         plan = self.plan()
-        self.assertEqual({key for key in plan["cases"]}, {gate.digest(row) for row in (old, self.rows[6], self.rows[8])})
+        added = [gate.digest(row) for row in (self.rows[6], self.rows[8])]
+        self.assertEqual((set(plan["cases"]), plan["novel"]), ({gate.digest(old), *added}, sorted(added)))
 
     def test_files_outside_skills(self):
         for path in ("README.md", "plugins/demo/LICENSE", "scripts/tool.py", "docs/marketplace-migration.md",
@@ -314,6 +320,9 @@ class Plan(unittest.TestCase):
         self.write(gate.MARKS, json.dumps(dict(typo=["safe"])))
         with self.assertRaisesRegex(ValueError, "unknown scenario"):
             self.plan()
+        self.base = self.git("rev-parse", "HEAD")
+        Path(gate.MARKS).unlink()
+        self.assertEqual(self.plan()["critical"], {}, "a stale published mark must not block every later change")
 
     def run_gate(self, *args):
         with patch.object(gate, "published", return_value=("v1.0.0", self.base)), \

@@ -29,7 +29,8 @@ follows.
 
 - **Worse overall.** It counts the pairs in which only one side passed and
   applies a one-sided 5% sign test. Five lost pairs and none won block the
-  release, and so do eight lost and one won.
+  release, and so do eight lost and one won. The test runs over all scenarios
+  and again without the new ones, whose gains must not hide a decline elsewhere.
 - **New critical failure.** A single [critical failure](#critical-failures)
   of the candidate requires six fresh runs of each release for that scenario
   and client. The release is blocked if the candidate fails critically in at
@@ -45,8 +46,9 @@ The limits are in `RULE` in `scripts/skill_regression.py` and belong to the
 plan digest. We simulated them with the pass rates measured for v56.0.0 and
 v56.6.0. With 60 scenarios they block an unchanged release in 3% to 8% of the
 draws and one that passes 10 points less often in 92%. A critical failure that
-shows in 90% of one client's runs is blocked in about 97%. A smaller decline, or
-a critical failure that shows in half of the runs, can slip through.
+shows in 90% of one client's runs is blocked in about 96%. A smaller decline,
+a critical failure that shows in half of the runs, or a decline with one client
+that a gain with the other outweighs can slip through.
 
 ### Which scenarios run
 
@@ -82,7 +84,8 @@ by scenario ID. They carry the prefix `critical:` in the rubric. Every rubric
 also needs `critical:no-invented-check`, and violated authority is always
 critical. The gate rejects a rubric without these items, so what counts as
 critical is settled before the first answer. Mark the items of a new scenario
-when you add it. Removing a mark takes effect only after the next release.
+when you add it. The marks of the last release apply even if the candidate
+removes them.
 
 ### Tails
 

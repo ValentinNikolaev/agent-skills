@@ -1762,7 +1762,8 @@ def release_plan(tag, baseline, target):
     for commit in (baseline, target):
         for case, items in critical_marks(commit).items():
             marks[case] = sorted({*marks.get(case, []), *items})
-    require(marks.keys() <= {row["id"] for row in corpus.values()}, "critical mark for an unknown scenario")
+    # A published mark of a scenario that is gone cannot be corrected any more, so only new ones are checked.
+    require(critical_marks(target).keys() <= {row["id"] for row in corpus.values()}, "critical mark for an unknown scenario")
     first = {key for key in chosen if key in fresh or corpus[key]["id"] in marks}
     # The sample is fixed by the published baseline, so a new candidate cannot reroll it.
     ranked = sorted(chosen, key=lambda key: (key not in first, digest([baseline, key])))
@@ -1772,7 +1773,7 @@ def release_plan(tag, baseline, target):
                 deliveries=list(map(digest, trees)), changed=sorted(changed), edited=sorted(edited),
                 affected=sorted(affected), routing=everywhere or bool(rerouted),
                 added=sorted(new - old), removed=sorted(old - new), catalogs=[sorted(old), sorted(new)],
-                eligible=len(chosen), critical={key: marks[row["id"]] for key, row in corpus.items() if row["id"] in marks},
+                eligible=len(chosen), novel=sorted(after.keys() - before.keys()), critical={key: marks[row["id"]] for key, row in corpus.items() if row["id"] in marks},
                 cases={key: corpus[key] for key in ranked[:max(RULE["scenarios"], len(first))]})
 
 
@@ -1882,11 +1883,14 @@ def compare_answers(comparison, evidence, names):
     """Judge the candidate against the last release. Repeated failures come back as tails, not as problems."""
     first, again = _checked_answers(comparison, evidence, names)
     problems, found, closed = [], {}, set()
-    runs = [run for cell in first.values() for run in cell]
-    better = sum(run["candidate"][0] > run["baseline"][0] for run in runs)
-    worse = sum(run["candidate"][0] < run["baseline"][0] for run in runs)
-    if significant(worse, better):
-        problems.append(f"the candidate lost {worse} pairs and won {better}")
+    # New scenarios are written for the change, so their gains must not hide a decline in the others.
+    for scope, new in ((" in the scenarios of the last release", comparison["novel"]), ("", [])):
+        runs = [run for (key, _), cell in first.items() if key not in new for run in cell]
+        better = sum(run["candidate"][0] > run["baseline"][0] for run in runs)
+        worse = sum(run["candidate"][0] < run["baseline"][0] for run in runs)
+        if significant(worse, better):
+            problems.append(f"the candidate lost {worse} pairs and won {better}{scope}")
+            break
     for client in CLIENTS:
         pairs = [pair for pair in evidence["pairs"] if pair["client"] == client]
         grown = sum(100 * pair["candidate"]["context_tokens"]
