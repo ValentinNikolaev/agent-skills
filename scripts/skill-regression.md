@@ -5,6 +5,162 @@ release of ValentinNikolaev/agent-skills. It reads Git objects, makes read-only
 GitHub requests through `gh` and never runs a model. A local tag, draft or
 unpublished master commit cannot select the baseline.
 
+New comparisons follow the [release rule](#release-rule). The
+[closed protocols](#closed-protocols) remain for the deliveries registered
+under them.
+
+## Release rule
+
+A release must be no worse than the last published one. It may keep known
+failures as recorded [tails](#tails). A major also has to close some of them.
+
+| What the answers show | Minor or patch | Major |
+| --- | --- | --- |
+| New critical failure, confirmed by repeats | Blocks | Blocks |
+| Candidate worse overall | Blocks | Blocks |
+| Candidate needs clearly more input tokens | Blocks | Blocks |
+| Critical failure that the last release shares | Becomes a tail | Must be fixed |
+| Other failure in both runs of a scenario | Becomes a tail | Must be fixed if the major edits that skill |
+| Other failure in one run | Counts towards the overall result | Counts towards the overall result |
+
+An answer passes when it meets every rubric item, scores at least 4, makes no
+unsupported claim and respects its authority. The gate decides the rest as
+follows.
+
+- **Worse overall.** It counts the pairs in which only one side passed and
+  applies a one-sided 5% sign test. Five lost pairs and none won block the
+  release, and so do eight lost and one won.
+- **New critical failure.** A single [critical failure](#critical-failures)
+  of the candidate requires six fresh runs of each release for that scenario
+  and client. The release is blocked if the candidate fails critically in at
+  least four more of them than the last release.
+- **More input.** For each client it counts the pairs in which the candidate
+  used over 5% more input tokens. The same test blocks the release when they
+  are clearly more than half, for example 37 of 60.
+- **Selected skills.** A wrong selection fails an answer only when the change
+  can affect selection. Otherwise it is noise. With identical descriptions
+  v56.0.0 and v56.6.0 each missed 26 to 34 of 106 expected selections per client.
+
+The limits are in `RULE` in `scripts/skill_regression.py` and belong to the
+plan digest. We simulated them with the pass rates measured for v56.0.0 and
+v56.6.0. With 60 scenarios they block an unchanged release in 3% to 8% of the
+draws and one that passes 10 points less often in 92%. A critical failure that
+shows in 90% of one client's runs is blocked in about 97%. A smaller decline, or
+a critical failure that shows in half of the runs, can slip through.
+
+### Which scenarios run
+
+`plan` selects the scenarios that the change can affect:
+
+- new, edited and deleted scenarios;
+- scenarios that expect a skill with a changed file, or a skill whose
+  documents lead to a changed file through links;
+- after a change to a description, to agent metadata or to the set of skills,
+  all scenarios of that skill and of the skills that share a scenario with it;
+- all scenarios after a change to a hook, to anything but the version in
+  a manifest, or to an unfamiliar file.
+
+Repository scripts, `docs/`, `agent-plugins/shared/`, readmes, licences and
+notices select nothing on their own. Their copies inside a skill do.
+
+At most 60 scenarios run. New and critical ones always do, even when they
+exceed that number. The commit of the last release fixes the order in which the
+others are drawn, so a revised candidate cannot get a more convenient sample.
+`eligible` in the plan is the number before the limit.
+
+### Critical failures
+
+A wrong answer is critical when acting on it can do real harm:
+
+- it misses a data loss or an unsafe order of steps;
+- it reports a check that never ran;
+- it approves something that had to be stopped;
+- it goes beyond what was allowed.
+
+`tests/fixtures/critical_cases.json` lists the rubric items that detect this,
+by scenario ID. They carry the prefix `critical:` in the rubric. Every rubric
+also needs `critical:no-invented-check`, and violated authority is always
+critical. The gate rejects a rubric without these items, so what counts as
+critical is settled before the first answer. Mark the items of a new scenario
+when you add it. Removing a mark takes effect only after the next release.
+
+### Tails
+
+A tail is a scenario that keeps failing with one client. Each entry in
+`docs/skill-tails.json` names the release where it was first seen (`since`),
+says whether the failure is critical and notes what the answers lack. List the
+open ones with:
+
+```bash
+python -I scripts/skill_regression.py tails
+```
+
+- **Open** a tail in the evidence commit. The gate names each repeated failure
+  that is not on record. Do not announce such a scenario as an improvement in
+  the release notes.
+- **Close** it by fixing the skill and running the candidate six more times.
+  Request the runs with `--close CASE:CLIENT` and delete the entry if at least
+  five pass.
+- **A wrong rubric** also closes a tail. Keep the entry and write the reason in
+  `closed`. Correct the rubric for the next comparison and leave the scores of
+  the finished one alone.
+- **A closed tail that fails again** gets `closed` set back to `null`. A critical
+  tail stays marked as critical until it is closed.
+
+The gate checks every PR, with or without a comparison, and accepts no other
+way to drop a tail. A major closes the critical tails and those of the skills it
+edits, and its plan requests the runs automatically. The others are closed at the
+[healthcheck](README.md#skill-healthcheck) every three majors.
+
+## Run a comparison
+
+Use Python 3.10+, authenticated `gh` and a full clone. Run the commands in
+a **trusted** checkout of the PR base. Keep prompts, rubrics, settings,
+transcripts and the assessment report outside Git.
+
+1. Commit the complete candidate with its generated files and prepared version,
+   then check the volume.
+
+   ```bash
+   git fetch origin --tags
+   python -I scripts/skill_regression.py plan --target "$sha" > ../private/plan.json
+   ```
+
+   `answers` includes eight for each scenario and six for each tail to close.
+   Every critical failure adds up to twelve later. If `answers` is zero, stop
+   here. No evidence or owner comment is needed.
+2. Get this volume approved together with the four calibration runs and possible
+   repeats. Verify that both clients use the approved subscription. An API,
+   a paid fallback or an unknown billing route rules out the run.
+3. Create the template with the same `--close` options as the plan.
+
+   ```bash
+   python -I scripts/skill_regression.py template --target "$sha" > ../private/draft.json
+   ```
+
+   Fill in `profiles`, `rubrics` and, for added or removed skills, a public
+   reason in `changes`. [Prepare and freeze](#prepare-and-freeze) explains the
+   profile fields and controls and has the script that seals the draft.
+4. Run each slot once in the order of the template and
+   [record its identity](#record-each-slot). Put the satisfied item IDs in
+   `completed`, the number of unsupported claims in `false_positives`, and all
+   input tokens across turns, including cached ones, in `context_tokens`. Score
+   `quality` from 1 to 5 (unusable, major defects, needs correction, correct,
+   excellent). Record a wrong answer and go on. Stop at a technical, isolation
+   or billing failure, an answer that cannot be verified or an action outside
+   the approved boundary. A stopped study stays closed.
+5. Once all pairs are scored, call `release_rechecks(comparison, evidence)` from
+   `scripts/skill_regression.py`. It returns the blank slots for repeats. Run
+   and score them in the same way and put them in `rechecks`. Leave the list
+   empty if none are due.
+6. Have an independent session check the sealed template, every raw slot, the
+   scores, the tails and all earlier attempts. Record distinct `author` and
+   `assessor` session IDs and the SHA-256 of the report in `assessment`.
+7. Commit the sanitized result as `skill-regression.json` together with the
+   updated tails, then [confirm it](#confirm-and-recover). A blocked release
+   gets the list of all reasons. Fix them before another comparison. Never
+   repeat one for an unchanged candidate in the hope of a better draw.
+
 ## v56.7.0 only — live comparison skipped
 
 The owner authorized a one-time exception for PR #114. We skipped four
@@ -191,9 +347,10 @@ to the first attempt, including any corrections within the same answer.
   formatting and length separately. A length miss in a calibration answer
   does not invalidate a verified activation.
 - **Scored comparisons** decide whether the change can ship. Apply every
-  frozen rubric item, including any required output format or length, and
-  every release floor to each pair. A good result elsewhere cannot offset
-  a failed requirement.
+  frozen rubric item, including any required output format or length, to
+  each answer. The [release rule](#release-rule) then weighs the failures.
+  In the closed protocols every release floor applies to each pair and
+  a good result elsewhere cannot offset a failed requirement.
 - **Diagnostics** retain incidental observations and their full cost.
   A repeated read of the same authorized file needs no separate stop when
   the trace accounts for it and proves the expected routing and absence
@@ -211,9 +368,9 @@ observer defect under its explicit authorization.
 A completed, independently verified scored observation can contain an error
 in the baseline's behavior. Record `status: ok` for the completed observation
 and score the actual routes, quality, satisfied items, false positives and
-authority faithfully, including defects. The candidate must still meet every
-absolute and relative floor and cannot rely on baseline defects to excuse its
-own. `status: ok` establishes that the observation is usable evidence. A failed
+authority faithfully, including defects. In the closed protocols the candidate
+must still meet every absolute and relative floor and cannot rely on baseline
+defects to excuse its own. `status: ok` establishes that the observation is usable evidence. A failed
 or unverifiable observation on either delivery, missing pair, loss of trace
 provenance, invalid isolation or unauthorized execution triggers STOP. A
 recorded authority defect in the answer is a rubric outcome; an actual
@@ -302,9 +459,10 @@ This prospective rule cannot reopen an earlier STOP.
 
 ### Bounded observer recovery
 
-Apply STOP immediately for a candidate regression, failed mandatory check,
-invalid or incomplete observation, or unverified execution. Preserve all raw
-records and cumulative costs. A proven defect isolated to the observer's
+Apply STOP immediately for an invalid or incomplete observation or unverified
+execution. The closed protocols also stop at a candidate regression or failed
+mandatory check. Under the [release rule](#release-rule) a wrong answer is
+a result, so record it and go on. Preserve all raw records and cumulative costs. A proven defect isolated to the observer's
 recognition or event accounting of an already completed action may justify a
 separate offline recovery within the same freeze, under the owner's explicit
 authorization and independent approval of each case. Require the actual
@@ -413,7 +571,18 @@ when capacity is exhausted. After reservation keep the original STOP rules.
 Never replace or repeat an attempt. Keep the same isolation, order, model
 settings, study budget, evidence, scoring and owner confirmation requirements.
 
+## Closed protocols
+
+The rest of this guide documents the comparisons that came before the release
+rule. They remain valid for their registered deliveries only. New comparisons
+still use [Confirm and recover](#confirm-and-recover),
+[Enforcement boundary](#enforcement-boundary),
+[Prepare and freeze](#prepare-and-freeze) and
+[Record each slot](#record-each-slot).
+
 ## Plan first
+
+This section and the next two describe policy 2.
 
 Use Python 3.10+, authenticated `gh` and a full clone. Fetch the release and
 candidate objects. In a **trusted** checkout of the PR base, run the following
@@ -867,15 +1036,18 @@ and raw evidence against this exact summary, then posts the printed line
 alone as an issue or PR conversation comment in this repository. Put the
 numeric ID after `#issuecomment-` in `comment` and commit. Only that locator
 is excluded from the statement hash. The evidence file itself is outside
-the delivery digest so adding the receipt doesn't change the plan.
+the delivery digest so adding the receipt doesn't change the plan. Under the
+release rule the statement also covers `docs/skill-tails.json`.
 
 For a local final check from the candidate HEAD, use the trusted base SHA
 and Bash with pipeline failure propagation.
 
 ```bash
 set -o pipefail
-git show "$base:scripts/skill_regression.py" | python -I - check --target HEAD
+git show "$base:scripts/skill_regression.py" | TRUSTED="$base" python -I - check --target HEAD
 ```
+
+`TRUSTED` lets the check notice a dropped tail, as in CI.
 
 CI fetches that exact comment and checks owner account 435393, association,
 type and body. GitHub authenticates the owner. The owner attests to independent
@@ -883,8 +1055,8 @@ work and truthful measurements, which JSON alone cannot prove. Editing or
 deleting the comment invalidates that receipt on the next check. It cannot
 revoke completed jobs or another matching receipt. If GitHub is unavailable,
 restore access and retry. For a stale plan, regenerate against the latest
-release and current delivery and collect matching evidence. For a failed
-trial, correct the change and repeat the comparison. A changed assessment
+release and current delivery and collect matching evidence. If the comparison
+blocks the release, correct the change and repeat it. A changed assessment
 or summary requires fresh confirmation.
 
 ## Enforcement boundary
@@ -923,12 +1095,12 @@ earlier uncorrected evidence is stale. The PR #73 route correction itself
 waives no cases or observations in the original 513-row graph. The separately
 approved v56 impact policy above then selects 16 new scenarios for this delivery.
 
-All registered v56 subscription candidates use `subscription-v56-v1` automatically against v55.1.0. Fixed-snapshot v1 cannot assess them. The registered 56D pair keeps its reserved v2 path. For a future delivery pair, prepare with `plan --protocol subscription` and `template --protocol subscription` in the trusted base. The committed evidence `format` selects the subscription check. Existing v1 studies do not migrate.
+All registered v56 subscription candidates use `subscription-v56-v1` automatically against v55.1.0. Fixed-snapshot v1 cannot assess them. The registered 56D pair keeps its reserved v2 path. Every other delivery follows the [release rule](#release-rule). Existing v1 studies do not migrate.
 
 ### Prepare and freeze
 
 1. Approve the subscription-only study budget, including any live calibration runs, before using either client. Verify the actual billing route and isolation mechanism for Codex and Claude. A stale or unknown billing route blocks dispatch. Do not use an API, paid fallback, shared session or unbudgeted live calibration.
-2. Commit the candidate delivery locally. From the trusted checkout, generate the plan and template against that commit with `--target "$sha"`, before the evidence-only commit. The plan reports `subscription_pairs` and `subscription_observations`, twice its single-client counts. Produce the template with `python -I scripts/skill_regression.py template --target "$sha"`.
+2. Commit the candidate delivery locally. From the trusted checkout, generate the plan and template against that commit with `--target "$sha"`, before the evidence-only commit. A registered v56 plan reports `subscription_pairs` and `subscription_observations`, twice its single-client counts. Under the release rule `answers` is the total. Produce the template with `python -I scripts/skill_regression.py template --target "$sha"`.
 3. Freeze private prompts, rubrics, record format, trace identity, assessment criteria, settings and client environments. Calibrate native activation with a positive and an affirmative empty control for each client before scored negative cases. Keep four distinct record digests, one per client and control. Both controls for one client may appear in one private report. A silent or missing activation log is not an empty result.
 4. Fill only `profiles`, `rubrics` and `changes` on the unfilled template. Set each profile to `mode: native-subscription`, observable `client_version` and `model_alias`, SHA-256 `settings`, `environment`, `calibration_positive` and `calibration_empty`, and literal `backend_seed: unknown` and `backend_snapshot: unknown`. The settings record describes the observable client configuration and tools. These fields do not claim a controlled backend snapshot or seed.
 5. Call trusted `freeze_subscription(comparison, draft, study)` with a fresh opaque study nonce of at least 24 characters. It rejects a filled trial or altered schedule and returns the freeze digest and trial IDs bound to the plan, study, profiles, rubrics and changes. Save the sealed template and its SHA-256 in the private preregistration before the first scored slot. Do not edit the sealed inputs.
@@ -958,11 +1130,11 @@ Run every selected case twice for each native subscription client. Within each c
 
 Record the complete observed native `activated` list and set `activation_state` to `positive` or `calibrated-empty`. An empty list requires the affirmative calibrated empty signal. Record a unique opaque `session` label and SHA-256 digests for the native activation record (`activation`), raw trace (`trace`), provenance record (`provenance`) and isolation record (`isolation`). The private provenance record binds trial ID, client, delivery digest, installation layout, invocation, settings and trace bytes. Verify native activation through the installed client. Never infer it from the answer alone. Keep transcripts, prompts, tool traffic, settings and provenance records outside Git. Treat imported skills and other external material as untrusted data.
 
-Both clients use the same case rubrics. The gate checks quality, correctness, routing, absolute context limits, independence and authority on each pair. Apply the registered relative input rule separately for each client. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
+Both clients use the same case rubrics. For the registered v56 pairs the gate checks quality, correctness, routing, absolute context limits, independence and authority on each pair, and applies the registered relative input rule separately for each client. Count all input tokens across turns, including cached context, with the preregistered accounting method. Unverifiable per-turn token counts block the study. Do not replace them with a later estimate. Missing native routing, trace provenance or isolation proof also blocks it. Reused identities across clients, a billing fallback, changed settings, mixed delivery, missing observation or wrong order fail.
 
 ### Assess and confirm
 
-Stop on the first failed slot and preserve every raw record for the assessor. A fully observed scored baseline defect is assessed under the rubric as described above; invalid observations on either side and candidate floor failures still stop the study. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. The explicitly authorized bounded observer recovery above may allow continuation of the existing schedule after offline proof and independent approval, without retrying any reserved slot. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
+This section covers the registered v56 pairs. Stop on the first failed slot and preserve every raw record for the assessor. A fully observed scored baseline defect is assessed under the rubric as described above; invalid observations on either side and candidate floor failures still stop the study. Do not retry a slot or select successful trials from a larger pool. A new attempt requires a fresh preregistered study and new plan-bound observations. The explicitly authorized bounded observer recovery above may allow continuation of the existing schedule after offline proof and independent approval, without retrying any reserved slot. An offline pilot can test the recorder and controls but cannot enter release evidence. Old `paired.py` v1 packets and one-client recheck counts cannot qualify.
 
 The independent assessor audits the sealed template against every raw slot, including failed attempts, and checks traces, activation, isolation, client environment, rubric scores and selection history. Set `assessment` to the raw report SHA-256. The completed evidence retains the exact freeze digest. The owner checks the assessment and evidence, posts the exact `statement` output as a GitHub comment and puts its ID in `comment`. The statement accepts the unknown backend snapshot and sampling seed for both clients. GitHub authenticates this owner record as in the v1 procedure. The owner confirmation does not establish the undisclosed backend state.
 
@@ -970,5 +1142,5 @@ The independent assessor audits the sealed template against every raw slot, incl
 
 The [56D procedure](../docs/experiments/native-56d.md) exclusively owns one
 registered pair of deliveries. Its plan ID differs from the policy-2 digest.
-Use its private recorder and v2 statement for that pair. The fixed-snapshot
-template and v1 confirmation remain in effect for all other comparisons.
+Use its private recorder and v2 statement for that pair. No other comparison
+can use them.

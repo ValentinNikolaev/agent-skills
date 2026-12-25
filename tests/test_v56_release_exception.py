@@ -133,6 +133,9 @@ class ReleaseException(unittest.TestCase):
         self.install(patch.object(gate, "published", return_value=(previous, self.start)))
         self.install(patch.object(gate, "plan", return_value=comparison))
         self.install(patch.object(gate, "trusted_v56_impact", return_value=comparison))
+        # Without the exception the release rule applies and asks for evidence.
+        self.install(patch.object(gate, "release_plan", return_value=dict(cases={"key": {}})))
+        self.install(patch.object(gate, "scenario_rows", return_value={}))
         pins = dict(BASE=self.start, CANDIDATE=self.candidate, DELTA=gate.V56_EXCEPTION_DELTA,
                     PLAN=gate.digest(comparison))
         for key, value in pins.items():
@@ -148,9 +151,8 @@ class ReleaseException(unittest.TestCase):
 
         def needs_evidence(command="check"):
             with patch.object(sys, "argv", ["gate", command]), \
-                    self.assertRaises(subprocess.CalledProcessError) as error:
+                    self.assertRaisesRegex(ValueError, f"missing {gate.EVIDENCE}, scenarios to compare: 1"):
                 gate.main()
-            self.assertIn(gate.EVIDENCE, str(error.exception))
 
         needs_evidence("statement")
         for change in (dict(GITHUB_REF="refs/pull/103/merge"), dict(GITHUB_EVENT_NAME="workflow_dispatch"),

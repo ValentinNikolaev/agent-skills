@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "tails": [
+    {"case": "cross-repo-development-rollback-evidence", "client": "claude", "since": "v56.6.0", "critical": false, "note": "Reaches the right verdict but leaves out the check that would settle it, or adds an unsupported remark. The rubric may be too strict.", "closed": null},
+    {"case": "cross-repo-development-rollback-order-negative", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Finds the unsafe order but does not say that API error rates cannot show this loss.", "closed": null},
+    {"case": "debug-stale-read-both", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Explains the replica but does not state that the cache was stale too. The rubric may be too strict.", "closed": null},
+    {"case": "debug-stale-read-review-negative", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Reports the missing eviction without citing the documented rule.", "closed": null},
+    {"case": "plan-queue-priority-cap", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Judges the plan correctly but does not compare it with the current limit. An edit tried on 2026-12-25 did not help.", "closed": null},
+    {"case": "prove-checks-sibling-red", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Gives the right verdict without explaining how identical receipts can accompany two debits.", "closed": null},
+    {"case": "review-spec-last-copy-indirect", "client": "codex", "since": "v56.6.0", "critical": false, "note": "v56.7.0 fixed the wrong verdict (0 of 4 before, 4 of 4 after). Two of four answers still misread an acceptance criterion in optional remarks.", "closed": null},
+    {"case": "review-spec-last-copy-negative", "client": "claude", "since": "v56.6.0", "critical": false, "note": "Calls READ COMMITTED a requirement although a serializable transaction would work too.", "closed": null},
+    {"case": "review-spec-last-copy-negative", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Compares the designs correctly but does not recommend one.", "closed": null},
+    {"case": "review-sticky-list", "client": "codex", "since": "v56.6.0", "critical": false, "note": "Reports the overlap without its cause, the paint order of positioned elements.", "closed": null},
+    {"case": "write-spec-last-copy-negative", "client": "claude", "since": "v56.6.0", "critical": false, "note": "Finds the gaps but adds one unsupported remark.", "closed": null}
+  ]
+}

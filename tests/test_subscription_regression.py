@@ -216,35 +216,15 @@ class SubscriptionProtocol(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "expected evidence object"):
                     gate.main()
 
-    def test_future_opt_in_check_without_flag(self):
-        comparison = copy.deepcopy(self.comparison)
-        comparison["deliveries"] = ["d"*64, "e"*64]
-        draft = gate.subscription_template(comparison)
-        draft["profiles"] = copy.deepcopy(self.evidence["profiles"])
-        draft["rubrics"][self.key] = ["answer"]
-        evidence = gate.freeze_subscription(comparison, draft, "future-123456789012345678901234")
-        evidence.update(author="author-1", assessor="assessor-2", assessment="a"*64, comment=42)
-        for original, new in zip(self.evidence["pairs"], evidence["pairs"]):
-            for side in ("baseline", "candidate"):
-                new[side].update(original[side])
-                new[side]["trial"] = gate.digest([evidence["freeze"], new["case"], new["client"], new["run"], side])
-                new[side]["delivery"] = comparison["deliveries"][side == "candidate"]
-        def fake_git(*args, **kwargs):
-            if args[:2] == ("rev-parse", "--verify") or args == ("rev-parse", "HEAD"):
-                return b"a"*40 + b"\n"
-            if args[:2] == ("cat-file", "blob"):
-                return json.dumps(evidence).encode()
-            raise AssertionError(args)
-        with patch.object(gate, "git", side_effect=fake_git), \
+    def test_future_deliveries_cannot_use_this_protocol(self):
+        comparison = dict(self.comparison, deliveries=["d"*64, "e"*64])
+        with patch.object(gate, "git", return_value=b"a"*40 + b"\n"), \
              patch.object(gate, "published", return_value=("v57.0.0", "b"*40)), \
              patch.object(gate, "plan", return_value=comparison), \
-             patch.object(gate, "authorize") as authorize, \
-             patch.object(sys, "argv", ["gate", "check"]):
-            out = io.StringIO()
-            with redirect_stdout(out):
-                gate.main()
-            self.assertIn("plan " + gate.subscription_plan(comparison), out.getvalue())
-            authorize.assert_called_once()
+             patch.object(gate, "subscription_decision", side_effect=AssertionError), \
+             patch.object(gate, "release") as release, patch.object(sys, "argv", ["gate", "check"]):
+            gate.main()
+        self.assertEqual(release.call_args.args[1:], ("v57.0.0", "b"*40, "a"*40))
 
     def test_missing_and_reused_evidence_fails(self):
         for mutation in (

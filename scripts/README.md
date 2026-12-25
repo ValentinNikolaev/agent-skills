@@ -563,7 +563,10 @@ When `due` reports `DUE`:
    - vendor, host, or project-specific residue.
 4. Fix small findings in the same release when authorized, and list the rest as
    open items.
-5. Run `record` once the findings are handled. Run it after generation so the
+5. Close every open [tail](skill-regression.md#tails), the repeated failures that
+   earlier releases left on record. `python -I scripts/skill_regression.py tails`
+   lists them. If the owner accepts one unfixed, record the reason in `closed`.
+6. Run `record` once the findings are handled. Run it after generation so the
    baseline describes the tree being released.
 
 A full audit is needed only when the delta review shows drift across several
