@@ -138,7 +138,9 @@ transcripts and the assessment report outside Git.
 2. Get this volume approved together with the four calibration runs and possible
    repeats. Verify that both clients use the approved subscription. An API,
    a paid fallback or an unknown billing route rules out the run.
-3. Create the template with the same `--close` options as the plan.
+3. [Rehearse the recorder offline](#rehearse-the-recorder-offline) before
+   the first live control. Create the template with the same `--close` options
+   as the plan.
 
    ```bash
    python -I scripts/skill_regression.py template --target "$sha" > ../private/draft.json
@@ -166,6 +168,32 @@ transcripts and the assessment report outside Git.
    updated tails, then [confirm it](#confirm-and-recover). A blocked release
    gets the list of all reasons. Fix them before another comparison. Never
    repeat one for an unchanged candidate in the hope of a better draw.
+
+### Rehearse the recorder offline
+
+Use a disposable study directory. Feed synthetic client events or previously
+saved, authorized traces to the recorder as data. Stub the client response
+and account checks. Run the same command builders, parsers, file writes and
+readers used for a live attempt. A simulation that supplies a ready-made
+result skips the part that can lose a completed answer.
+
+Run independent checks together and report every failure in one pass.
+
+- Exercise both controls on each client, both deliveries, blind grading and
+  the audit. Check session identity, skill visibility, usage and the binding
+  between a trial, its raw trace and any client session log.
+- Write the result and ledger, reopen both in a fresh process and reconcile
+  them with reservations and provenance. Check that the next stage can read
+  them. For example, a native path object can locate a log yet fail when the
+  recorder serializes the result as JSON.
+- In separate scratch directories, inject missing, mismatched and partial
+  records. Verify that each failure preserves the attempt and prevents
+  further dispatch. Continue the other offline checks even if one fails.
+
+Group failures by shared cause. Record which checks passed, failed, need
+manual inspection or lack a prerequisite. Fix the batch and rerun affected
+checks and their consumers before spending a live slot. Keep rehearsal files
+out of the evidence. A live STOP still closes the study.
 
 ## Releases without a live comparison
 
@@ -200,8 +228,11 @@ independently checkable problems from the available records. Include the
 checks that normally run after the first rejection. Mark checks with missing
 prerequisites as blocked and identify any manual review. Group repeated
 failures, keep the affected attempts visible and fix related causes together.
-Exercise the changed paths and their dependents before requesting another
-live run. Keep prior results for unaffected checks.
+Use the [offline rehearsal](#rehearse-the-recorder-offline) to exercise
+changed paths and their dependents before another live run. If a result or
+ledger entry is missing, start from the reservation and raw files. Report the
+gap even when the offline replay succeeds. Keep prior results for unaffected
+checks.
 
 Use the [subscription diagnostics](../docs/experiments/subscription-diagnostics.md)
 for native traces and assessments. For packet studies, use the existing
