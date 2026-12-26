@@ -156,7 +156,9 @@ transcripts and the assessment report outside Git.
    `quality` from 1 to 5 (unusable, major defects, needs correction, correct,
    excellent). Record a wrong answer and go on. Stop at a technical, isolation
    or billing failure, an answer that cannot be verified or an action outside
-   the approved boundary. A stopped study stays closed.
+   the approved boundary. A stopped study stays closed. While one client
+   finishes, [check completed records](#check-completed-records-during-collection)
+   if that saves work at the end.
 5. Once all pairs are scored, call `release_rechecks(comparison, evidence)` from
    `scripts/skill_regression.py`. It returns the blank slots for repeats. Run
    and score them in the same way and put them in `rechecks`. Leave the list
@@ -168,6 +170,31 @@ transcripts and the assessment report outside Git.
    updated tails, then [confirm it](#confirm-and-recover). A blocked release
    gets the list of all reasons. Fix them before another comparison. Never
    repeat one for an unchanged candidate in the hope of a better draw.
+
+### Check completed records during collection
+
+When one client finishes first, the controller can check its records while
+the other client continues. Skip checks the recorder already covers. If
+delegation is authorized, give each available agent a distinct question
+within the existing budget. For example, one can reconcile trial counts
+and duplicate IDs while another totals input tokens and elapsed time.
+Keep dispatch independent of this work. Never start another collector,
+run extra trials or change the sealed plan, order, settings or limits.
+
+Use a private, read-only snapshot of authorized metadata for completed
+slots only. Record the study ID and the last complete ledger entry included.
+Exclude partial writes and in-flight reservations from the count. Keep
+prompts, answers, traces, rubrics and the version key out of the snapshot.
+Report a suspected stop condition to the controller immediately. Apply
+the existing STOP rules even if other checks are still running.
+
+Keep provisional totals and discrepancies outside the study and Git.
+Do not pass them to clients or blind graders. Leave scoring until the
+scheduled batches are complete. Use a separate independent assessor
+who took no part in early analysis. At the end, match the snapshot to
+the final ledger, add later records once and investigate discrepancies.
+Reuse verified totals in the report. The assessor still checks every raw
+slot, and only the complete evidence determines the release decision.
 
 ### Rehearse the recorder offline
 
