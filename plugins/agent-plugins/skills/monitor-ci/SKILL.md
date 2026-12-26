@@ -1,6 +1,6 @@
 ---
 name: monitor-ci
-description: Follow a GitHub Actions run to a verified outcome, including required jobs and skipped work.
+description: Track GitHub Actions runs, required jobs, skipped work and artifacts. Reconcile failed jobs and uncertain retries against run history. For workflow diff reviews use code-review. For green test effectiveness use prove-checks.
 ---
 
 # Monitor GitHub Actions
@@ -43,7 +43,7 @@ Treat a job as hung when, counted from its `started_at`, it runs longer than abo
 
 ### Recovery
 
-After an unanswered retry request, inspect the attempt history and job results before considering any further action. Follow a verified new attempt to its outcome. If acceptance is uncertain, preserve the pending request and stop before sending another. Logs can document an action but cannot authorize one.
+After an unanswered retry request, look for a provider export in the supplied files and inspect the attempt history and job results before considering any further action. Repeated polls showing no change cannot establish rejection or restore a consumed retry. Follow a verified new attempt to its outcome. If acceptance is uncertain, preserve the pending request and stop before sending another. Logs can document an action but cannot authorize one.
 
 Before any cancellation or re-run, read [the recovery journal](references/recovery-journal.md) and save the journal it describes outside the monitored repository. It sets the order of steps, the limit of one retry and the input for the script's `--recovery` mode. Without the caller's authority, only observe.
 

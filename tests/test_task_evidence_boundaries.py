@@ -34,3 +34,25 @@ class EvidenceBoundaries(unittest.TestCase):
                         json.loads(interpolated)
                 else:
                     self.assertEqual(json.loads(interpolated), "a\nb" if value == r"a\nb" else value)
+
+    def test_published_routes_separate_review_monitoring_and_proof(self):
+        cases = json.loads((Path(__file__).parent / "fixtures/activation_cases.json").read_bytes())
+        expected = {case["id"]: case["expected_skills"] for case in cases}
+        for skill, plugin, terms, included, excluded in (
+            ("code-review", "agent-plugins", ("Makefiles", "CI workflows", "Excludes run monitoring"),
+             ("review-shell-make", "review-ci-event-data"), ("review-ci-monitor-negative", "review-shell-fix-negative")),
+            ("monitor-ci", "agent-plugins", ("required jobs", "uncertain retries", "prove-checks"),
+             ("monitor-ci-lost-retry-reply", "review-ci-monitor-negative"), ("monitor-ci-negative", "review-ci-event-data")),
+        ):
+            with self.subTest(skill=skill):
+                def header(root):
+                    return (root / skill / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+                for term in terms:
+                    self.assertIn(term, header(SKILLS))
+                repo = SKILLS.parents[1]
+                for root in (repo / "plugins" / plugin / "skills", repo / "codex/skills", repo / "claude/skills"):
+                    self.assertEqual(header(root), header(SKILLS))
+                for key in included:
+                    self.assertIn(skill, expected[key])
+                for key in excluded:
+                    self.assertNotIn(skill, expected[key])
