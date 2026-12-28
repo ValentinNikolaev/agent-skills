@@ -279,6 +279,37 @@ def sets_output_encoding(tree: ast.AST) -> bool:
     return False
 
 
+def reads_stdin_in_locale_encoding(tree: ast.AST) -> bool:
+    """True when the code reads sys.stdin as text without setting its encoding or using its bytes."""
+    def is_stdin(node):
+        return isinstance(node, ast.Attribute) and node.attr == "stdin"
+
+    def reconfigures_stdin(func):
+        if isinstance(func, ast.Attribute):
+            return is_stdin(func.value) and func.attr == "reconfigure"
+        return (isinstance(func, ast.Call) and isinstance(func.func, ast.Name) and func.func.id == "getattr"
+                and len(func.args) >= 2 and is_stdin(func.args[0])
+                and isinstance(func.args[1], ast.Constant) and func.args[1].value == "reconfigure")
+
+    text = configured = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and reconfigures_stdin(node.func):
+            for keyword in node.keywords:
+                if keyword.arg == "encoding":
+                    value = keyword.value
+                    if not (isinstance(value, ast.Constant) and isinstance(value.value, str)
+                            and value.value.lower().replace("_", "-") in ("utf-8", "utf8", "utf-8-sig")):
+                        return True
+                    configured = True
+        elif isinstance(node, ast.Attribute) and is_stdin(node.value):
+            text |= node.attr not in ("buffer", "isatty", "fileno", "reconfigure")
+        elif isinstance(node, ast.Call) and any(map(is_stdin, node.args)):
+            text |= not reconfigures_stdin(node)
+        elif isinstance(node, (ast.For, ast.comprehension)) and is_stdin(node.iter):
+            text = True
+    return text and not configured
+
+
 def is_entry_point(tree: ast.AST) -> bool:
     return any(isinstance(node, ast.Constant) and node.value == "__main__" for node in ast.walk(tree))
 
@@ -305,6 +336,11 @@ def script_contract_errors(path: Path, label: str, siblings: Iterable[str] | Non
         errors.append(
             f"{label}: an entry-point script must set its output encoding "
             "(sys.stdout.reconfigure(encoding=\"utf-8\")): python -I ignores PYTHONUTF8"
+        )
+    if is_entry_point(tree) and reads_stdin_in_locale_encoding(tree):
+        errors.append(
+            f"{label}: an entry-point script must read stdin as UTF-8 "
+            "(sys.stdin.reconfigure(encoding=\"utf-8-sig\") or sys.stdin.buffer): python -I ignores PYTHONUTF8"
         )
     if standard is not None:
         for name in sorted(imported_modules(tree)):

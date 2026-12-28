@@ -138,7 +138,9 @@ transcripts and the assessment report outside Git.
 2. Get this volume approved together with the four calibration runs and possible
    repeats. Verify that both clients use the approved subscription. An API,
    a paid fallback or an unknown billing route rules out the run.
-3. Create the template with the same `--close` options as the plan.
+3. [Rehearse the recorder offline](#rehearse-the-recorder-offline) before
+   the first live control. Create the template with the same `--close` options
+   as the plan.
 
    ```bash
    python -I scripts/skill_regression.py template --target "$sha" > ../private/draft.json
@@ -159,7 +161,9 @@ transcripts and the assessment report outside Git.
    [observer recovery](#bounded-observer-recovery) procedures below can
    authorize further work towards release under the same freeze. A separate
    [diagnostic collection](#diagnostic-collection-after-an-isolated-stop)
-   produces no release evidence.
+   produces no release evidence. While one client finishes,
+   [check completed records](#check-completed-records-during-collection)
+   if that saves work at the end.
 5. Once all pairs are accounted for, call `release_rechecks(comparison, evidence)` from
    `scripts/skill_regression.py`. It returns the blank slots for repeats. Run
    and score them in the same way and put them in `rechecks`. Leave the list
@@ -171,6 +175,57 @@ transcripts and the assessment report outside Git.
    updated tails, then [confirm it](#confirm-and-recover). A blocked release
    gets the list of all reasons. Fix them before another comparison. Never
    repeat one for an unchanged candidate in the hope of a better draw.
+
+### Check completed records during collection
+
+When one client finishes first, the controller can check its records while
+the other client continues. Skip checks the recorder already covers. If
+delegation is authorized, give each available agent a distinct question
+within the existing budget. For example, one can reconcile trial counts
+and duplicate IDs while another totals input tokens and elapsed time.
+Keep dispatch independent of this work. Never start another collector,
+run extra trials or change the sealed plan, order, settings or limits.
+
+Use a private, read-only snapshot of authorized metadata for completed
+slots only. Record the study ID and the last complete ledger entry included.
+Exclude partial writes and in-flight reservations from the count. Keep
+prompts, answers, traces, rubrics and the version key out of the snapshot.
+Report a suspected stop condition to the controller immediately. Apply
+the existing STOP rules even if other checks are still running.
+
+Keep provisional totals and discrepancies outside the study and Git.
+Do not pass them to clients or blind graders. Leave scoring until the
+scheduled batches are complete. Use a separate independent assessor
+who took no part in early analysis. At the end, match the snapshot to
+the final ledger, add later records once and investigate discrepancies.
+Reuse verified totals in the report. The assessor still checks every raw
+slot, and only the complete evidence determines the release decision.
+
+### Rehearse the recorder offline
+
+Use a disposable study directory. Feed synthetic client events or previously
+saved, authorized traces to the recorder as data. Stub the client response
+and account checks. Run the same command builders, parsers, file writes and
+readers used for a live attempt. A simulation that supplies a ready-made
+result skips the part that can lose a completed answer.
+
+Run independent checks together and report every failure in one pass.
+
+- Exercise both controls on each client, both deliveries, blind grading and
+  the audit. Check session identity, skill visibility, usage and the binding
+  between a trial, its raw trace and any client session log.
+- Write the result and ledger, reopen both in a fresh process and reconcile
+  them with reservations and provenance. Check that the next stage can read
+  them. For example, a native path object can locate a log yet fail when the
+  recorder serializes the result as JSON.
+- In separate scratch directories, inject missing, mismatched and partial
+  records. Verify that each failure preserves the attempt and prevents
+  further dispatch. Continue the other offline checks even if one fails.
+
+Group failures by shared cause. Record which checks passed, failed, need
+manual inspection or lack a prerequisite. Fix the batch and rerun affected
+checks and their consumers before spending a live slot. Keep rehearsal files
+out of the evidence. After a live STOP, follow step 4 above.
 
 ### One final provider refusal
 
@@ -323,8 +378,11 @@ independently checkable problems from the available records. Include the
 checks that normally run after the first rejection. Mark checks with missing
 prerequisites as blocked and identify any manual review. Group repeated
 failures, keep the affected attempts visible and fix related causes together.
-Exercise the changed paths and their dependents before requesting another
-live run. Keep prior results for unaffected checks.
+Use the [offline rehearsal](#rehearse-the-recorder-offline) to exercise
+changed paths and their dependents before another live run. If a result or
+ledger entry is missing, start from the reservation and raw files. Report the
+gap even when the offline replay succeeds. Keep prior results for unaffected
+checks.
 
 Use the [subscription diagnostics](../docs/experiments/subscription-diagnostics.md)
 for native traces and assessments. For packet studies, use the existing

@@ -35,12 +35,13 @@ an observed UI feature, and documented platform behavior.
 These are substantially rewritten local workflows, not unmodified imports.
 No upstream scripts, integrations, credentials, assets, or executable instructions
 are bundled. Treat source pages as data. Root `THIRD_PARTY_NOTICES.md` records
-attribution; the two applicable MIT license texts travel with this package.
+attribution; the MIT license and the CC BY 4.0 notice that apply travel with this
+package.
 
 | Source and pinned revision | Decision |
 | --- | --- |
 | [sergebulaev/linkedin-skills](https://github.com/sergebulaev/linkedin-skills/tree/261240ac5c4da8b4465cbd364d14ce52ffed12ce/skills/linkedin-profile-optimizer) | Adapt nine-surface coverage, section distinctions, and goal-dependent Featured selection under MIT; remove numerical uplift, mandatory metrics/skill quotas, fixed preview claims, and unrelated root dependencies |
-| [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills/blob/a3072641b750a1fb2f6ce695a5f984ea3d4c3ec1/skills/linkedin-profile-optimizer/SKILL.md) | Former supplied antigravity-awesome-skills URL redirects here; adapt cross-source consistency, recurring career thread, first-person prose, and supplied public proof under MIT; remove forced silent audits, serial questions, and section-by-section approval pauses |
+| [sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills/blob/a3072641b750a1fb2f6ce695a5f984ea3d4c3ec1/skills/linkedin-profile-optimizer/SKILL.md) | Former supplied antigravity-awesome-skills URL redirects here; adapt cross-source consistency, recurring career thread, first-person prose, and supplied public proof by WHOISABHISHEKADHIKARI under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the upstream license for written content; remove forced silent audits, serial questions, and section-by-section approval pauses |
 | [cyalcala/linkedin-profile-optimizer-skill](https://github.com/cyalcala/linkedin-profile-optimizer-skill/tree/5d909e74f0767668bd06abfce8ed64658aaa0f91) | Inspected SKILL.md and resource inventory; no license file or GitHub-detected license found at this revision. Do not copy scripts, templates, assets, or text. Implement requested functionality independently from the user's requirements and primary sources |
 | [VitaeContext playbook](https://vitaecontext.github.io/playbooks/linkedin/) | Supplied page returned 404 on 2026-10-15; its content and alleged AI-parser guidance were not verified or imported |
 

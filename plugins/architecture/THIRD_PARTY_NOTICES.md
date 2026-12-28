@@ -47,8 +47,11 @@ career-throughline, first-person prose, and public-proof guidance from
 [`sickn33/agentic-awesome-skills` at commit
 `a3072641b750a1fb2f6ce695a5f984ea3d4c3ec1`](https://github.com/sickn33/agentic-awesome-skills/blob/a3072641b750a1fb2f6ce695a5f984ea3d4c3ec1/skills/linkedin-profile-optimizer/SKILL.md),
 the redirect target of the supplied `antigravity-awesome-skills` repository.
-Upstream is MIT, copyright 2026 Antigravity User. Its complete license is retained
-as `LICENSE.agentic-awesome-skills` in that canonical package and generated copies.
+The guidance is by WHOISABHISHEKADHIKARI, the author named in the upstream skill.
+Upstream licenses its code under MIT and its written content, including this
+guidance, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its
+content notice is retained as `LICENSE.agentic-awesome-skills` in that canonical
+package and generated copies. Earlier releases named MIT by mistake.
 
 The adaptations remove unsupported algorithm and conversion promises, outdated
 limits, mandatory metrics/skill counts, forced pacing, and source-specific tool

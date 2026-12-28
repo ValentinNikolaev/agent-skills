@@ -9,6 +9,7 @@ Read matching sections for changes to web UI, accessibility or advice selected b
 
 ## Web UI and accessibility
 
+- Apply any explicit priority mapping in the request. If the evidence warrants a different priority, explain the discrepancy. Combine symptoms of the same defect unless each has a distinct consequence and correction. Keep priorities consistent between the saved report and its handoff.
 - Check native semantics, keyboard access, visible focus, labels, errors, headings, alternatives and dynamic or dialog focus.
 - For sticky headers, trace positioned rows in paint order across stacking contexts. Separately check keyboard focus scrolling against header height and effective scroll-padding or equivalent clearance. Show actual overlap or obscured focus before reporting.
 - For variable modals compare sibling dialogs. Check height and scrolling with long errors, summaries and wrapping at zoom and short heights. Identify clipped content or unreachable actions beyond desktop screenshots.

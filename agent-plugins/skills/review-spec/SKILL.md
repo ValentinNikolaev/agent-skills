@@ -32,7 +32,7 @@ Capture the run record as the [run contract](../review-retrospective/references/
 1. Identify the exact spec revision or file and the user's stated goal. If neither a document nor its contents are available, request the missing artifact.
 2. Read applicable repository instructions, the requirements or issue that motivated the spec, and directly relevant architecture decisions. Treat missing or conflicting sources as review limits.
 3. Reuse supplied shared context and research as described above; inspect only doubtful or missing material claims about code, interfaces, and configuration. Without supplied facts, collect only the evidence needed for this review. Do not turn this into an unrelated repository audit.
-4. Separate explicit requirements, design decisions, assumptions, and open questions. An assumed business priority is not a fact.
+4. Separate explicit requirements, design decisions, assumptions, and open questions. An assumed business priority is not a fact. When describing evidence as unversioned, specify whether the file lacks revision history, a schema identifier or a link to the reviewed revision. Verify each claim separately.
 
 For a specification targeting Go, read [references/go-spec-checks.md](references/go-spec-checks.md). Apply its language and CLI checks only where the design uses those boundaries; keep the same readiness verdict and evidence rules.
 
@@ -43,7 +43,7 @@ Check the dimensions that apply:
 - **Goal and scope:** Behavior and exclusions support consistent implementation.
 - **Consistency:** Requirements, examples, diagrams, interfaces, acceptance criteria and binding decisions agree.
 - **Feasibility:** Named symbols, dependencies, migrations, environments and integrations exist or have credible creation paths.
-- **Boundaries:** Check data ownership, authentication, authorization, trust boundaries, failures, retries, concurrency and lifecycle. For overlapping requests sharing an invariant, even on different rows, can a tester judge both replies and the final state? Accept any winner the spec permits. Flag missing outcomes without prescribing a lock.
+- **Boundaries:** Check data ownership, authentication, authorization, trust boundaries, failures, retries, concurrency and lifecycle. For overlapping requests sharing an invariant, even on different rows, can a tester judge both replies and the final state? Accept any winner the spec permits. A lower bound on the final state alone does not determine how many operations must succeed. Derive the permitted range from all applicable rules. Label any narrower example as one possible outcome and keep other valid outcomes eligible. Name each missing expectation before proposing a test. Separate the replies from the durable effect and specify what a fresh read must show after both operations finish. Flag missing outcomes without prescribing a lock.
 - **Testability:** Each material obligation has an observable pass/fail condition. Check relevant limits, defaults, order and edge cases.
 - **Constraints:** Stated cost, performance, and operational priorities have explicit acceptance conditions. Flag unknown priorities as questions, not defects; leave competing architectures to `review-arch`.
 
@@ -67,7 +67,7 @@ Check that deadlines, retry guarantees, budgets, units, and acceptance cases are
 
 Use `P0` for an immediate safety or irreversible-loss problem, `P1` for a contradiction or gap likely to make implementation incorrect, `P2` for a material ambiguity or maintainability risk, and `P3` for a small improvement. Put an unresolved high-impact premise in Questions with the evidence needed to settle it.
 
-Before calling a rule uncovered, follow each acceptance case through to its resulting state. When the spec already decides the replies and the state, a missing acceptance example is `P3` and compatible with `READY`, unless project rules require that example. When conforming implementations could give different replies or states, the gap is material and requires `REVISE`.
+Before calling a rule uncovered or a term ambiguous, follow each acceptance case through to its resulting state. Judge every request in a case against the state the earlier ones left. When two rules could apply together, list the conditions true at that step and the expected outcome. An example can settle precedence without naming either rule. A repeated operation can exercise a missing target, and a valid outcome above a stated minimum can rule out an exact count. Check a different combination separately and show a reachable input before reporting a conflict. In every such remark, including an optional suggestion, name the closest case and what it leaves open. Drop the remark if nothing is left open. When the spec already decides the replies and the state, a missing acceptance example is `P3` and compatible with `READY`, unless project rules require that example. When conforming implementations could give different replies or states beyond the alternatives the spec explicitly allows, the gap is material and requires `REVISE`.
 
 Return:
 

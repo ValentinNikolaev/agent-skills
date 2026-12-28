@@ -46,6 +46,10 @@ TEST_OUTCOME = (
     r"""skipped (?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")"""
 )
 TEST_LINE_RE = re.compile(rf"^{TEST_LABEL}( \.\.\. ({TEST_OUTCOME})?)?$")
+SHORT_LABEL_RE = re.compile(
+    r"((?:FAIL|ERROR): |  )?(?!(?:setUp|tearDown)(?:Class|Module) )"
+    r"(\w+) \(((?:[^\W\d]\w*\.)+[^\W\d]\w*)\)(?=$| \.\.\. | [\[(])"
+)
 SUBTEST_LINE_RE = re.compile(rf"^  {TEST_LABEL} [\[\(].*?[\]\)]( \.\.\. ({TEST_OUTCOME})?)?$")
 DESCRIPTION_RESULT_RE = re.compile(rf"^.+ \.\.\. ({TEST_OUTCOME})$")
 DIAGNOSTIC_TEST_LINE_RE = re.compile(rf"^{TEST_LABEL} \.\.\. .+$")
@@ -219,10 +223,35 @@ def wrapper_run_boundary(lines, following):
     return exits == [0] and any(match and match[4] == "ok" for match in map(TEST_LINE_RE.fullmatch, previous))
 
 
+def qualify_labels(lines):
+    """Rewrite Python 3.10 test labels in the form that later versions print.
+
+    Python 3.10 prints "test_x (module.Class)", later versions add ".test_x".
+    It leaves no outcome for a test with a failed subtest, so such a capture
+    stays ambiguous.
+    """
+    qualified = []
+    for line in lines:
+        match = SHORT_LABEL_RE.match(line)
+        if match and match[3].rsplit(".", 1)[1] != match[2]:
+            line = f"{line[:match.end(3)]}.{match[2]}{line[match.end(3):]}"
+        qualified.append(line)
+    return qualified
+
+
 def parse_log(text, *, go=False):
+    """Retry boundary detection with qualified labels if no invocation is readable."""
+    lines = text.split("\n") if go else text.splitlines()
+    runs = parse_runs(lines, go=go)
+    if go or any(run["tests"] and not run["ambiguous"] for run in runs):
+        return runs
+    older = parse_runs(qualify_labels(lines))
+    return older if any(run["tests"] and not run["ambiguous"] for run in older) else runs
+
+
+def parse_runs(lines, *, go=False):
     """Split a capture into SHA-bound invocations and read their result sections."""
     runs, current, headers = [], None, []
-    lines = text.split("\n") if go else text.splitlines()
     for index, line in enumerate(lines):
         metadata = line.split(" > ", 1)[0]
         status = re.search(r"(?<!\S)git_status=(.*)$", metadata)
@@ -262,13 +291,23 @@ def parse_log(text, *, go=False):
                 run["error"] = error
                 run["tests"], run["causes"] = {}, {}
             continue
-        results = compatible_unittest_results(lines, run["exit"])
-        if results is None:
-            results = parse_unittest_output(lines, run["exit"], unittest_summary(lines))
+        results = read_unittest_run(lines, run["exit"])
+        # One wrapper log may contain invocations from different Python versions.
+        if results["ambiguous"] or not results["tests"]:
+            older = read_unittest_run(qualify_labels(lines), run["exit"])
+            if older["tests"] and not older["ambiguous"]:
+                results = older
         run["ambiguous"] |= results["ambiguous"]
         run["tests"] = results["tests"]
         run["causes"] = results["causes"]
     return runs
+
+
+def read_unittest_run(lines, exit_code):
+    results = compatible_unittest_results(lines, exit_code)
+    if results is None:
+        return parse_unittest_output(lines, exit_code, unittest_summary(lines))
+    return results
 
 
 def unittest_summaries(lines):
