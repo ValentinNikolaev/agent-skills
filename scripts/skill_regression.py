@@ -1867,7 +1867,55 @@ def _main_observations(comparison, evidence):
     return seen
 
 
-def release_rechecks(comparison, evidence):
+def _refused_cases(comparison, key):
+    """The same request stays blocked on every client, including under another case ID."""
+    cases = comparison["cases"]
+    prompt = cases[key]["prompt"]
+    return {case for case, row in cases.items() if row["prompt"] == prompt}
+
+
+def continuation_slots(comparison, sealed, records, proof):
+    """List main trials eligible for diagnostic collection, never for a release decision.
+
+    The caller independently verifies the private receipts and both immutable
+    archives before invoking this pure function. It owns the single-use claims.
+    """
+    require(comparison["policy"] == RELEASE_POLICY and comparison["rule"] == RULE
+            and comparison["repeats"] == REPEATS, "expected current release rule")
+    draft = release_template(comparison, sealed["closing"])
+    for field in ("profiles", "rubrics", "changes"):
+        draft[field] = sealed[field]
+    expected = freeze_subscription(comparison, draft, sealed["study"])
+    require(digest(sealed) == digest(expected), "changed sealed schedule")
+    schedule = {pair[side]["trial"]: pair["case"]
+                for pair in expected["pairs"] for side in pair["order"]}
+    require(isinstance(records, dict) and records.keys() <= schedule.keys(), "unknown main trial")
+    fields(proof, "plan freeze sealed records archive segment stop authorization verification isolation nonstart")
+    require(proof["plan"] == sealed["plan"] and proof["freeze"] == sealed["freeze"]
+            and proof["sealed"] == digest(sealed) and proof["records"] == digest(records),
+            "continuation binding mismatch")
+
+    states = {name: set() for name in ("completed", "provider_refusal", "interrupted", "reserved")}
+    hashes = [v for k, v in proof.items() if k != "nonstart" or v is not None]
+    for trial, receipt in records.items():
+        fields(receipt, "state sha256")
+        state = receipt["state"]
+        require(isinstance(state, str) and state in states, "unknown trial state")
+        states[state].add(trial)
+        hashes.append(receipt["sha256"])
+    require(all(isinstance(h, str) and re.fullmatch("[0-9a-f]{64}", h) for h in hashes)
+            and len(set(hashes)) == len(hashes) and set(hashes).isdisjoint(schedule),
+            "invalid or reused continuation digest")
+    require(len(states["provider_refusal"]) == len(states["interrupted"]) == 1
+            and len(states["reserved"]) <= 1 and states["completed"], "unexpected interruption history")
+    require(proof["nonstart"] is None or states["reserved"], "unbound nonstart evidence")
+    refused = next(iter(states["provider_refusal"]))
+    blocked = _refused_cases(comparison, schedule[refused])
+    return [trial for trial, key in schedule.items() if key not in blocked
+            and (trial not in records or (trial in states["reserved"] and proof["nonstart"] is not None))]
+
+
+def release_rechecks(comparison, evidence, *, rows=None):
     """Blank slots due after the first two runs: six fresh pairs for a critical failure of the
     candidate and six candidate runs for a tail to close."""
     require(evidence["plan"] == subscription_plan(comparison) and evidence["freeze"] == _sealed(evidence),
@@ -1876,14 +1924,24 @@ def release_rechecks(comparison, evidence):
     check_closing(evidence["closing"])
     release_rubrics(comparison, evidence)
     _main_observations(comparison, evidence)
-    return _required_rechecks(comparison, evidence)
+    return _required_rechecks(comparison, evidence, rows)
 
 
-def _required_rechecks(comparison, evidence):
+def _required_rechecks(comparison, evidence, rows):
     paired = {(pair["case"], pair["client"]) for pair in evidence["pairs"]
               if _outcome(comparison, evidence, pair, "candidate")[1]}
     slots = []
-    for key, client in sorted(paired.union(map(tuple, evidence["closing"]))):
+    due = paired.union(map(tuple, evidence["closing"]))
+    if "provider_refusal" in evidence:
+        trial = evidence["provider_refusal"]["trial"]
+        key = next(p["case"] for p in evidence["pairs"] if any(p[s]["trial"] == trial for s in p["order"]))
+        # A closing trial can refer to an unselected scenario with the same request.
+        known = {digest(row): row for row in (rows or {}).values()}
+        known.update(comparison["cases"])
+        require(all(k in known for k, _ in due), "missing scenario for provider refusal check")
+        require(all(known[k]["prompt"] != known[key]["prompt"] for k, _ in due),
+                "mandatory recheck blocked by provider refusal")
+    for key, client in sorted(due):
         for run in range(REPEATS + 1, REPEATS + RULE["rechecks"] + 1):
             order = ["baseline", "candidate"] if run % 2 else ["candidate", "baseline"]
             if (key, client) not in paired:
@@ -1902,7 +1960,7 @@ def significant(more, less):
     return 20 * sum(math.comb(total, n) for n in range(more, total + 1)) < 2 ** total
 
 
-def _checked_answers(comparison, evidence, names):
+def _checked_answers(comparison, evidence, names, rows):
     """Validate all evidence. Return the first two runs and the repeated ones, outcomes by scenario and client."""
     documented = "provider_refusal" in evidence
     extra = " closing rechecks" + (" provider_refusal" if documented else "")
@@ -1916,7 +1974,7 @@ def _checked_answers(comparison, evidence, names):
         return [[pair["case"], pair["client"], pair["run"], pair["order"],
                  pair["baseline"] is None, pair["candidate"] is None] for pair in pairs]
 
-    due = _required_rechecks(comparison, evidence)
+    due = _required_rechecks(comparison, evidence, rows)
     require(isinstance(evidence["rechecks"], list), "expected rechecks")
     for pair in evidence["rechecks"]:
         fields(pair, "case client run order baseline candidate")
@@ -1935,9 +1993,9 @@ def _checked_answers(comparison, evidence, names):
     return results
 
 
-def compare_answers(comparison, evidence, names):
+def compare_answers(comparison, evidence, names, *, rows=None):
     """Judge the candidate against the last release. Repeated failures come back as tails, not as problems."""
-    first, again = _checked_answers(comparison, evidence, names)
+    first, again = _checked_answers(comparison, evidence, names, rows)
     problems, found, closed = [], {}, set()
     # New scenarios are written for the change, so their gains must not hide a decline in the others.
     for scope, new in ((" in the scenarios of the last release", comparison["novel"]), ("", [])):
@@ -1997,7 +2055,7 @@ def release_decision(comparison, evidence, rows, previous, current):
     problems, found, closed, better, worse = [], {}, set(), 0, 0
     if comparison["cases"] or evidence:
         names = {digest(row): case for case, row in rows.items()}
-        problems, found, closed, better, worse = compare_answers(comparison, evidence, names)
+        problems, found, closed, better, worse = compare_answers(comparison, evidence, names, rows=rows)
     problems += tail_problems(comparison, rows, found, closed, previous, current)
     require(not problems, "; ".join(problems))
     summary = {key: value for key, value in (evidence or {}).items() if key != "comment"}
