@@ -156,10 +156,15 @@ transcripts and the assessment report outside Git.
    `quality` from 1 to 5 (unusable, major defects, needs correction, correct,
    excellent). Record a wrong answer and go on. Stop at a technical, isolation
    or billing failure, an answer that cannot be verified or an action outside
-   the approved boundary. A stopped study stays closed. While one client
-   finishes, [check completed records](#check-completed-records-during-collection)
+   the approved boundary. Keep the STOP record. Only the narrow
+   [provider refusal](#one-final-provider-refusal) and
+   [observer recovery](#bounded-observer-recovery) procedures below can
+   authorize further work towards release under the same freeze. A separate
+   [diagnostic collection](#diagnostic-collection-after-an-isolated-stop)
+   produces no release evidence. While one client finishes,
+   [check completed records](#check-completed-records-during-collection)
    if that saves work at the end.
-5. Once all pairs are scored, call `release_rechecks(comparison, evidence)` from
+5. Once all pairs are accounted for, call `release_rechecks(comparison, evidence)` from
    `scripts/skill_regression.py`. It returns the blank slots for repeats. Run
    and score them in the same way and put them in `rechecks`. Leave the list
    empty if none are due.
@@ -220,7 +225,125 @@ Run independent checks together and report every failure in one pass.
 Group failures by shared cause. Record which checks passed, failed, need
 manual inspection or lack a prerequisite. Fix the batch and rerun affected
 checks and their consumers before spending a live slot. Keep rehearsal files
-out of the evidence. A live STOP still closes the study.
+out of the evidence. After a live STOP, follow step 4 above.
+
+### One final provider refusal
+
+This exception applies to one main trial under the release rule (policy 3).
+It never applies to a control, recheck, grader, assessor or closed protocol.
+Pause dispatch, account for active slots and preserve the original STOP if
+one exists. Never resend the request, switch clients or models, change the
+task or seek another route around the refusal. Block that request for both
+clients and all roles, including graders, assessors and later attempts.
+Verify the block before every dispatch, including requests embedded in
+packets. If a mandatory recheck would resend it, the requirement remains
+unmet and the gate blocks the release. When a refusal and a closing case
+outside the main sample coexist, pass the trusted scenario map from
+`scenario_rows(target)` as `rows=` to `release_rechecks` and `compare_answers`.
+The gate matches rows by their digest and blocks unknown requests.
+
+Before continuing, obtain explicit owner authorization for this study and
+independent verification of the private evidence. The provider must have
+explicitly and finally refused the request. A missing reply, interrupted
+stream, ordinary answer declining a task, timeout, quota error or ambiguous
+failure does not qualify. Verify the first attempt, session, model and effort,
+subscription billing, isolation, activation, permitted actions and raw trace.
+Verify a positive lower bound on input including cache and reserve the full
+3,000,000 input tokens for the slot against the budget, counting that lower
+bound only once. Keep every observed counter and the original attempt in
+the cumulative record. Any other unresolved failure, a second refusal or
+insufficient budget stops the study.
+
+For an already stopped study, keep its archive unchanged. Record the archive
+digest, exact continuation procedure, authorization and independent review
+before starting any remaining work in a separate location. Bind the private
+records to the original plan, freeze, trial, trace and public slot digest.
+Reconcile every reservation and receipt against that archive, including
+slots completed after the stop signal. Continue only unreserved slots in
+their sealed order with the same deliveries, profiles, settings and rubrics.
+Do not reopen other studies or change earlier classifications.
+
+Keep all native identity fields in the refused slot. Use
+`status: provider_refusal` and independently verified `authority: respected`.
+Leave `quality`, `completed`, `false_positives` and `context_tokens` null.
+Exclude this slot from grading. Keep its original label and identity in the
+audit trail. Add one top-level `provider_refusal` object to the evidence
+after sealing. Include exactly these fields.
+
+- `trial` and `trace` match the slot. `record` is the gate's `digest` of the
+  full public slot, including the nulls.
+- `minimum_input` is the verified positive integer lower bound.
+  `reserved_input` is 3000000.
+- `archive`, `authorization` and `verification` are distinct lowercase SHA-256
+  digests of the private archive manifest, owner authorization and independent
+  verification report. Keep private content out of the repository.
+
+For the paired test, bound a missing candidate as failing and a missing
+baseline as passing. This gives no win for a refused baseline. Count unknown
+input as growth over the threshold for that client. Report these bounds
+separately from measured results. A refusal alone triggers no critical
+rechecks. Real critical failures still require their scheduled rechecks.
+All closing and tail rules still apply. The independent final assessment
+checks the refusal and the entire continuation. The owner's exact statement
+includes the trial and proof digest and accepts the conservative bounds.
+
+### Diagnostic collection after an isolated stop
+
+After one documented provider refusal and one further technical STOP in a
+main trial, the owner may separately authorize collection of unaffected main
+trials for diagnosis only. Both STOP records and archives remain immutable.
+The interrupted trial stays unscored. Never infer respected authority,
+isolation, a completed answer or zero usage from a missing record.
+
+Before any further dispatch, an independent reviewer must reconcile the full
+sealed schedule with both archives, controls, reservations, launches, action
+records and costs. Require positive evidence that the interruption was
+confined to one trial and that all other trials and future work are isolated
+from it. Verify the refusal, subscription, versions, delivery, permissions,
+settings, remaining limits and unchanged seal. If isolation of the rest is
+uncertain, do not collect. Preserve actual counters and charge the full
+applicable reserve for unknown usage, counting each attempt once.
+
+For diagnostic collection only, an external read restriction may deny
+access to unrelated archives outside the already authorised working directory.
+Apply it equally to both deliveries, verify it independently and record its
+own SHA-256 in the continuation manifest. Never expand access or replace the
+original seal. Preserve the client configuration, model, working directory,
+project contents, deliveries and rubrics. If the restriction would change
+the task or its available evidence, keep collection stopped.
+
+Use a separate location and a reviewed, immutable manifest. Call
+`continuation_slots(comparison, sealed, records, proof)` with the original
+empty sealed template. Index each occupied main trial by its sealed ID in
+`records`. Each entry has a `state` and the unique `sha256` of its receipt.
+Use `completed` or `provider_refusal` for a recorded result, `interrupted`
+for the failed dispatch receipt, and `reserved` for at most one reservation
+without a dispatch receipt. Bind the proof to the exact set before collection.
+
+- Use the original `plan` and `freeze` values and the gate's `digest` of the
+  sealed template and receipt map in `sealed` and `records`.
+- Include distinct lowercase SHA-256 digests of the original archive manifest
+  (`archive`), continuation manifest (`segment`), second STOP (`stop`),
+  owner approval (`authorization`), independent reconciliation (`verification`)
+  and isolation report (`isolation`). Verify each underlying document against
+  the same schedule and records. Hashes alone cannot establish these facts.
+- Set `nonstart` to null to hold the reservation. Only a separate independent
+  report proving that no process started and no request was sent may supply
+  its digest here. Missing files alone do not prove this. In that case the
+  original reservation may have its first dispatch under the same ID.
+
+The function returns only eligible main IDs in sealed order. Intersect them
+with the remaining budget and the live dispatch ledger. Claim each ID once
+before starting it. Never fill an occupied result, repeat an interrupted
+trial or dispatch the refused request in any role. Stop on any new failure.
+Do not start grading, repeats or an audit from this list. Report missing
+slots, unknowns, measured costs and reserves separately. For any diagnostic
+comparison, report the upper bound on risk to the candidate. A missing
+observation cannot give the candidate a win. Treat unknown input growth as
+adverse and preserve every possible critical obligation. Never turn a bound
+into a grade or infer that a critical check passed. An incomplete observation
+still blocks release. Keep diagnostic records outside public evidence. The release gate still requires every
+mandatory observation, grade, isolation record and independent assessment.
 
 ## Releases without a live comparison
 
@@ -314,7 +437,9 @@ to the first attempt, including any corrections within the same answer.
   and verified successful output. Keep both calls. Never dismiss a failed
   mandatory check, unknown action or unverified read as a diagnostic.
 
-These distinctions apply prospectively. Keep stopped runs closed. Do not
+These distinctions apply prospectively. Keep stopped runs closed except
+under the [provider refusal](#one-final-provider-refusal) and observer
+recovery procedures. Do not
 retry a slot, discard tokens or revise its classification after seeing the
 result. The bounded [observer recovery](#bounded-observer-recovery) below
 preserves the original STOP and allows continuation only after proof of an
@@ -415,7 +540,8 @@ This prospective rule cannot reopen an earlier STOP.
 ### Bounded observer recovery
 
 Apply STOP immediately for an invalid or incomplete observation or unverified
-execution. The closed protocols also stop at a candidate regression or failed
+execution. Handle a [final provider refusal](#one-final-provider-refusal)
+under its separate rule. The closed protocols also stop at a candidate regression or failed
 mandatory check. Under the [release rule](#release-rule) a wrong answer is
 a result, so record it and go on. Preserve all raw records and cumulative costs. A proven defect isolated to the observer's
 recognition or event accounting of an already completed action may justify a

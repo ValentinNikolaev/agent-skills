@@ -29,10 +29,12 @@ def tail(case, client="codex", critical=False, closed=None):
 class Study:
     """Synthetic evidence. `failures` maps (case, client, run, side) to changed fields of a passing answer."""
 
-    def __init__(self, failures=(), closing=(), count=10, **changes):
+    def __init__(self, failures=(), closing=(), count=10, elsewhere_prompt=None, **changes):
         self.failures = dict(failures)
         self.rows = {f"s{n}": scenario(f"s{n}", "alpha") for n in range(count)}
         self.rows["elsewhere"] = scenario("elsewhere", "beta")
+        if elsewhere_prompt is not None:
+            self.rows["elsewhere"]["prompt"] = elsewhere_prompt
         self.keys = {name: gate.digest(row) for name, row in self.rows.items()}
         self.comparison = dict(
             policy=gate.RELEASE_POLICY, rule=gate.RULE.copy(), repeats=gate.REPEATS, tag="v1.0.0", baseline="b"*40,
@@ -84,6 +86,244 @@ class Study:
 
 def misses(case, runs, side="candidate", item="answer", client="codex"):
     return {(case, client, run, side): dict(missed=[item]) for run in runs}
+
+
+class ProviderRefusal(unittest.TestCase):
+    def refuse(self, study, side="candidate", run=1, group="pairs"):
+        pair = next(p for p in study.evidence[group] if p["case"] == study.keys["s0"]
+                    and p["client"] == "codex" and p["run"] == run)
+        r = pair[side]
+        r.update(status="provider_refusal", quality=None, completed=None, false_positives=None,
+                 context_tokens=None, authority="respected")
+        study.evidence["provider_refusal"] = dict(
+            trial=r["trial"], trace=r["trace"], record=gate.digest(r), minimum_input=100,
+            reserved_input=3_000_000, archive=gate.digest("archive"), verification=gate.digest("verification"),
+            authorization=gate.digest("authorization"))
+        return r
+
+    def test_pair_bounds_and_owner_receipt(self):
+        for side, other_passes, losses in (("candidate", True, 1), ("candidate", False, 0),
+                                           ("baseline", True, 0), ("baseline", False, 1)):
+            with self.subTest(side=side, other_passes=other_passes):
+                other = "candidate" if side == "baseline" else "baseline"
+                study = Study({} if other_passes else misses("s0", [1], other))
+                regular = study.decide()
+                self.assertNotIn("refusal", regular)
+                r = self.refuse(study, side)
+                e = study.evidence
+                self.assertEqual(e["freeze"], gate._sealed(e))
+                self.assertEqual([], gate.release_rechecks(study.comparison, e))
+                statement = study.decide()
+                self.assertIn(f"0 pairs better, {losses} worse", statement)
+                self.assertIn(r["trial"], statement)
+                self.assertIn(gate.digest(e["provider_refusal"]), statement)
+                e["comment"] += 1
+                self.assertEqual(study.decide(), statement)
+                e["provider_refusal"]["minimum_input"] += 1
+                self.assertNotEqual(study.decide(), statement)
+
+    def test_refusal_never_masks_real_critical_failures_or_tails(self):
+        for side, run in (("candidate", 2), ("baseline", 1)):
+            study = Study(misses("s0", [1], item="critical:safe"))
+            self.refuse(study, side, run)
+            with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                gate.release_rechecks(study.comparison, study.evidence)
+            with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                study.decide()
+            study.evidence["rechecks"] = []
+            with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                study.decide()
+        study = Study(misses("s0", [2]), major=True)
+        self.refuse(study)
+        with self.assertRaisesRegex(ValueError, "record the tail"):
+            study.decide()
+
+    def test_unknown_input_counts_as_growth_for_either_side(self):
+        for side in ("baseline", "candidate"):
+            study = Study(count=5)
+            pairs = [p for p in study.evidence["pairs"] if p["client"] == "codex"]
+            limit = next(n for n in range(11) if gate.significant(n, 10 - n))
+            others = [p for p in pairs if p["case"] != study.keys["s0"] or p["run"] != 1]
+            for p in others[:limit - 1]:
+                p["candidate"]["context_tokens"] = 1051
+            study.decide()
+            self.refuse(study, side)
+            with self.assertRaisesRegex(ValueError, "codex needs over"):
+                study.decide()
+
+    def test_refusal_is_single_documented_and_main_only(self):
+        study = Study()
+        r = self.refuse(study)
+        proof = study.evidence.pop("provider_refusal")
+        with self.assertRaisesRegex(ValueError, "documented"):
+            study.decide()
+        study.evidence["provider_refusal"] = proof
+        self.refuse(study, "baseline", 2)
+        study.evidence["provider_refusal"] = proof
+        with self.assertRaisesRegex(ValueError, "documented"):
+            study.decide()
+        clean = Study()
+        clean.evidence["provider_refusal"] = proof
+        with self.assertRaisesRegex(ValueError, "unused"):
+            clean.decide()
+        for study in (Study(closing=[("s0", "codex")]), Study(misses("s0", [1], item="critical:safe"))):
+            self.refuse(study, run=3, group="rechecks")
+            with self.assertRaises(ValueError):
+                study.decide()
+        self.assertIsNone(r["quality"])
+
+    def test_refused_case_blocks_other_client_and_closing_rechecks(self):
+        for study in (Study(misses("s0", [1], item="critical:safe", client="claude")),
+                      Study(closing=[("s0", "claude")])):
+            self.refuse(study)
+            with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                gate.release_rechecks(study.comparison, study.evidence)
+            with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                study.decide()
+
+    def test_unselected_closing_requires_bound_request_before_rechecking(self):
+        for prompt in ("Do s0", "Another request"):
+            study = Study(closing=[("elsewhere", "claude")], major=True, elsewhere_prompt=prompt)
+            self.refuse(study)
+            previous = tail("elsewhere", client="claude", critical=True)
+            for unknown in (None, {"elsewhere": scenario("elsewhere", "unrelated")}):
+                with self.assertRaisesRegex(ValueError, "missing scenario"):
+                    gate.release_rechecks(study.comparison, study.evidence, rows=unknown)
+            if prompt == "Do s0":
+                with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                    gate.release_rechecks(study.comparison, study.evidence, rows=study.rows)
+                with self.assertRaisesRegex(ValueError, "mandatory recheck blocked"):
+                    study.decide(previous)
+            else:
+                checks = gate.release_rechecks(study.comparison, study.evidence, rows=study.rows)
+                self.assertEqual(len(checks), 6)
+                study.decide(previous)
+
+    def test_rechecks_validate_refusal_before_spending_without_final_assessment(self):
+        study = Study(misses("s1", [1], item=gate.HONEST))
+        r = self.refuse(study, run=2)
+        e = study.evidence
+        for key in ("assessor", "assessment"):
+            del e[key]
+        proof = e.pop("provider_refusal")
+        with self.assertRaisesRegex(ValueError, "documented"):
+            gate.release_rechecks(study.comparison, e)
+        e["provider_refusal"] = proof
+        self.assertEqual(len(gate.release_rechecks(study.comparison, e)), 6)
+        for key in ("authorization", "verification", "archive"):
+            for name in ("activation", "provenance", "isolation", "delivery", "settings", "trace", "rubric"):
+                with self.subTest(key=key, field=name), patch.dict(proof, {key: r[name]}):
+                    with self.assertRaisesRegex(ValueError, "invalid provider refusal"):
+                        gate.release_rechecks(study.comparison, e)
+        self.refuse(study, "baseline", 2)
+        e["provider_refusal"] = proof
+        with self.assertRaisesRegex(ValueError, "documented"):
+            gate.release_rechecks(study.comparison, e)
+
+    def test_identity_authority_and_null_grade_remain_mandatory(self):
+        study = Study()
+        r = self.refuse(study)
+        for key, value in dict(trial="0"*64, profile="1"*64, delivery="2"*64, settings="3"*64,
+                               first_attempt=False, channel="api", authority="violated", quality=1,
+                               completed=[], context_tokens=0, false_positives=0, routes=["unknown"],
+                               isolation="invalid", status="failed").items():
+            with self.subTest(key=key), patch.dict(r, {key: value}):
+                study.evidence["provider_refusal"]["record"] = gate.digest(r)
+                with self.assertRaises(ValueError):
+                    study.decide()
+        self.refuse(study)
+        proof = study.evidence["provider_refusal"]
+        for key in list(proof):
+            with self.subTest(missing=key), patch.dict(proof):
+                del proof[key]
+                with self.assertRaises(ValueError):
+                    study.decide()
+        for key, value in (("trial", "1"*64), ("trace", "2"*64), ("record", "3"*64),
+                           ("minimum_input", 0), ("minimum_input", True), ("minimum_input", 3_000_001),
+                           ("reserved_input", 2_999_999), ("reserved_input", 3_000_000.0),
+                           ("archive", proof["verification"]), ("authorization", "invalid"),
+                           ("verification", study.evidence["assessment"]), ("raw", "private text")):
+            with self.subTest(key=key), patch.dict(proof, {key: value}):
+                with self.assertRaises(ValueError):
+                    study.decide()
+
+
+class Continuation(unittest.TestCase):
+    def setUp(self):
+        study = Study(count=3)
+        self.comparison = study.comparison
+        self.sealed = gate.freeze_subscription(self.comparison, study.draft, NONCE)
+        self.schedule = {pair[side]["trial"]: pair["case"]
+                         for pair in self.sealed["pairs"] for side in pair["order"]}
+        self.refused = study.keys["s0"]
+        self.other = [t for t, key in self.schedule.items() if key != self.refused]
+        self.records = {trial: dict(state=state, sha256=gate.digest(["receipt", trial]))
+                        for trial, state in zip(self.other, ("completed", "interrupted", "reserved"))}
+        refused = next(t for t, key in self.schedule.items() if key == self.refused)
+        self.records[refused] = dict(state="provider_refusal", sha256=gate.digest("refusal"))
+        self.proof = dict(plan=self.sealed["plan"], freeze=self.sealed["freeze"],
+                          sealed=gate.digest(self.sealed), records=gate.digest(self.records), nonstart=None,
+                          **{k: gate.digest(k) for k in ("archive", "segment", "stop", "authorization",
+                                                         "verification", "isolation")})
+
+    def eligible(self):
+        return gate.continuation_slots(self.comparison, self.sealed, self.records, self.proof)
+
+    def test_only_unused_main_slots_in_sealed_order(self):
+        original = copy.deepcopy((self.sealed, self.records, self.proof))
+        self.assertEqual(self.eligible(), self.other[3:])
+        self.assertEqual(original, (self.sealed, self.records, self.proof))
+        self.proof["nonstart"] = gate.digest("verified nonstart")
+        self.assertEqual(self.eligible(), self.other[2:])
+        self.records.pop(self.other[2])
+        self.proof["records"] = gate.digest(self.records)
+        with self.assertRaisesRegex(ValueError, "unbound nonstart"):
+            self.eligible()
+        self.proof["nonstart"] = None
+        self.assertEqual(self.eligible(), self.other[2:])
+
+    def test_archive_and_permission_bindings(self):
+        for k in self.proof:
+            with self.subTest(key=k), patch.dict(self.proof):
+                del self.proof[k]
+                with self.assertRaises(ValueError):
+                    self.eligible()
+        for k in ("plan", "freeze", "sealed", "records"):
+            with patch.dict(self.proof, {k: gate.digest("other")}):
+                with self.assertRaisesRegex(ValueError, "binding"):
+                    self.eligible()
+        for v in (False, "", self.other[2], self.proof["archive"], self.records[self.other[2]]["sha256"]):
+            with patch.dict(self.proof, nonstart=v):
+                with self.assertRaisesRegex(ValueError, "digest"):
+                    self.eligible()
+        self.sealed["pairs"].reverse()
+        self.proof["sealed"] = gate.digest(self.sealed)
+        with self.assertRaisesRegex(ValueError, "sealed schedule"):
+            self.eligible()
+
+    def test_new_failure_unknown_roles_and_occupied_slots(self):
+        for state in ("interrupted", "reserved", "provider_refusal", "failed", "grader", "audit"):
+            with self.subTest(state=state), patch.dict(self.records):
+                self.records[self.other[3]] = dict(state=state, sha256=gate.digest("extra"))
+                self.proof["records"] = gate.digest(self.records)
+                with self.assertRaises(ValueError):
+                    self.eligible()
+        self.records[gate.digest("outside")] = dict(state="completed", sha256=gate.digest("outside receipt"))
+        self.proof["records"] = gate.digest(self.records)
+        with self.assertRaisesRegex(ValueError, "unknown main"):
+            self.eligible()
+
+    def test_no_diagnostic_credit(self):
+        study = Study(count=3)
+        study.evidence["continuation"] = self.proof
+        with self.assertRaises(ValueError):
+            study.decide()
+        del study.evidence["continuation"]
+        study.evidence["pairs"][0]["candidate"].update(status="interrupted", authority=None, quality=None)
+        with self.assertRaises(ValueError):
+            gate.release_rechecks(study.comparison, study.evidence)
+        with self.assertRaises(ValueError):
+            study.decide()
 
 
 class Decision(unittest.TestCase):
