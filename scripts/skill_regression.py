@@ -2070,6 +2070,44 @@ def release_decision(comparison, evidence, rows, previous, current):
             "I accept the unknown backend snapshot and sampling seed for both native clients." + exception)
 
 
+# One owner-authorised merge. Remove these pins after publication.
+V57_PR = 121
+V57_BASE = "0053b3f399ad2a5a7cb713d086479ee210fd6411"
+V57_CANDIDATE = "92afc60c1d54d87971189d1cf2175096a7a44ad7"
+V57_DELTA = "c3c96be5962bdacb4b3f9767e64fbbe2990d5a921e7eaa799377e995a21916b8"
+V57_PLAN = "cf14f445aac2cfcfce20d61e002669d0360bcf13a54086d9dc55227bf468213f"
+
+
+def _v57_merge(target, comparison):
+    """Allow only the reviewed v57 tree on its PR and the ensuing master push."""
+    env = os.environ
+    if (comparison["version"] != "57.0.0" or subscription_plan(comparison) != V57_PLAN
+            or env.get("GITHUB_REPOSITORY") != REPO or env.get("GITHUB_SHA") != target):
+        return False
+    event, ref = env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REF")
+    if (event, ref) not in (("pull_request", f"refs/pull/{V57_PR}/merge"), ("push", "refs/heads/master")):
+        return False
+    if event == "push" and git("show", "-s", "--format=%s", target).decode().strip() != (
+            f"Merge pull request #{V57_PR} from ValentinNikolaev/claude/v57-prep"):
+        return False
+    tree, *parents = revision(target)
+    if len(parents) != 2 or parents[0] != env.get("TRUSTED"):
+        return False
+    base, head = parents
+    # The policy merge immediately follows V57_BASE. Its topic branch has one commit.
+    policy_tree, *policy_parents = revision(base)
+    if (len(policy_parents) != 2 or policy_parents[0] != V57_BASE
+            or revision(policy_parents[1]) != [policy_tree, V57_BASE]
+            or set(changed_paths(V57_BASE, base)) != {
+                "scripts/skill_regression.py", "tests/test_v57_release_exception.py"}
+            or revision(head) != [tree, V57_CANDIDATE, base]):
+        return False
+    # Include paths, modes and full blob IDs for every change, even outside the delivery.
+    delta = git("diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-abbrev",
+                "--no-commit-id", base, target)
+    return hashlib.sha256(delta).hexdigest() == V57_DELTA
+
+
 def release(args, tag, baseline, target):
     comparison = release_plan(tag, baseline, target)
     rows, current = scenario_rows(target), read_tails(target)
@@ -2093,6 +2131,13 @@ def release(args, tag, baseline, target):
     # Without scenarios to compare, runs are needed only to drop a tail.
     needed = comparison["cases"] or open_tails(previous).keys() - current.keys()
     evidence = committed(target, EVIDENCE, None) if needed else None
+    if args.command == "check" and evidence is None and _v57_merge(target, comparison):
+        require(current == read_tails(V57_CANDIDATE) and len(open_tails(current)) == 3,
+                "changed v57 tail record")
+        print(f"::warning::v57.0.0 only, PR #{V57_PR}: owner exception. Codex and Claude live comparison "
+              "INCOMPLETE (478/480 main answers). No passing result or tail closure credited. "
+              "Regression performance remains unverified.")
+        return
     require(evidence or not comparison["cases"], f"missing {EVIDENCE}, scenarios to compare: {len(comparison['cases'])}")
     statement = release_decision(comparison, evidence, rows, previous, current)
     if args.command == "statement" and evidence:
