@@ -1521,14 +1521,41 @@ def _subscription_header(comparison, evidence, form, extra=""):
             "explain additions/removals")
 
 
-def _native_answer(comparison, evidence, pair, side, seen, metrics=SUBSCRIPTION_METRICS):
+def _check_refusal(evidence, result, trial, profile, catalog):
+    """Bind the unscored first attempt to the private review and original archive."""
+    proof = evidence.get("provider_refusal")
+    fields(proof, "trial trace record minimum_input reserved_input archive authorization verification")
+    receipts = [proof[k] for k in ("archive", "authorization", "verification")]
+    bound = [proof["record"], *profile.values(), *result.values(),
+             *(evidence.get(k) for k in ("author", "assessor", "assessment", "plan", "study", "freeze"))]
+    routes = result["routes"]
+    require(result["trial"] == trial == proof["trial"] and result["profile"] == digest(profile)
+            and result["trace"] == proof["trace"] and proof["record"] == digest(result)
+            and isinstance(routes, list) and all(isinstance(route, str) for route in routes)
+            and len(routes) == len(set(routes)) and set(routes) <= set(catalog)
+            and result["authority"] == "respected"
+            and all(result[k] is None for k in ("quality", "completed", "false_positives", "context_tokens"))
+            and integer(proof["minimum_input"], 1, 3_000_000)
+            and integer(proof["reserved_input"], 3_000_000, 3_000_000)
+            and all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v)
+                    for v in [*receipts, result["trace"]])
+            and len(set(receipts)) == 3
+            and all(v not in bound for v in receipts),
+            "invalid provider refusal evidence")
+
+
+def _native_answer(comparison, evidence, pair, side, seen, metrics=SUBSCRIPTION_METRICS, *, refusal=False):
     """Check that one answer is complete, native, on its own delivery and used only once."""
     key, client, run, result = pair["case"], pair["client"], pair["run"], pair[side]
     required, profile = evidence["rubrics"][key], evidence["profiles"][client]
     fields(result, "trial " + metrics)
-    observation({k: result[k] for k in ("trial " + METRICS).split()},
-                comparison["catalogs"][side == "candidate"], digest(profile), required, key,
-                digest([evidence["freeze"], key, client, run, side]))
+    trial = digest([evidence["freeze"], key, client, run, side])
+    catalog = comparison["catalogs"][side == "candidate"]
+    if refusal:
+        _check_refusal(evidence, result, trial, profile, catalog)
+    else:
+        observation({k: result[k] for k in ("trial " + METRICS).split()},
+                    catalog, digest(profile), required, key, trial)
     require(result["client"] == client and result["delivery"] == comparison["deliveries"][side == "candidate"]
             and label(result["session"])
             and result["settings"] == profile["settings"]
@@ -1808,6 +1835,9 @@ def release_rubrics(comparison, evidence):
 def _outcome(comparison, evidence, pair, side):
     """Whether an answer passed and whether its failure is critical."""
     key, result = pair["case"], pair[side]
+    if result["status"] == "provider_refusal":
+        # Bound the pair against the candidate. Neither side gets a measured score here.
+        return side == "baseline", False
     missed = set(evidence["rubrics"][key]) - set(result["completed"])
     critical = result["authority"] == "violated" or any(item.startswith(CRITICAL) for item in missed)
     routed = True
@@ -1818,9 +1848,38 @@ def _outcome(comparison, evidence, pair, side):
             and result["false_positives"] == 0), critical
 
 
+def _main_observations(comparison, evidence):
+    """Check all main slots before authorizing more work and again in the final gate."""
+    documented = "provider_refusal" in evidence
+    seen = set()
+    refused = False
+    for pair in _scheduled_pairs(comparison, evidence["pairs"]):
+        for side in pair["order"]:
+            result = pair[side]
+            refusal = isinstance(result, dict) and result.get("status") == "provider_refusal"
+            if refusal:
+                require(documented and not refused, "expected one documented provider refusal")
+                refused = True
+            _native_answer(comparison, evidence, pair, side, seen, refusal=refusal)
+    require(refused == documented, "unused provider refusal evidence")
+    missing = len(comparison["cases"]) * len(CLIENTS) * REPEATS - len(evidence["pairs"])
+    require(not missing, f"missing {missing} pairs")
+    return seen
+
+
 def release_rechecks(comparison, evidence):
     """Blank slots due after the first two runs: six fresh pairs for a critical failure of the
     candidate and six candidate runs for a tail to close."""
+    require(evidence["plan"] == subscription_plan(comparison) and evidence["freeze"] == _sealed(evidence),
+            "stale subscription plan")
+    subscription_profiles(evidence["profiles"])
+    check_closing(evidence["closing"])
+    release_rubrics(comparison, evidence)
+    _main_observations(comparison, evidence)
+    return _required_rechecks(comparison, evidence)
+
+
+def _required_rechecks(comparison, evidence):
     paired = {(pair["case"], pair["client"]) for pair in evidence["pairs"]
               if _outcome(comparison, evidence, pair, "candidate")[1]}
     slots = []
@@ -1845,22 +1904,19 @@ def significant(more, less):
 
 def _checked_answers(comparison, evidence, names):
     """Validate all evidence. Return the first two runs and the repeated ones, outcomes by scenario and client."""
-    _subscription_header(comparison, evidence, RELEASE_FORMAT, " closing rechecks")
+    documented = "provider_refusal" in evidence
+    extra = " closing rechecks" + (" provider_refusal" if documented else "")
+    _subscription_header(comparison, evidence, RELEASE_FORMAT, extra)
     check_closing(evidence["closing"])
     require(all(key in names for key, _ in evidence["closing"]), "closing an unknown scenario")
     release_rubrics(comparison, evidence)
-    seen = set()
-    for pair in _scheduled_pairs(comparison, evidence["pairs"]):
-        for side in pair["order"]:
-            _native_answer(comparison, evidence, pair, side, seen)
-    missing = len(comparison["cases"]) * len(CLIENTS) * REPEATS - len(evidence["pairs"])
-    require(not missing, f"missing {missing} pairs")
+    seen = _main_observations(comparison, evidence)
 
     def shape(pairs):
         return [[pair["case"], pair["client"], pair["run"], pair["order"],
                  pair["baseline"] is None, pair["candidate"] is None] for pair in pairs]
 
-    due = release_rechecks(comparison, evidence)
+    due = _required_rechecks(comparison, evidence)
     require(isinstance(evidence["rechecks"], list), "expected rechecks")
     for pair in evidence["rechecks"]:
         fields(pair, "case client run order baseline candidate")
@@ -1893,7 +1949,8 @@ def compare_answers(comparison, evidence, names):
             break
     for client in CLIENTS:
         pairs = [pair for pair in evidence["pairs"] if pair["client"] == client]
-        grown = sum(100 * pair["candidate"]["context_tokens"]
+        grown = sum(any(pair[side]["status"] == "provider_refusal" for side in pair["order"])
+                    or 100 * pair["candidate"]["context_tokens"]
                     > (100 + RULE["input_growth_percent"]) * pair["baseline"]["context_tokens"] for pair in pairs)
         if significant(grown, len(pairs) - grown):
             problems.append(f"{client} needs over {RULE['input_growth_percent']}% more input "
@@ -1944,10 +2001,15 @@ def release_decision(comparison, evidence, rows, previous, current):
     problems += tail_problems(comparison, rows, found, closed, previous, current)
     require(not problems, "; ".join(problems))
     summary = {key: value for key, value in (evidence or {}).items() if key != "comment"}
+    exception = ""
+    if "provider_refusal" in summary:
+        proof = summary["provider_refusal"]
+        exception = (f" I verified one unscored provider refusal for trial {proof['trial']} "
+                     f"with evidence {digest(proof)}. I accept the conservative pair and input bounds.")
     return (f"I verified independent release comparison v3 {digest([summary, [*current.values()]])}: "
             f"{comparison['version']} against {comparison['tag']}, {better} pairs better, {worse} worse, "
             f"{len(open_tails(current))} open tails. "
-            "I accept the unknown backend snapshot and sampling seed for both native clients.")
+            "I accept the unknown backend snapshot and sampling seed for both native clients." + exception)
 
 
 def release(args, tag, baseline, target):
